@@ -78,3 +78,9 @@ python -m archsonde hierarchy source.json 'METHOD_NODE_ID' --direction outgoing 
 python -m archsonde hierarchy source.json 'METHOD_NODE_ID' --direction incoming --depth 5
 ```
 METHOD_NODE_ID взять из nodes (kind=method). compiler_clean относится только к ограниченному Java-набору; complete=false. Kotlin/Android dependencies не разрешены, диагностика видна, candidate_call не является подтверждённым вызовом. Java vs DEX compare теперь может сопоставлять классы и обычные методы по JVM identity; не равенство реализаций. Полная приёмка открыта.
+
+## Первый интерфейс Studio
+```sh
+python -m archsonde --lang ru studio source.json > studio.html
+```
+Откройте локальный studio.html в браузере. Для Windows используйте перенаправление, сохраняющее UTF-8 байты (PowerShell 7.4+ или cmd). Поиск, клики по соседям и история работают офлайн. Не загружать приватные отчёты в облако. Лимиты 50 000 узлов/100 000 связей/32 МиБ данных; визуально только локальная окрестность. Тест Chromium использует синтетический HTML в памяти; file:// заблокирован в тестовой среде. Полная приёмка Studio открыта.

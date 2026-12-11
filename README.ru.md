@@ -39,3 +39,5 @@ GPL-3.0-only для приложения и ядра. Независимые SDK
 Общие языковые файлы EN/RU, настраиваемый резервный язык и локальные автотесты: `python scripts/check.py`. См. [дизайн-систему](docs/ru/design-system.md).
 
 Экспериментальный `archsonde java PATH` (JDK) извлекает Java-символы, JVM-сигнатуры и статические цели вызовов; `archsonde hierarchy GRAPH NODE` обходит цепочку. Kotlin/Android classpath пока отсутствует.
+
+Первый интерактивный offline Studio: `python -m archsonde --lang ru studio GRAPH.json > studio.html` (поиск и локальный граф соседей).

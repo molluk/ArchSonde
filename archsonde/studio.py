@@ -1,0 +1,49 @@
+# SPDX-License-Identifier: GPL-3.0-only
+"""Локальное представление графа: один HTML, без сервера и внешних ресурсов."""
+import base64
+import hashlib
+from html import escape
+import json
+from pathlib import Path
+
+WEB = Path(__file__).parent / 'web'
+MAX_NODES = 50000
+MAX_EDGES = 100000
+MAX_DATA = 32 * 1024 * 1024
+LABELS = ('title', 'search', 'nodes', 'incoming', 'outgoing', 'details', 'empty', 'partial',
+          'relations', 'limit', 'kind', 'path', 'evidence', 'line', 'home', 'back', 'forward')
+
+
+def render_studio(graph, text, language='en'):
+    """Проверяем целостность ссылок и экранируем данные отдельно от исполняемого JS."""
+    if graph.get('schema_version') != 1:
+        raise ValueError('Unsupported graph schema')
+    nodes, edges = graph['nodes'], graph['edges']
+    if len(nodes) > MAX_NODES or len(edges) > MAX_EDGES:
+        raise ValueError('Studio graph budget exceeded')
+    ids = {n['id'] for n in nodes}
+    if len(ids) != len(nodes) or any(e['source'] not in ids or e['target'] not in ids for e in edges):
+        raise ValueError('Duplicate node or dangling edge')
+    labels = {k: text('studio_' + k) for k in LABELS}
+    # Не включаем произвольные поля узлов и диагностические сообщения в экспорт.
+    data = dict(nodes=[{k: n[k] for k in ('id', 'name', 'kind', 'path', 'line', 'evidence', 'jvm_signature', 'signature') if k in n} for n in nodes],
+                edges=[{k: e[k] for k in ('source', 'target', 'kind', 'evidence', 'path', 'line') if k in e} for e in edges],
+                complete=graph.get('complete'), labels=labels)
+    encoded = json.dumps(data, ensure_ascii=True, separators=(',', ':')).replace('<', '\\u003c').replace('>', '\\u003e').replace('&', '\\u0026')
+    if len(encoded) > MAX_DATA:
+        raise ValueError('Studio data budget exceeded')
+    script = (WEB / 'studio.js').read_text(encoding='utf-8')
+    css = (WEB / 'studio.css').read_text(encoding='utf-8')
+    digest = base64.b64encode(hashlib.sha256(script.encode('utf-8')).digest()).decode('ascii')
+    label = lambda k: escape(labels[k])
+    return ('<!doctype html><html lang="' + escape(language) + '"><head><meta charset="utf-8">'
+            '<meta name="viewport" content="width=device-width, initial-scale=1">'
+            '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; script-src \'sha256-' + digest + '\'">'
+            '<title>' + label('title') + '</title><style>' + css + '</style></head><body>'
+            '<header><strong>ArchSonde <span>Studio</span></strong><nav aria-label="' + label('relations') + '">'
+            '<button id="home">' + label('home') + '</button><button id="back">' + label('back') + '</button><button id="forward">' + label('forward') + '</button></nav><small id="coverage"></small></header>'
+            '<main><aside><h2>' + label('nodes') + '</h2><label for="search">' + label('search') + '</label><input id="search" type="search" autocomplete="off"><p id="count" aria-live="polite"></p><ul id="nodes"></ul></aside>'
+            '<section><h2 id="focus-name">' + label('empty') + '</h2><p id="focus-meta"></p><div class="canvas"><svg id="graph" viewBox="0 0 780 480" role="img" aria-label="' + label('relations') + '"></svg></div><p id="limit"></p>'
+            '<div class="relations"><div><h3>' + label('incoming') + '</h3><ul id="incoming"></ul></div><div><h3>' + label('outgoing') + '</h3><ul id="outgoing"></ul></div></div></section>'
+            '<aside><h2>' + label('details') + '</h2><dl id="details"></dl></aside></main>'
+            '<script type="application/json" id="data">' + encoded + '</script><script>' + script + '</script></body></html>')

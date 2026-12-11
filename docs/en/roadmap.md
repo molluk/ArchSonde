@@ -46,3 +46,5 @@ C1 started: JSON and offline HTML identity comparison; source semantics, R8, edg
 I18N-01 started: shared EN/RU catalogs, CLI and Android import/fallback, local test runner. HTML localized; APK, Studio and UI acceptance remain OPEN.
 
 JVM-01: first Java semantic adapter and bounded call hierarchy implemented; Kotlin, resolved Gradle/Android classpath, polymorphism, inheritance and Studio remain OPEN.
+
+Studio started: interactive offline neighbor graph, search, details and navigation. Full desktop/web service, compare, zoom/pan, MCP and UI runtime remain OPEN.

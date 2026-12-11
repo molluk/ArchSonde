@@ -1,0 +1,56 @@
+# SPDX-License-Identifier: GPL-3.0-only
+"""Проверки безопасного локального отчёта и навигации в Chromium."""
+import shutil
+import tempfile
+import unittest
+from pathlib import Path
+from archsonde.studio import render_studio
+
+
+def fixture():
+    return dict(schema_version=1, complete=False, nodes=[dict(id='project', name='Demo'), dict(id='method:1', name='play'), dict(id='method:2', name='<script>evil</script>')], edges=[dict(source='project', target='method:1', kind='contains', evidence='declared'), dict(source='method:1', target='method:2', kind='calls', evidence='resolved')])
+
+
+class StudioTests(unittest.TestCase):
+    def test_escaping_and_csp(self):
+        page = render_studio(fixture(), lambda k: k, 'ru')
+        self.assertNotIn('<script>evil</script>', page)
+        self.assertIn(r'\u003cscript\u003e', page)
+        self.assertIn('sha256-', page)
+        self.assertIn('lang="ru"', page)
+
+    def test_invalid_graph(self):
+        graph = fixture()
+        graph['edges'][0]['target'] = 'absent'
+        with self.assertRaises(ValueError):
+            render_studio(graph, str)
+
+    def test_browser_navigation(self):
+        try:
+            from playwright.sync_api import sync_playwright
+        except ImportError:
+            self.skipTest('Playwright unavailable')
+        chromium = shutil.which('chromium') or shutil.which('google-chrome')
+        if not chromium:
+            self.skipTest('Local Chromium unavailable')
+        with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p:
+            path = Path(tmp) / 'studio.html'
+            path.write_text(render_studio(fixture(), lambda k: k, 'ru'), encoding='utf-8')
+            browser = p.chromium.launch(executable_path=chromium, args=['--no-sandbox'])
+            try:
+                page = browser.new_page(viewport={'width': 390, 'height': 844})
+                errors = []
+                page.on('pageerror', lambda error: errors.append(str(error)))
+                page.set_content(path.read_text(encoding="utf-8"))
+                page.locator('#search').fill('play')
+                page.locator('#nodes button').click()
+                self.assertEqual(page.locator('#focus-name').inner_text(), 'play')
+                page.locator('#outgoing button').click()
+                self.assertEqual(page.locator('#focus-name').inner_text(), '<script>evil</script>')
+                page.locator('#back').click()
+                self.assertEqual(page.locator('#focus-name').inner_text(), 'play')
+                page.locator('#forward').click()
+                self.assertEqual(page.locator('#focus-name').inner_text(), '<script>evil</script>')
+                self.assertEqual(errors, [])
+            finally:
+                browser.close()

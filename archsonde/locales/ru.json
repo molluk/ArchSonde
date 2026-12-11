@@ -71,6 +71,24 @@
     "cli_hierarchy": "Обход цепочки вызовов сохранённого графа",
     "cli_direction": "Направление обхода вызовов",
     "cli_depth": "Максимальная глубина (0–20)",
-    "cli_limit": "Лимит узлов и рёбер (1–5000)"
+    "cli_limit": "Лимит узлов и рёбер (1–5000)",
+    "cli_studio": "Создать интерактивный локальный HTML-граф",
+    "studio_title": "ArchSonde Studio — граф архитектуры",
+    "studio_search": "Поиск узлов",
+    "studio_nodes": "Узлы проекта",
+    "studio_incoming": "Входящие",
+    "studio_outgoing": "Исходящие",
+    "studio_details": "Свойства узла",
+    "studio_empty": "Нет данных",
+    "studio_partial": "Неполное покрытие или не проверено",
+    "studio_relations": "Связи",
+    "studio_limit": "Показана ограниченная часть; используйте поиск и список",
+    "studio_kind": "Тип",
+    "studio_path": "Файл",
+    "studio_evidence": "Доказательство",
+    "studio_line": "Строка",
+    "studio_home": "К проекту",
+    "studio_back": "Назад",
+    "studio_forward": "Вперёд"
   }
 }

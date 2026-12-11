@@ -46,3 +46,5 @@ C1 начат: JSON и офлайн HTML сравнение идентичнос
 I18N-01 начат: единые EN/RU словари, CLI и Android import/fallback, локальный runner. HTML локализован; APK, Studio и UI-приёмка ещё OPEN.
 
 JVM-01: первый Java semantic adapter и bounded call hierarchy реализованы; Kotlin, разрешённый Gradle/Android classpath, полиморфизм, наследование и Studio остаются OPEN.
+
+Studio начат: интерактивный offline-граф соседей, поиск, свойства и навигация. Полноценный desktop/web service, compare, zoom/pan, MCP и UI runtime ещё OPEN.

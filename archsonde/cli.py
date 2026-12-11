@@ -15,6 +15,7 @@ from .remote import remote_tree
 from .compare import compare, load_graph, render_html
 from .java import java_graph
 from .callgraph import hierarchy
+from .studio import render_studio
 from .i18n import Catalog, config_dir, read_preferences, save_preferences
 
 
@@ -62,6 +63,8 @@ def main(argv=None) -> int:
     chain.add_argument("--direction", choices=["incoming", "outgoing"], default="outgoing", help=tr("cli_direction"))
     chain.add_argument("--depth", type=int, default=3, help=tr("cli_depth"))
     chain.add_argument("--limit", type=int, default=500, help=tr("cli_limit"))
+    studio = commands.add_parser("studio", help=tr("cli_studio"))
+    studio.add_argument("graph", type=Path)
     query = commands.add_parser("neighbors", help=tr("cli_neighbors"))
     query.add_argument("graph", type=Path)
     query.add_argument("node")
@@ -104,6 +107,11 @@ def main(argv=None) -> int:
             result = java_graph(args.path)
         elif args.command == "hierarchy":
             result = hierarchy(load_graph(args.graph), args.node, args.direction, args.depth, args.limit)
+        elif args.command == "studio":
+            page = render_studio(load_graph(args.graph), tr, language)
+            # Записываем UTF-8 без преобразований: CSP проверяет точные байты JS.
+            sys.stdout.buffer.write(page.encode("utf-8"))
+            return 0
         elif args.command == "neighbors":
             result = neighbors(json.loads(args.graph.read_text(encoding="utf-8")), args.node)
         elif args.command == "clone":

@@ -59,3 +59,6 @@ Unit, integration, contract, regression и UI-тесты обязательны 
 
 ### JVM-01 / частичная проверка
 2026-12-12, Linux x86_64, Python 3.13.5, OpenJDK 21.0.12.1: `python -m unittest discover -s tests -v` для пяти новых изолированных файлов, 8/8 PASS (4 Java, 4 hierarchy). Проверка смешанного проекта и Android остаётся OPEN. Полный checkout/CLI ещё не проверены (DNS GitHub недоступен в среде).
+
+### Частичная проверка Studio / JVM-01
+2026-12-12, Linux x86_64, Python 3.13.5, JDK 21: повторный изолированный набор `python -m unittest discover -s tests -v`: 11/11 PASS (8 Java/hierarchy + 2 Studio unit + 1 Chromium/Playwright navigation, viewport 390×844). Первоначальный file:// тест заблокирован политикой среды; переключён на set_content без сети. Проверены поиск, переходы, back/forward, экранирование и dangling edges. Не проверены полный checkout, CLI, file:// на ПК пользователя, доступность, разные платформы. Проверка браузера пропускается при отсутствии локальных Playwright/Chromium, без скачивания. Полная приёмка OPEN.

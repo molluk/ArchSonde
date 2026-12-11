@@ -78,3 +78,9 @@ python -m archsonde hierarchy source.json 'METHOD_NODE_ID' --direction outgoing 
 python -m archsonde hierarchy source.json 'METHOD_NODE_ID' --direction incoming --depth 5
 ```
 Read METHOD_NODE_ID from nodes (kind=method). compiler_clean covers only limited Java input; complete=false. Kotlin/Android dependencies are not resolved; diagnostics visible, candidate_call is not a confirmed call. Java vs DEX compare can now match classes and ordinary methods by JVM identity, not implementation equality. Full acceptance open.
+
+## First Studio interface
+```sh
+python -m archsonde --lang ru studio source.json > studio.html
+```
+Open local studio.html in a browser. On Windows use byte-preserving redirection (PowerShell 7.4+ or cmd). Search, neighbor selection and history work offline. Do not upload private reports. Limits 50,000 nodes/100,000 edges/32 MiB data; visualized local neighborhood only. Chromium test uses synthetic HTML in memory; file:// is blocked in test environment. Full Studio acceptance remains open.

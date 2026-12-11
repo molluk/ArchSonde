@@ -39,3 +39,5 @@ Experimental `archsonde compare LEFT.json RIGHT.json [--html]` matches identitie
 Shared language packs (EN/RU), configurable fallback and local automatic test runner: `python scripts/check.py`. See [design system](docs/en/design-system.md).
 
 Experimental `archsonde java PATH` (JDK) extracts Java symbols, JVM signatures and static call targets; `archsonde hierarchy GRAPH NODE` traverses calls. Kotlin/Android classpath not yet supported.
+
+First interactive offline Studio: `python -m archsonde studio GRAPH.json > studio.html` (search and local neighbor graph).

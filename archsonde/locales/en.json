@@ -71,6 +71,24 @@
     "cli_hierarchy": "Traverse a saved call graph",
     "cli_direction": "Call traversal direction",
     "cli_depth": "Maximum depth (0–20)",
-    "cli_limit": "Node and edge limit (1–5000)"
+    "cli_limit": "Node and edge limit (1–5000)",
+    "cli_studio": "Create an interactive local HTML graph",
+    "studio_title": "ArchSonde Studio — architecture graph",
+    "studio_search": "Search nodes",
+    "studio_nodes": "Project nodes",
+    "studio_incoming": "Incoming",
+    "studio_outgoing": "Outgoing",
+    "studio_details": "Node details",
+    "studio_empty": "No data",
+    "studio_partial": "Partial or unverified coverage",
+    "studio_relations": "Relations",
+    "studio_limit": "Limited subset shown; use search and list",
+    "studio_kind": "Kind",
+    "studio_path": "File",
+    "studio_evidence": "Evidence",
+    "studio_line": "Line",
+    "studio_home": "Project",
+    "studio_back": "Back",
+    "studio_forward": "Forward"
   }
 }

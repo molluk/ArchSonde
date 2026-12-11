@@ -59,3 +59,6 @@ Added automated CLI end-to-end checks (isolated temp config, partial uk, persist
 
 ### JVM-01 / partial validation
 2026-12-12, Linux x86_64, Python 3.13.5, OpenJDK 21.0.12.1: `python -m unittest discover -s tests -v` for five new isolated files, 8/8 PASS (4 Java, 4 hierarchy). Mixed-project and Android acceptance remain OPEN. Full checkout/CLI not tested yet (GitHub DNS unavailable in environment).
+
+### Partial Studio / JVM-01 validation
+2026-12-12, Linux x86_64, Python 3.13.5, JDK 21: isolated suite rerun `python -m unittest discover -s tests -v`: 11/11 PASS (8 Java/hierarchy + 2 Studio unit + 1 Chromium/Playwright navigation, viewport 390×844). Initial file:// test blocked by environment policy; switched to set_content without network. Search, navigation, back/forward, escaping and dangling edges tested. Full checkout, CLI, file:// on user PC, accessibility and other platforms unverified. Browser test skips if local Playwright/Chromium unavailable, no downloads. Full acceptance OPEN.
