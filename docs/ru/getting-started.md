@@ -37,3 +37,10 @@ python -m archsonde gradle /path/to/project > graph.json
 python -m archsonde neighbors graph.json gradle::app
 ```
 Ограниченное подмножество Groovy/Kotlin DSL: буквальные top-level include и известные dependency configurations с project(":module") либо project(path = ":module")/project(path: ':module'). Связи содержат путь, строку, configuration и тип доказательства. Declared описывает синтаксис, не разрешённый Gradle-граф. Кандидаты связей модуль-модуль inferred через стандартную раскладку папок; нестандартные пути/composite settings отключают её. Вложенные/динамические блоки, slash-синтаксис, version catalogs, convention plugins и внешние артефакты неполны или пропущены; Call Graph Java/Kotlin пока нет. Скрипт ограничен 1 МиБ. Пять unit-тестов Gradle прошли в Linux с неизменённым inventory.
+
+## Доверенный бинарный вход
+```sh
+python -m archsonde binary app.apk > graph.json
+python -m archsonde neighbors graph.json project
+```
+Также .aab и .dex. См. [лимиты и статус](binary-analysis.md). Четыре синтетических теста прошли на Linux; реальный APK/устройство не проверены. Удалённый анализ без clone — [проект](remote-analysis.md), пока не реализован.

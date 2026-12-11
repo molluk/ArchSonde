@@ -8,3 +8,5 @@ Independent components with other licenses must carry their own notices.
 
 Mobile Android prototype declares Kadb 2.1.5 (https://github.com/flyfishxu/Kadb),
 Apache-2.0; no dependency binaries are vendored. Review all transitive licenses before APK distribution.
+
+JADX (https://github.com/skylot/jadx), Apache-2.0, is a planned optional external integration; no code or binary bundled.

@@ -37,3 +37,10 @@ python -m archsonde gradle /path/to/project > graph.json
 python -m archsonde neighbors graph.json gradle::app
 ```
 Restricted Groovy/Kotlin DSL subset: literal top-level include calls and known dependency configurations with project(":module") or project(path = ":module")/project(path: ':module'). Edges carry path, line, configuration and evidence. Declared edges describe source syntax, not a resolved/evaluated dependency graph. Module-to-module candidate edges are inferred via conventional folder mapping; custom paths/composite settings disable it. Nested/dynamic blocks, slash syntax, version catalogs, convention plugins and external artifact resolution are incomplete or skipped; no Java/Kotlin call graph yet. Each script limited to 1 MiB. Five Gradle unit tests passed on Linux against the unchanged inventory module.
+
+## Trusted binary input
+```sh
+python -m archsonde binary app.apk > graph.json
+python -m archsonde neighbors graph.json project
+```
+Also .aab and .dex. See [limits and status](binary-analysis.md). Four synthetic tests passed on Linux; no actual APK/device validation. For remote without clone see [design](remote-analysis.md), not implemented yet.

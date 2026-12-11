@@ -17,3 +17,6 @@ compatibility: Python 3.11+ and ArchSonde CLI on the host.
 6. If debugging is requested, ask permission before connecting to devices or starting scrcpy. Do not enable control unless explicitly approved. Report that runtime event correlation is not implemented yet.
 
 This skill is model-independent. Any agent with approved CLI access can use it. Do not claim MCP support until the server is implemented.
+
+## Binary and remote inputs
+For an authorized trusted local APK/AAB/DEX, use `archsonde binary PATH`. Inspect declared class/method containment and inheritance/interfaces with `neighbors`. No method invocation graph, decompiler, installed package extraction, or signature validation yet. Do not execute input. Do not infer Gradle modules from binary delivery directories. Report skipped DEX and limits. For a remote repository, request read authorization; existing clone is explicit only. Do not claim API/no-clone support yet or silently clone when the user requests no clone. Never send private content to an external model.

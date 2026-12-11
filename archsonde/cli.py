@@ -4,11 +4,13 @@ import json
 from pathlib import Path
 import subprocess
 import sys
+import zipfile
 
 from . import __version__
 from .adapters import clone_repo, devices, doctor, mirror
 from .graph import neighbors, scan
 from .gradle import gradle_graph
+from .binary import binary_graph
 
 
 def main(argv=None) -> int:
@@ -20,6 +22,8 @@ def main(argv=None) -> int:
     local.add_argument("path", type=Path)
     gradle = commands.add_parser("gradle", help="Read literal Gradle module dependencies without executing scripts")
     gradle.add_argument("path", type=Path)
+    binary = commands.add_parser("binary", help="Inspect trusted APK/AAB/DEX declarations without execution")
+    binary.add_argument("path", type=Path)
     query = commands.add_parser("neighbors", help="Inspect a node in a saved graph")
     query.add_argument("graph", type=Path)
     query.add_argument("node")
@@ -40,6 +44,8 @@ def main(argv=None) -> int:
             result = scan(args.path)
         elif args.command == "gradle":
             result = gradle_graph(args.path)
+        elif args.command == "binary":
+            result = binary_graph(args.path)
         elif args.command == "neighbors":
             result = neighbors(json.loads(args.graph.read_text(encoding="utf-8")), args.node)
         elif args.command == "clone":
@@ -53,6 +59,6 @@ def main(argv=None) -> int:
         # ASCII escaping keeps redirected JSON valid across console encodings.
         print(json.dumps(result, ensure_ascii=True, indent=2))
         return 0
-    except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as exc:
+    except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError, zipfile.BadZipFile, RuntimeError, NotImplementedError) as exc:
         print(f"archsonde: {exc}", file=sys.stderr)
         return 1

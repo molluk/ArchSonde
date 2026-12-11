@@ -22,3 +22,12 @@ Foundation implementation: CLI inventory/neighbor query, explicit clone, ADB dev
 Mobile ADB vertical slice started early: direct TCP/USB Android prototype and command validation smoke test. Build and hardware tests, pairing, streaming, screen mirroring and agent integration are pending. See [ADR](mobile-adb.md).
 
 Phase 1 started: restricted literal Gradle declaration graph, provenance and five unit tests. Evaluated Gradle model and semantic Java/Kotlin analysis remain pending.
+
+| Extension | Deliverable | Acceptance |
+|---|---|---|
+| B0 (started) | Binary declarations | DEX classes/methods and inheritance, APK/AAB inventory; synthetic tests; real artifact validation pending |
+| B1 | Bytecode graph and JADX | Instruction offsets, multi-DEX resolution, mapping and decompiled views, no execution |
+| B2 | Installed/split analysis | Authorized ADB package selection, accessible APK pulls, split aggregation, runtime/UI linkage |
+| R1 | Remote API workspace | GitHub/self-managed GitLab immutable tree and lazy blobs, pagination and coverage, no clone |
+| R2 | Generic remote Git | Explicit partial Git cache, filter capability, no implicit full fallback |
+| R3 | Remote worker | Authenticated server-side analysis, no source transfer to client |

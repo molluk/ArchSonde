@@ -32,3 +32,6 @@ Root GPL-3.0-only (Core, Studio, Analyzer, CLI, Inspector, MCP). Planned indepen
 
 ### Mobile direct ADB host (required)
 The earlier companion-only baseline is extended by [Mobile ADB ADR](mobile-adb.md). Standalone direct Android TCP/USB is a requirement; modern pairing and mobile scrcpy transport are separate acceptance items.
+
+## Additional mandatory workspace modes
+[Binary artifacts and installed applications](binary-analysis.md) and [remote source without full clone](remote-analysis.md) extend local source workspaces. Graph provenance must distinguish compiled declarations, reconstructed code, remote commit snapshots and observed runtime events.
