@@ -61,6 +61,8 @@ class FoundationTests(unittest.TestCase):
         self.assertIn("--no-recurse-submodules", args)
         self.assertIn("--branch=dev", args)
         self.assertEqual(run.call_args.kwargs["env"]["GIT_LFS_SKIP_SMUDGE"], "1")
+        self.assertEqual(run.call_args.kwargs["env"]["GIT_ALLOW_PROTOCOL"], "https:ssh")
+        self.assertTrue(any(a.startswith("core.hooksPath=") for a in args))
 
     def test_devices(self):
         self.assertEqual(parse_devices("List of devices attached\nabc device product:x\ndef unauthorized\n"),

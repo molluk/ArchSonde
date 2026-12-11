@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import tempfile
 from urllib.parse import urlsplit
 
 
@@ -42,9 +43,12 @@ def clone_repo(url: str, destination: Path, branch: str | None = None) -> None:
     if branch:
         args.append("--branch=" + branch)
     args.extend(["--", url, str(destination.resolve())])
-    env = {**os.environ, "GIT_LFS_SKIP_SMUDGE": "1"}
+    env = {**os.environ, "GIT_LFS_SKIP_SMUDGE": "1",
+           "GIT_ALLOW_PROTOCOL": "https:ssh"}
     # Local Git configuration, helpers and filters are trusted prerequisites.
-    subprocess.run(args, check=True, env=env)
+    with tempfile.TemporaryDirectory(prefix="archsonde-hooks-") as hooks:
+        args[1:1] = ["-c", "core.hooksPath=" + hooks]
+        subprocess.run(args, check=True, env=env)
 
 
 def parse_devices(output: str) -> list[dict]:

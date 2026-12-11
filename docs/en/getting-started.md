@@ -25,3 +25,8 @@ python -m archsonde mirror --serial DEVICE_SERIAL
 Read-only input by default; add --control only with explicit approval. scrcpy starts an external window and device-side server, may wake the device, and does not yet embed the screen or correlate it to code. Audio disabled. Use a current scrcpy version with --no-clipboard-autosync.
 
 The scanner reads names and filesystem structure, not file contents. It recognizes source extensions and build descriptors; Gradle module candidates are inferred from build files, not resolved Gradle projects. No class or method graph, GUI, MCP server, runtime or mobile app yet. Graph JSON may include private filenames; do not publish it. Save output as UTF-8 on Windows (PowerShell 7 recommended for redirection).
+
+Git clone is restricted to HTTPS/SSH via GIT_ALLOW_PROTOCOL and uses a temporary empty hooks directory during checkout. These controls do not sandbox trusted local helpers and filters.
+
+## Validation
+Linux x86_64, Python 3.13.5: all 7 unit tests passed; CLI version, scan and neighbors smoke checks passed. External processes in clone/mirror tests are mocked. Real remote checkout, ADB/scrcpy, Windows/macOS, mobile and Android runtime remain unverified. No GitHub Actions were run.
