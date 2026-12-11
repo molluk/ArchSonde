@@ -12,9 +12,11 @@ No dates or compatibility claims until validated. Keep Russian counterpart in sy
 | 5 | Android runtime | Debug-only Gradle/ASM SDK; API 24 & modern device tests, correlated spans, Logcat and OkHttp |
 | 6 | UI inspector | scrcpy, UI tree, code links, focus/DPAD, screenshots and timeline; authorization checks |
 | 7 | Diagnostics | Correlated network/logs/metrics, trace compare, ANR, test fixtures; bounded overhead |
-| 8 | Mobile & extensions | Responsive browser, paired Android companion; iOS feasibility; plugin SDK |
+| 8 | Mobile & extensions | Responsive browser, standalone Android ADB host + paired companion; iOS feasibility; plugin SDK |
 | 9 | More languages | Python, JS/TS; then C/C++, Dart, C#, Go, Rust, Swift, PHP based on contributions |
 
 Remote Git and scrcpy CLI adapters may be introduced earlier as independent vertical slices. Static support and runtime support are tracked separately. No GitHub Actions until maintainers enable them deliberately.
 
 Foundation implementation: CLI inventory/neighbor query, explicit clone, ADB devices, external scrcpy, basic unit tests and initial skill. Platform and real-device validation pending.
+
+Mobile ADB vertical slice started early: direct TCP/USB Android prototype and command validation smoke test. Build and hardware tests, pairing, streaming, screen mirroring and agent integration are pending. See [ADR](mobile-adb.md).

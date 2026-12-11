@@ -29,3 +29,6 @@ Local-first, no telemetry or remote model by default. Read-only source inspectio
 
 ## Licensing
 Root GPL-3.0-only (Core, Studio, Analyzer, CLI, Inspector, MCP). Planned independently distributable runtime SDK, Gradle plugin, public protocol/plugin SDK and skills: Apache-2.0 with explicit LICENSE/SPDX and no GPL core linkage in embedded SDKs. Separate process/protocol boundaries do not automatically resolve every licensing question. Review dependencies, notices, and distribution obligations before release. scrcpy is externally installed Apache-2.0 software; no vendored binaries yet.
+
+### Mobile direct ADB host (required)
+The earlier companion-only baseline is extended by [Mobile ADB ADR](mobile-adb.md). Standalone direct Android TCP/USB is a requirement; modern pairing and mobile scrcpy transport are separate acceptance items.

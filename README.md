@@ -21,3 +21,6 @@ Early development on `dev` (pre-alpha). The foundation CLI provides local file i
 GPL-3.0-only for the application and core. Independently distributed SDKs, protocols, Gradle instrumentation and skills are intended to use Apache-2.0 with explicit per-component licenses. See [licensing](docs/en/architecture.md#licensing). scrcpy is an external Apache-2.0 dependency.
 
 No production readiness or complete language support is implied.
+
+## Mobile ADB
+[Experimental Android host](mobile/android/README.md) and [design decision](docs/en/mobile-adb.md): direct authorized TCP/USB debugging without a desktop, plus companion mode. No APK/hardware validation yet.
