@@ -1,2 +1,23 @@
 # ArchSonde
-Open-source architecture visualization, live runtime debugging, dependency analysis and code intelligence for developers and AI agents.
+
+**See your code. Trace its behavior.**
+
+Open-source, local-first architecture visualization, live debugging, UI inspection and code intelligence for developers and AI agents.
+
+[Русский](README.ru.md) · [Architecture](docs/en/architecture.md) · [Roadmap](docs/en/roadmap.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+
+## Status
+Early development on `dev` (pre-alpha). Planned features are not claims of implemented support.
+
+## Vision
+- Explore projects, modules, packages, classes, methods, dependencies, call hierarchies and impact.
+- Correlate live execution, logs, HTTP requests, exceptions, performance and UI screens with source symbols.
+- Android first (Java/Kotlin, Gradle, Android TV, XML/Compose); language and platform adapters for other ecosystems.
+- Local folders and remote Git repositories including GitHub, self-hosted GitLab, Bitbucket and generic Git servers.
+- Linux, Windows and macOS desktop/CLI; a browser UI and optional Android/iOS companion client.
+- Agent-independent CLI, REST, MCP and portable Agent Skills. No model required for deterministic analysis.
+
+## License
+GPL-3.0-only for the application and core. Independently distributed SDKs, protocols, Gradle instrumentation and skills are intended to use Apache-2.0 with explicit per-component licenses. See [licensing](docs/en/architecture.md#licensing). scrcpy is an external Apache-2.0 dependency.
+
+No production readiness or complete language support is implied.

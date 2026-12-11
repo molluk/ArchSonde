@@ -1,0 +1,7 @@
+ArchSonde
+Copyright 2026 ArchSonde contributors.
+
+The main application is licensed under GPL-3.0-only.
+scrcpy (https://github.com/Genymobile/scrcpy) is an external Apache-2.0 tool;
+no scrcpy code or binaries are bundled at this stage.
+Independent components with other licenses must carry their own notices.

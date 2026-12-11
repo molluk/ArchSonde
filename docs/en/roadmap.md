@@ -1,0 +1,18 @@
+# Roadmap
+
+No dates or compatibility claims until validated. Keep Russian counterpart in sync.
+
+| Phase | Deliverable | Acceptance |
+|---|---|---|
+| 0 | Foundation | Portable CLI, graph contracts, safe local inventory, tests, bilingual docs |
+| 1 | Java/Kotlin/Gradle | Mixed-language fixture; exact resolved module/class/method relations, source locations, unresolved targets explicit |
+| 2 | Studio | Interactive large graph, filters, source links, diff; Linux/Windows/macOS smoke tests |
+| 3 | Agent interface | Read-only MCP/CLI/skills, bounded evidence queries, permission gates |
+| 4 | Git workspaces | Local and HTTPS/SSH clone, revision snapshots, refresh/diff, corporate GitLab/CA/VPN test |
+| 5 | Android runtime | Debug-only Gradle/ASM SDK; API 24 & modern device tests, correlated spans, Logcat and OkHttp |
+| 6 | UI inspector | scrcpy, UI tree, code links, focus/DPAD, screenshots and timeline; authorization checks |
+| 7 | Diagnostics | Correlated network/logs/metrics, trace compare, ANR, test fixtures; bounded overhead |
+| 8 | Mobile & extensions | Responsive browser, paired Android companion; iOS feasibility; plugin SDK |
+| 9 | More languages | Python, JS/TS; then C/C++, Dart, C#, Go, Rust, Swift, PHP based on contributions |
+
+Remote Git and scrcpy CLI adapters may be introduced earlier as independent vertical slices. Static support and runtime support are tracked separately. No GitHub Actions until maintainers enable them deliberately.
