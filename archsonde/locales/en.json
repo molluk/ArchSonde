@@ -106,6 +106,24 @@
     "studio_none": "None",
     "studio_export_view": "Export view state",
     "studio_view_json": "Copy JSON to a view state file",
-    "studio_project_id": "Project"
+    "studio_project_id": "Project",
+    "cli_description": "ArchSonde — architecture, graph and workspace analysis.",
+    "cli_legacy_note": "Grouped commands are preferred; legacy flat commands remain available.",
+    "cli_group_project": "Local and remote projects",
+    "cli_group_graph": "Build, inspect, compare and view graphs",
+    "cli_group_tree": "Hierarchy and graph navigation",
+    "cli_group_workspace": "Multi-project sessions",
+    "cli_group_device": "ADB devices and scrcpy",
+    "cli_group_tools": "Toolchain and environment diagnostics",
+    "cli_group_settings": "Settings and languages",
+    "cli_build": "Build a graph with the selected analyzer",
+    "cli_path": "Path to a project or file",
+    "cli_url": "Repository URL",
+    "cli_graph_file": "Graph JSON file",
+    "cli_node": "Node identifier",
+    "cli_analyzer": "Analyzer: inventory, gradle, java or binary",
+    "cli_did_you_mean": "Did you mean:",
+    "cli_help_hint": "Help:",
+    "cli_java_only": "--java-executable is only valid with --analyzer java"
   }
 }

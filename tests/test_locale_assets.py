@@ -31,6 +31,11 @@ class LocaleAssetTests(unittest.TestCase):
         c = Catalog(ROOT / "archsonde/locales")
         source = (ROOT / "archsonde/cli.py").read_text(encoding="utf-8")
         keys = set(re.findall(r'\btr\("([a-z_]+)"\)', source))
+        from archsonde.cli_commands import COMMANDS, ALIASES, build_parser
+        keys.update(re.findall(r'\btr\(["\']([a-z_]+)["\']\)', (ROOT / "archsonde/cli_commands.py").read_text(encoding="utf-8")))
+        keys.update(key for _, _, _, key in COMMANDS)
+        keys.update("cli_group_" + group for group in {c[1] for c in COMMANDS} | set(ALIASES))
+        keys.update(("cli_did_you_mean", "cli_help_hint"))
         self.assertTrue(keys)
         self.assertTrue(keys <= set(c.catalogs["en"]["strings"]))
 

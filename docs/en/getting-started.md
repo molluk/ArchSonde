@@ -130,3 +130,21 @@ python -m archsonde --lang ru workspace-studio sessions/demo.json > workspace.ht
 python -m archsonde workspace-update sessions/demo.json --view view.json
 ```
 Toggle project checkboxes in browser; export view state shows JSON, save it as view.json and use the second command. Saves visibility, focus and search without reindexing. HTML embeds all graphs, even hidden ones; keep private. GUI folder selection and Save As pending.
+
+## Grouped CLI and help
+Install from the trusted checkout root in an active Python environment: `python -m pip install -e .` (pip may download build dependencies). On Windows, `py -3 -m pip install -e .` is an alternative. If launcher is not on PATH use `python -m archsonde`. Global options (`--lang`, `--fallback-lang`, `--locale-dir`) go before the group.
+```sh
+archsonde --help
+archsonde project --help
+archsonde graph --help
+archsonde tree --help
+archsonde graph build --help
+archsonde --lang ru graph build . --analyzer gradle > graph.json
+archsonde tree show graph.json project
+archsonde graph studio graph.json > studio.html
+archsonde workspace --help
+archsonde device --help
+archsonde tools --help
+archsonde settings --help
+```
+Graph build selects inventory (default), gradle, java or binary; not combined semantic analysis. tree build aliases it; tree show returns immediate neighbors, not a recursive full tree. `archsonde graph buidl` suggests build; `--deph` suggests --depth; errors never execute a correction. Root/group without arguments also prints help. Legacy commands preserved. Machine JSON stdout (or explicit HTML), stderr errors; help is text. Use PowerShell 7.4+ byte-preserving redirection or cmd for HTML; quote paths with spaces. System argparse messages partly EN. Tab completion and native shell/platform acceptance remain OPEN.

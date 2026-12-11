@@ -43,3 +43,5 @@ GPL-3.0-only для приложения и ядра. Независимые SDK
 Первый интерактивный offline Studio: `python -m archsonde --lang ru studio GRAPH.json > studio.html` (поиск и локальный граф соседей).
 
 Мультипроектные сессии (`workspace-create`, `workspace-view`, `workspace-update`) и диагностика инструментов (`toolchains`). См. начало работы.
+
+Групповой CLI: `archsonde --help`, `archsonde project --help`, `archsonde graph --help`, `archsonde tree --help`. Прежние команды сохранены; опечатки дают подсказки, не выполняются автоматически. См. [начало работы](docs/ru/getting-started.md).

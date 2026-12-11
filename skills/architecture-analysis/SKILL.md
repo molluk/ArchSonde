@@ -29,3 +29,6 @@ For authorized local Java source, use `archsonde java PATH` (JDK 17+, no build).
 
 ## Multi-project workspaces
 Use `archsonde workspace-create MANIFEST --output SESSION`, `archsonde workspace-view SESSION --projects ID ...` and `archsonde workspace-studio SESSION`. Links are explicit user declarations, not resolved cross-project calls. Hiding a project never creates a shortcut edge. Sessions and Studio HTML embed private graphs; do not upload. `archsonde toolchains` discovers tools; `--probe` executes trusted version commands only with approval. Java executable can be selected per analysis. No automatic installs or driver changes.
+
+## Grouped CLI
+Use `archsonde --help`, `archsonde project --help`, `archsonde graph --help`, `archsonde tree --help` to discover available actions. Prefer grouped commands; prior flat commands remain aliases. `archsonde graph build PATH --analyzer inventory|gradle|java|binary` selects a single implemented analyzer. `tree show` returns immediate neighbors; `tree hierarchy` traverses call edges. Treat exit 2 and typo suggestions as errors, not permission to execute a replacement; keep JSON stdout separate from stderr. Future commands are added only once implemented.

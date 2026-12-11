@@ -130,3 +130,21 @@ python -m archsonde --lang ru workspace-studio sessions/demo.json > workspace.ht
 python -m archsonde workspace-update sessions/demo.json --view view.json
 ```
 В браузере меняйте галочки; экспорт состояния показывает JSON, сохраните его как view.json и выполните вторую команду. Это сохраняет видимость, фокус и поиск без повторной индексации. HTML содержит все графы, в том числе скрытые; не публикуйте. Выбор папки и Save As в GUI ещё не реализованы.
+
+## Групповой CLI и справка
+Установка из корня доверенного checkout (в активированном Python-окружении; pip может загрузить build dependencies): `python -m pip install -e .`. В Windows можно использовать `py -3 -m pip install -e .`. Если launcher не в PATH, используйте `python -m archsonde`. Все глобальные параметры (`--lang`, `--fallback-lang`, `--locale-dir`) перед группой.
+```sh
+archsonde --help
+archsonde project --help
+archsonde graph --help
+archsonde tree --help
+archsonde graph build --help
+archsonde --lang ru graph build . --analyzer gradle > graph.json
+archsonde tree show graph.json project
+archsonde graph studio graph.json > studio.html
+archsonde workspace --help
+archsonde device --help
+archsonde tools --help
+archsonde settings --help
+```
+Граф build выбирает inventory (по умолчанию), gradle, java или binary. Это не объединённый семантический анализ. tree build — алиас; tree show — непосредственные соседи, не полный рекурсивный граф. `archsonde graph buidl` предлагает build, `--deph` предлагает --depth, ошибка не запускает команду. Справка без аргументов также доступна на корне/группе. Прежние команды сохранены. stdout машинный JSON (или явный HTML), stderr ошибки; справка текстовая. В PowerShell используйте byte-preserving перенаправление 7.4+ либо cmd для HTML; кавычки вокруг путей с пробелами. Системные формулировки argparse частично EN. Tab completion и native shell/platform acceptance ещё OPEN.

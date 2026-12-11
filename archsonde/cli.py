@@ -19,6 +19,7 @@ from .studio import render_studio
 from .workspace import read_json, make_session, workspace_graph, save_session, default_sessions_dir
 from .toolchains import inventory
 from .i18n import Catalog, config_dir, read_preferences, save_preferences
+from .cli_commands import build_parser, parse_args
 
 
 def main(argv=None) -> int:
@@ -35,69 +36,11 @@ def main(argv=None) -> int:
     language = preliminary.lang or preferences.get("language", "en")
     fallback = preliminary.fallback_lang or preferences.get("fallback", "en")
     tr = lambda key: catalog.text(key, language, fallback)
-    parser = argparse.ArgumentParser(prog="archsonde")
-    parser.add_argument("--lang", help=tr("cli_lang"))
-    parser.add_argument("--fallback-lang", help=tr("cli_fallback"))
-    parser.add_argument("--locale-dir", type=Path, help=tr("cli_locale_dir"))
-    parser.add_argument("--version", action="version", version=__version__)
-    commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("doctor", help=tr("cli_doctor"))
-    local = commands.add_parser("scan", help=tr("cli_scan"))
-    local.add_argument("path", type=Path)
-    gradle = commands.add_parser("gradle", help=tr("cli_gradle"))
-    gradle.add_argument("path", type=Path)
-    binary = commands.add_parser("binary", help=tr("cli_binary"))
-    binary.add_argument("path", type=Path)
-    tree = commands.add_parser("remote-tree", help=tr("cli_remote_tree"))
-    tree.add_argument("url")
-    tree.add_argument("--provider", choices=["github", "gitlab"], required=True)
-    tree.add_argument("--ref", required=True)
-    tree.add_argument("--token-env", help=tr("cli_token"))
-    diff = commands.add_parser("compare", help=tr("cli_compare"))
-    diff.add_argument("left", type=Path)
-    diff.add_argument("right", type=Path)
-    diff.add_argument("--html", action="store_true", help=tr("cli_html"))
-    jvm = commands.add_parser("java", help=tr("cli_java"))
-    jvm.add_argument("path", type=Path)
-    jvm.add_argument("--java-executable", type=Path, help=tr("cli_java_executable"))
-    chain = commands.add_parser("hierarchy", help=tr("cli_hierarchy"))
-    chain.add_argument("graph", type=Path)
-    chain.add_argument("node")
-    chain.add_argument("--direction", choices=["incoming", "outgoing"], default="outgoing", help=tr("cli_direction"))
-    chain.add_argument("--depth", type=int, default=3, help=tr("cli_depth"))
-    chain.add_argument("--limit", type=int, default=500, help=tr("cli_limit"))
-    studio = commands.add_parser("studio", help=tr("cli_studio"))
-    studio.add_argument("graph", type=Path)
-    tools = commands.add_parser("toolchains", help=tr("cli_toolchains"))
-    tools.add_argument("--probe", action="store_true", help=tr("cli_probe"))
-    tools.add_argument("--tool", action="append", default=[], metavar="NAME=PATH", help=tr("cli_tool_override"))
-    ws = commands.add_parser("workspace-create", help=tr("cli_workspace_create"))
-    ws.add_argument("manifest", type=Path)
-    ws.add_argument("--output", type=Path, help=tr("cli_session_output"))
-    view = commands.add_parser("workspace-view", help=tr("cli_workspace_view"))
-    view.add_argument("session", type=Path)
-    view.add_argument("--projects", nargs="*", help=tr("cli_visible_projects"))
-    edit = commands.add_parser("workspace-update", help=tr("cli_workspace_update"))
-    edit.add_argument("session", type=Path)
-    edit.add_argument("--projects", nargs="*", help=tr("cli_visible_projects"))
-    edit.add_argument("--view", type=Path, help=tr("cli_view_file"))
-    wstudio = commands.add_parser("workspace-studio", help=tr("cli_workspace_studio"))
-    wstudio.add_argument("session", type=Path)
-    query = commands.add_parser("neighbors", help=tr("cli_neighbors"))
-    query.add_argument("graph", type=Path)
-    query.add_argument("node")
-    remote = commands.add_parser("clone", help=tr("cli_clone"))
-    remote.add_argument("url")
-    remote.add_argument("destination", type=Path)
-    remote.add_argument("--branch")
-    commands.add_parser("devices", help=tr("cli_devices"))
-    display = commands.add_parser("mirror", help=tr("cli_mirror"))
-    display.add_argument("--serial", required=True)
-    display.add_argument("--control", action="store_true",
-                         help=tr("cli_control"))
-    locales = commands.add_parser("locales", help=tr("cli_locales"))
-    locales.add_argument("--save", action="store_true", help=tr("cli_save"))
-    args = parser.parse_args(argv)
+    parser = build_parser(tr, __version__)
+    args = parse_args(parser, argv)
+    if args.command is None:
+        args.active_parser.print_help()
+        return 0
     try:
         if args.command == "locales":
             if args.save:
@@ -108,6 +51,13 @@ def main(argv=None) -> int:
                       "languages": catalog.languages(), "diagnostics": catalog.diagnostics}
         elif args.command == "doctor":
             result = doctor()
+        elif args.command == "build":
+            if args.java_executable is not None and args.analyzer != "java":
+                args.active_parser.error(tr("cli_java_only"))
+            if args.analyzer == "java":
+                result = java_graph(args.path, args.java_executable)
+            else:
+                result = {"inventory": scan, "gradle": gradle_graph, "binary": binary_graph}[args.analyzer](args.path)
         elif args.command == "scan":
             result = scan(args.path)
         elif args.command == "gradle":
@@ -161,9 +111,11 @@ def main(argv=None) -> int:
             result = {"status": "cloned"}
         elif args.command == "devices":
             result = devices()
-        else:
+        elif args.command == "mirror":
             mirror(args.serial, args.control)
             result = {"status": "mirror_closed"}
+        else:
+            raise ValueError("Unknown command handler")
         # ASCII-экранирование сохраняет корректный JSON при разных кодировках консоли.
         print(json.dumps(result, ensure_ascii=True, indent=2))
         return 0

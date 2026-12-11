@@ -36,6 +36,7 @@ Living register; stable IDs shared with Russian version. Every PR adds new featu
 | WS-01 | P0 | OPEN | Three projects, namespace, coordinates/versions, cycles, subset filtering, no false edges, local/remote/binary |
 | SESSION-01 | P0 | OPEN | Save/Save As, default/custom folder, offline reopen, filters/focus/layout, invalid format, overwrite, recovery, privacy |
 | TOOL-01 | P0 | OPEN | Multiple JDK/Gradle/SDK, C++/C# ABI, language/target versions, missing tools, drivers, OS/arch, no global changes |
+| CLI-01 | P0 | OPEN | All groups/help, legacy aliases, command/flag typos, exit codes, JSON/stdout, localization, install/PATH, PowerShell/CMD/Fish/Bash/Zsh, Unicode paths, Tab completion |
 
 ## Previously recorded partial checks
 Prior stage docs record foundation 7 unit, Gradle 5 unit, Binary 4 synthetic, Remote 4 mock and mobile JVM 22 assertions. Historical records, not a fresh run on current HEAD. Real APIs, APKs, hardware, full UI, Windows/macOS and Android build remain OPEN.
@@ -70,3 +71,6 @@ Added automated CLI end-to-end checks (isolated temp config, partial uk, persist
 Linux x86_64, Python 3.13.5: 9/9 isolated unit tests (`python -m unittest discover -s tests -v`), actual Java/Javac/Kotlin/clang++/g++/Node/Git probes succeeded; dotnet/ADB/scrcpy/NVIDIA missing. Namespaces, filters, roundtrip after deleting input graph, no overwrite, custom path, no execution during inventory tested. Full checkout, CLI, GUI, Windows/macOS, FAT/exFAT and multiple SDK installs unverified. Atomic new file publication uses os.link and requires hardlink support; other filesystems OPEN.
 
 Added WS-01 browser regression for project toggles, hidden intermediate dependency, empty view, restore and view state export. Test not executed at commit time; OPEN.
+
+### CLI-01 — partial validation
+2026-12-12, Linux x86_64 Python 3.13.5: `python -m unittest discover -s tests -v` (isolated cli_commands.py/test_cli_commands.py), 9/9 PASS. Group/action help, legacy commands, tree aliases, group/action/flag typos, no abbreviations and Windows path with spaces tested. Full CLI, actual install, other shells/OS and Tab completion remain OPEN; direct git clone unavailable due to DNS.

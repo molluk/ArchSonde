@@ -106,6 +106,24 @@
     "studio_none": "Ни одного",
     "studio_export_view": "Экспорт состояния",
     "studio_view_json": "Скопируйте JSON в файл состояния",
-    "studio_project_id": "Проект"
+    "studio_project_id": "Проект",
+    "cli_description": "ArchSonde — анализ архитектуры, графов и рабочих пространств.",
+    "cli_legacy_note": "Предпочтительны команды с группами; прежние плоские команды остаются доступными.",
+    "cli_group_project": "Локальные и удалённые проекты",
+    "cli_group_graph": "Построение, анализ, сравнение и просмотр графов",
+    "cli_group_tree": "Иерархия и навигация по графу",
+    "cli_group_workspace": "Мультипроектные сессии",
+    "cli_group_device": "ADB-устройства и scrcpy",
+    "cli_group_tools": "Диагностика инструментов и окружения",
+    "cli_group_settings": "Настройки и языки",
+    "cli_build": "Построить граф выбранным анализатором",
+    "cli_path": "Путь к проекту или файлу",
+    "cli_url": "URL репозитория",
+    "cli_graph_file": "Файл графа JSON",
+    "cli_node": "Идентификатор узла",
+    "cli_analyzer": "Анализатор: inventory, gradle, java или binary",
+    "cli_did_you_mean": "Возможно, вы имели в виду:",
+    "cli_help_hint": "Справка:",
+    "cli_java_only": "Параметр --java-executable допустим только с --analyzer java"
   }
 }

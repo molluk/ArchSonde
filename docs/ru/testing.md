@@ -36,6 +36,7 @@
 | WS-01 | P0 | OPEN | Три проекта, namespace, координаты/версии, циклы, скрытие 1/2/3, отсутствие ложных рёбер, local/remote/binary |
 | SESSION-01 | P0 | OPEN | Save/Save As, папка по умолчанию/выбор, offline reopen, фильтры/фокус/layout, повреждённый формат, overwrite, recovery, приватность |
 | TOOL-01 | P0 | OPEN | Несколько JDK/Gradle/SDK, C++/C# ABI, версии языка/цели, отсутствующие инструменты, драйверы, ОС/архитектура, без глобальных изменений |
+| CLI-01 | P0 | OPEN | Все группы/help, старые алиасы, опечатки в command/flag, коды возврата, JSON/stdout, локализация, install/PATH, PowerShell/CMD/Fish/Bash/Zsh, Unicode paths, Tab completion |
 
 ## Ранее зафиксированные частичные проверки
 По документации предыдущих этапов: foundation 7 unit, Gradle 5 unit, Binary 4 synthetic, Remote 4 mock, mobile JVM 22 assertions. Это исторические записи, не повторная проверка текущего HEAD. Реальные API, APK, устройства, полноценный UI, Windows/macOS и Android-сборка остаются OPEN.
@@ -70,3 +71,6 @@ Unit, integration, contract, regression и UI-тесты обязательны 
 Linux x86_64, Python 3.13.5: 9/9 изолированных unit-тестов (`python -m unittest discover -s tests -v`), реальные version probes Java/Javac/Kotlin/clang++/g++/Node/Git прошли, dotnet/ADB/scrcpy/NVIDIA отсутствовали. Проверены namespace, фильтры, roundtrip после удаления исходного графа, отказ overwrite, custom path, отсутствие исполнения при обычном inventory. Полный checkout, CLI, GUI, Windows/macOS, FAT/exFAT и несколько установок SDK не проверены. `os.link` для атомарной публикации нового файла требует поддержку hardlinks; альтернативная ФС пока OPEN.
 
 Добавлен браузерный регрессионный тест WS-01: переключение проектов, скрытие промежуточной зависимости, пустой вид, восстановление и экспорт view state. На момент коммита тест не выполнен; статус OPEN.
+
+### CLI-01 — частичная проверка
+2026-12-12, Linux x86_64 Python 3.13.5: `python -m unittest discover -s tests -v` (изолированный cli_commands.py/test_cli_commands.py), 9/9 PASS. Проверены help всех групп и действий, старые команды, алиасы tree, опечатки группы/действия/флага, запрет сокращений и передача Windows-пути с пробелами. Полный CLI, фактическая установка, другие оболочки/ОС и Tab completion пока OPEN; прямой git clone недоступен по DNS.

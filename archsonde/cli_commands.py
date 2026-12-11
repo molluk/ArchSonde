@@ -1,0 +1,144 @@
+# SPDX-License-Identifier: GPL-3.0-only
+"""Единый реестр CLI: группы, совместимость, справка и безопасные подсказки."""
+import argparse
+from difflib import get_close_matches
+from pathlib import Path
+import re
+
+# Стабильный ID обработчика, группа/действие и ключ описания.
+COMMANDS = (
+    ('scan', 'project', 'scan', 'cli_scan'),
+    ('clone', 'project', 'clone', 'cli_clone'),
+    ('remote-tree', 'project', 'remote-tree', 'cli_remote_tree'),
+    ('build', 'graph', 'build', 'cli_build'),
+    ('gradle', 'graph', 'gradle', 'cli_gradle'),
+    ('java', 'graph', 'java', 'cli_java'),
+    ('binary', 'graph', 'binary', 'cli_binary'),
+    ('compare', 'graph', 'compare', 'cli_compare'),
+    ('neighbors', 'graph', 'neighbors', 'cli_neighbors'),
+    ('hierarchy', 'graph', 'hierarchy', 'cli_hierarchy'),
+    ('studio', 'graph', 'studio', 'cli_studio'),
+    ('workspace-create', 'workspace', 'create', 'cli_workspace_create'),
+    ('workspace-view', 'workspace', 'view', 'cli_workspace_view'),
+    ('workspace-update', 'workspace', 'update', 'cli_workspace_update'),
+    ('workspace-studio', 'workspace', 'studio', 'cli_workspace_studio'),
+    ('devices', 'device', 'list', 'cli_devices'),
+    ('mirror', 'device', 'mirror', 'cli_mirror'),
+    ('doctor', 'tools', 'doctor', 'cli_doctor'),
+    ('toolchains', 'tools', 'list', 'cli_toolchains'),
+    ('locales', 'settings', 'locales', 'cli_locales'),
+)
+ALIASES = {'tree': {'build': 'build', 'show': 'neighbors', 'hierarchy': 'hierarchy', 'studio': 'studio'}}
+
+
+class HintParser(argparse.ArgumentParser):
+    """Подсказываем похожую команду, но никогда не исправляем её автоматически."""
+    def __init__(self, *args, translate=str, **kwargs):
+        self.translate = translate
+        super().__init__(*args, allow_abbrev=False, **kwargs)
+
+    def error(self, message):
+        hint = None
+        match = re.search(r"invalid choice: ['\"]([^'\"]+)['\"]", message)
+        if match:
+            # argparse сообщает ошибку в том парсере, где находятся варианты.
+            choices = [str(c) for a in self._actions if a.choices for c in a.choices]
+            hint = get_close_matches(match.group(1), choices, n=1, cutoff=.6)
+        elif message.startswith('unrecognized arguments:'):
+            unknown = message.split(':', 1)[1].strip().split()
+            options = [s for a in self._actions for s in a.option_strings]
+            for token in unknown:
+                if token.startswith('-'):
+                    hint = get_close_matches(token.split('=', 1)[0], options, n=1, cutoff=.6)
+                    if hint:
+                        break
+        if hint:
+            message += '\n' + self.translate('cli_did_you_mean') + ' ' + hint[0] + '?'
+        message += '\n' + self.translate('cli_help_hint') + ' ' + self.prog + ' --help'
+        super().error(message)
+
+
+def arguments(parser, command, tr):
+    """Аргументы регистрируются один раз логически и доступны во всех алиасах."""
+    add = parser.add_argument
+    if command in {'scan', 'gradle', 'binary', 'java', 'build'}:
+        add('path', type=Path, help=tr('cli_path'))
+    if command in {'java', 'build'}:
+        add('--java-executable', type=Path, help=tr('cli_java_executable'))
+    if command == 'build':
+        add('--analyzer', choices=['inventory', 'gradle', 'java', 'binary'], default='inventory', help=tr('cli_analyzer'))
+    if command in {'clone', 'remote-tree'}:
+        add('url', help=tr('cli_url'))
+    if command == 'clone':
+        add('destination', type=Path, help=tr('cli_path'))
+        add('--branch')
+    if command == 'remote-tree':
+        add('--provider', choices=['github', 'gitlab'], required=True)
+        add('--ref', required=True)
+        add('--token-env', help=tr('cli_token'))
+    if command == 'compare':
+        add('left', type=Path)
+        add('right', type=Path)
+        add('--html', action='store_true', help=tr('cli_html'))
+    if command in {'neighbors', 'hierarchy', 'studio'}:
+        add('graph', type=Path, help=tr('cli_graph_file'))
+    if command in {'neighbors', 'hierarchy'}:
+        add('node', help=tr('cli_node'))
+    if command == 'hierarchy':
+        add('--direction', choices=['incoming', 'outgoing'], default='outgoing', help=tr('cli_direction'))
+        add('--depth', type=int, default=3, help=tr('cli_depth'))
+        add('--limit', type=int, default=500, help=tr('cli_limit'))
+    if command == 'toolchains':
+        add('--probe', action='store_true', help=tr('cli_probe'))
+        add('--tool', action='append', default=[], metavar='NAME=PATH', help=tr('cli_tool_override'))
+    if command == 'workspace-create':
+        add('manifest', type=Path)
+        add('--output', type=Path, help=tr('cli_session_output'))
+    if command in {'workspace-view', 'workspace-update', 'workspace-studio'}:
+        add('session', type=Path)
+    if command in {'workspace-view', 'workspace-update'}:
+        add('--projects', nargs='*', help=tr('cli_visible_projects'))
+    if command == 'workspace-update':
+        add('--view', type=Path, help=tr('cli_view_file'))
+    if command == 'mirror':
+        add('--serial', required=True)
+        add('--control', action='store_true', help=tr('cli_control'))
+    if command == 'locales':
+        add('--save', action='store_true', help=tr('cli_save'))
+
+
+def build_parser(tr, version):
+    """Новые команды обязаны входить в реестр; старые плоские имена сохраняются."""
+    root = HintParser(prog='archsonde', translate=tr, description=tr('cli_description'), epilog=tr('cli_legacy_note'))
+    root.add_argument('--lang', help=tr('cli_lang'))
+    root.add_argument('--fallback-lang', help=tr('cli_fallback'))
+    root.add_argument('--locale-dir', type=Path, help=tr('cli_locale_dir'))
+    root.add_argument('--version', action='version', version=version)
+    sub = root.add_subparsers(dest='group')
+    root.set_defaults(command=None, active_parser=root)
+    groups = {}
+    for group in dict.fromkeys([c[1] for c in COMMANDS] + list(ALIASES)):
+        p = sub.add_parser(group, translate=tr, help=tr('cli_group_' + group), description=tr('cli_group_' + group))
+        p.set_defaults(command=None, active_parser=p)
+        groups[group] = p.add_subparsers(dest='action')
+    def leaf(parent, name, command, key):
+        p = parent.add_parser(name, translate=tr, help=tr(key), description=tr(key))
+        arguments(p, command, tr)
+        p.set_defaults(command=command, active_parser=p)
+    keys = {c[0]: c[3] for c in COMMANDS}
+    for command, group, action, key in COMMANDS:
+        leaf(groups[group], action, command, key)
+        if command != 'build':
+            leaf(sub, command, command, key)
+    for group, aliases in ALIASES.items():
+        for action, command in aliases.items():
+            leaf(groups[group], action, command, keys[command])
+    return root
+
+
+def parse_args(parser, argv):
+    """Неизвестные флаги направляем в справку выбранного действия, а не корня."""
+    args, extra = parser.parse_known_args(argv)
+    if extra:
+        args.active_parser.error('unrecognized arguments: ' + ' '.join(extra))
+    return args
