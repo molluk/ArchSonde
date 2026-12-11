@@ -32,6 +32,7 @@
 | LANG-01 | P2 | OPEN | Python, TS/JS, C/C++, Dart, C#, Go, Rust, Swift, PHP; static/runtime отдельно |
 | SEC-01 | P0 | OPEN | Вредоносные артефакты, лимиты, недоверенные плагины/код, изоляция, credentials/log redaction |
 | PERF-01 | P1 | OPEN | Большие repo/DEX, индексация, incremental diff, отзывчивость, батарея/RAM/температура, слабые TV |
+| I18N-01 | P0 | OPEN | EN/RU parity, новый неполный uk, выбранный fallback, invalid/duplicate/oversized JSON, persistence, смена и перезагрузка языка, упаковка, Android import, UI без обрезки |
 
 ## Ранее зафиксированные частичные проверки
 По документации предыдущих этапов: foundation 7 unit, Gradle 5 unit, Binary 4 synthetic, Remote 4 mock, mobile JVM 22 assertions. Это исторические записи, не повторная проверка текущего HEAD. Реальные API, APK, устройства, полноценный UI, Windows/macOS и Android-сборка остаются OPEN.
@@ -43,3 +44,6 @@
 |---|---|---|---|---|
 
 | 2026-12-12 | 7ee586e (сверены blobs c91910e / 11df84a) | CMP-01 | Linux x86_64, Python 3.13.5, `python -m unittest discover -s tests -v` (изолированные новые файлы) | 8/8 unit; полная приёмка OPEN |
+
+## Стратегия автоматизации
+Unit, integration, contract, regression и UI-тесты обязательны там, где технически возможны. Никаких live API/ADB/запуска неизвестного кода в стандартном наборе; аппаратные и корпоративные проверки только явно. Проверки с моками не закрывают hardware. Русские описания модулей, классов и нетривиальных инвариантов, не комментарий каждой строки. Документация EN/RU синхронна.

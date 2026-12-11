@@ -15,3 +15,6 @@ archsonde = "archsonde.cli:main"
 
 [tool.setuptools.packages.find]
 include = ["archsonde*"]
+
+[tool.setuptools.package-data]
+archsonde = ["locales/*.json"]

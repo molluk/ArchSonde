@@ -32,6 +32,7 @@ Living register; stable IDs shared with Russian version. Every PR adds new featu
 | LANG-01 | P2 | OPEN | Python, TS/JS, C/C++, Dart, C#, Go, Rust, Swift, PHP adapters; static and runtime separately |
 | SEC-01 | P0 | OPEN | Hostile artifacts, network budgets, untrusted plugins/source, isolation, credentials and log redaction |
 | PERF-01 | P1 | OPEN | Large repositories/DEX, indexing, incremental diff, UI responsiveness, mobile battery/RAM/thermal, weak TV |
+| I18N-01 | P0 | OPEN | EN/RU parity, new partial uk, selected fallback, invalid/duplicate/oversized JSON, persistence, language switch/reload, packaging, Android import, no UI clipping |
 
 ## Previously recorded partial checks
 Prior stage docs record foundation 7 unit, Gradle 5 unit, Binary 4 synthetic, Remote 4 mock and mobile JVM 22 assertions. Historical records, not a fresh run on current HEAD. Real APIs, APKs, hardware, full UI, Windows/macOS and Android build remain OPEN.
@@ -43,3 +44,6 @@ Append a row per run; keep evidence sanitized.
 |---|---|---|---|---|
 
 | 2026-12-12 | 7ee586e (verified blobs c91910e / 11df84a) | CMP-01 | Linux x86_64, Python 3.13.5, `python -m unittest discover -s tests -v` (isolated new files) | 8/8 unit; full acceptance OPEN |
+
+## Automation strategy
+Unit, integration, contract, regression and UI tests where technically feasible. No live API/ADB or unknown code execution in the default suite; hardware/corporate checks explicitly opt-in. Mocks do not close hardware acceptance. Russian module/class and non-obvious invariant comments, not redundant line-by-line comments. Keep EN/RU docs in sync.

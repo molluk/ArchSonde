@@ -13,43 +13,68 @@ from .gradle import gradle_graph
 from .binary import binary_graph
 from .remote import remote_tree
 from .compare import compare, load_graph, render_html
+from .i18n import Catalog, config_dir, read_preferences, save_preferences
 
 
 def main(argv=None) -> int:
+    # Сначала определяем языковые настройки, затем строим справку.
+    pre = argparse.ArgumentParser(add_help=False)
+    pre.add_argument("--lang")
+    pre.add_argument("--fallback-lang")
+    pre.add_argument("--locale-dir", type=Path)
+    preliminary, _ = pre.parse_known_args(argv)
+    settings = config_dir() / "locale.json"
+    preferences = read_preferences(settings)
+    catalog = Catalog(Path(__file__).parent / "locales", preliminary.locale_dir or config_dir() / "locales")
+    language = preliminary.lang or preferences.get("language", "en")
+    fallback = preliminary.fallback_lang or preferences.get("fallback", "en")
+    tr = lambda key: catalog.text(key, language, fallback)
     parser = argparse.ArgumentParser(prog="archsonde")
+    parser.add_argument("--lang", help=tr("cli_lang"))
+    parser.add_argument("--fallback-lang", help=tr("cli_fallback"))
+    parser.add_argument("--locale-dir", type=Path, help=tr("cli_locale_dir"))
     parser.add_argument("--version", action="version", version=__version__)
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("doctor", help="Find optional external tools")
-    local = commands.add_parser("scan", help="Read-only project inventory")
+    commands.add_parser("doctor", help=tr("cli_doctor"))
+    local = commands.add_parser("scan", help=tr("cli_scan"))
     local.add_argument("path", type=Path)
-    gradle = commands.add_parser("gradle", help="Read literal Gradle module dependencies without executing scripts")
+    gradle = commands.add_parser("gradle", help=tr("cli_gradle"))
     gradle.add_argument("path", type=Path)
-    binary = commands.add_parser("binary", help="Inspect trusted APK/AAB/DEX declarations without execution")
+    binary = commands.add_parser("binary", help=tr("cli_binary"))
     binary.add_argument("path", type=Path)
-    tree = commands.add_parser("remote-tree", help="Read remote Git tree metadata via HTTPS API without cloning")
+    tree = commands.add_parser("remote-tree", help=tr("cli_remote_tree"))
     tree.add_argument("url")
     tree.add_argument("--provider", choices=["github", "gitlab"], required=True)
     tree.add_argument("--ref", required=True)
-    tree.add_argument("--token-env", help="Name of environment variable containing a read-only API token")
-    diff = commands.add_parser("compare", help="Compare two graph JSON files by conservative identity")
+    tree.add_argument("--token-env", help=tr("cli_token"))
+    diff = commands.add_parser("compare", help=tr("cli_compare"))
     diff.add_argument("left", type=Path)
     diff.add_argument("right", type=Path)
-    diff.add_argument("--html", action="store_true", help="Emit a local side-by-side HTML identity report")
-    query = commands.add_parser("neighbors", help="Inspect a node in a saved graph")
+    diff.add_argument("--html", action="store_true", help=tr("cli_html"))
+    query = commands.add_parser("neighbors", help=tr("cli_neighbors"))
     query.add_argument("graph", type=Path)
     query.add_argument("node")
-    remote = commands.add_parser("clone", help="Explicit checkout of a trusted Git repository")
+    remote = commands.add_parser("clone", help=tr("cli_clone"))
     remote.add_argument("url")
     remote.add_argument("destination", type=Path)
     remote.add_argument("--branch")
-    commands.add_parser("devices", help="List connected ADB devices")
-    display = commands.add_parser("mirror", help="Open external scrcpy window")
+    commands.add_parser("devices", help=tr("cli_devices"))
+    display = commands.add_parser("mirror", help=tr("cli_mirror"))
     display.add_argument("--serial", required=True)
     display.add_argument("--control", action="store_true",
-                         help="Explicitly enable device input")
+                         help=tr("cli_control"))
+    locales = commands.add_parser("locales", help=tr("cli_locales"))
+    locales.add_argument("--save", action="store_true", help=tr("cli_save"))
     args = parser.parse_args(argv)
     try:
-        if args.command == "doctor":
+        if args.command == "locales":
+            if args.save:
+                if language not in catalog.catalogs or fallback not in catalog.catalogs:
+                    raise ValueError(tr("cli_invalid_language"))
+                save_preferences(settings, language, fallback)
+            result = {"language": language, "fallback": fallback,
+                      "languages": catalog.languages(), "diagnostics": catalog.diagnostics}
+        elif args.command == "doctor":
             result = doctor()
         elif args.command == "scan":
             result = scan(args.path)

@@ -58,3 +58,11 @@ python -m archsonde compare left.json right.json
 python -m archsonde compare left.json right.json --html > comparison.html
 ```
 Сравнение двух сохранённых графов, не эквивалентность реализации; см. [ADR](comparison.md).
+
+## Языковые настройки CLI
+```sh
+python -m archsonde locales
+python -m archsonde --lang ru --fallback-lang en locales --save
+python -m archsonde --lang ru --help
+```
+Добавьте JSON по формату встроенных словарей в ~/.archsonde/locales (или ARCHSONDE_CONFIG_DIR/locales). При следующем запуске он обнаружится автоматически. Настройки locale.json в той же конфигурационной папке. Пока локализованы собственные описания команд; системные сообщения argparse и технические ошибки ещё EN. Android/HTML миграция и сборка отдельно.

@@ -10,3 +10,7 @@
 
 - Maintain stable acceptance IDs in docs/en/testing.md and docs/ru/testing.md. Record only actually executed tests with evidence; keep unverified acceptance OPEN. Never treat planned features or mock tests as live validation.
 - Method/HTTP execution is separate from read-only graph queries; approval and isolation required. Follow authentication and design-system ADRs; no plaintext credential fallback or unreviewed live replay.
+
+- User-facing strings use shared UTF-8 JSON catalogs (`archsonde/locales/en.json`, `ru.json`); no duplicated locale-specific source files. Discover external locales at runtime; selected → configured fallback → English → key. Machine IDs, logs and source names remain stable. Add matching EN/RU keys and automatic tests for missing/invalid dictionaries, UI, and packaging.
+- Write meaningful Russian module/class/function documentation and comments explaining invariants, security and non-obvious decisions; do not translate identifiers or add redundant comments. Keep public docs EN/RU in existing logical sections rather than creating a file for every feature.
+- Automation first: every new behavior/regression needs unit/integration/contract/UI tests where feasible. One local check command, deterministic fixtures and no real devices/network by default. Hardware/live/private access only opt-in; record evidence and remaining manual checks. No automatic GitHub Actions without approval.
