@@ -17,6 +17,7 @@ from .i18n import Catalog, config_dir, read_preferences, save_preferences
 
 
 def main(argv=None) -> int:
+    """Обрабатываем локальные команды, сохраняя стабильный машинный JSON."""
     # Сначала определяем языковые настройки, затем строим справку.
     pre = argparse.ArgumentParser(add_help=False)
     pre.add_argument("--lang")

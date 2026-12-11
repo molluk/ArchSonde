@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""Bounded, read-only Android binary graph. Not a verifier or decompiler."""
+"""Ограниченный read-only граф Android-артефакта; не верификатор и не декомпилятор."""
 import re
 import struct
 import zipfile
@@ -13,6 +13,7 @@ DEX_NAME = re.compile(r'classes(?:[2-9]|[1-9][0-9]+)?\.dex\Z')
 
 
 class Dex:
+    """Читатель таблиц DEX с проверкой размеров, смещений и лимитов символов."""
     def __init__(self, data):
         self.data = data
         if len(data) < 112 or data[:8] not in [b'dex\n%03d\0' % n for n in (35, 37, 38, 39, 40)]:
@@ -86,6 +87,7 @@ class Dex:
         return owner, name, sig
 
     def classes(self):
+        """Извлекаем объявления классов, наследования и методов из class_data_item."""
         budget = MAX_SYMBOLS
         type_budget = MAX_SYMBOLS
         signature_budget = 4 * 1024 * 1024
@@ -131,6 +133,7 @@ class Dex:
 
 
 def binary_graph(path: Path):
+    """Строим граф артефакта без распаковки на диск и выполнения приложения."""
     path = path.resolve(strict=True)
     suffix = path.suffix.lower()
     if suffix not in {'.apk', '.aab', '.dex'} or not path.is_file():
@@ -157,7 +160,7 @@ def binary_graph(path: Path):
     def dex(data, origin, owner):
         did = node('dex:' + origin, 'dex', origin, origin)
         edge(owner, did, 'contains', origin)
-        # Parse before emitting symbols so malformed input cannot create partial declarations.
+        # Сначала разбираем DEX целиком, чтобы ошибка не оставила частичные декларации.
         try:
             parsed = list(Dex(data).classes())
         except (ValueError, IndexError, struct.error, UnicodeError):

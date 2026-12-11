@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""Language-neutral, evidence-bearing inventory graph (not a call graph)."""
+"""Независимая от языка инвентаризация файлов с доказательствами; не граф вызовов."""
 from pathlib import Path
 import os
 
@@ -24,14 +24,14 @@ def _link(path: Path) -> bool:
 
 
 def scan(root: Path) -> dict:
-    """Enumerate known files; never open source files or run project code."""
+    """Перечисляем известные файлы без чтения исходников и исполнения кода."""
     root = root.resolve(strict=True)
     if not root.is_dir():
         raise ValueError("Project path must be a directory")
     paths = []
     issues = []
     def onerror(exc):
-        # Avoid copying an absolute workspace path into diagnostics.
+        # Не переносим абсолютный путь рабочей области в диагностику.
         issues.append({"kind": "walk_error", "message": type(exc).__name__})
     for folder, dirs, names in os.walk(root, followlinks=False, onerror=onerror):
         here = Path(folder)
@@ -62,7 +62,7 @@ def scan(root: Path) -> dict:
         nodes.append({"id": mid, "kind": "module_candidate", "name": rel,
                       "path": rel, "evidence": "inferred",
                       "analyzer": "gradle_descriptor"})
-        # Presence of a build file does not prove inclusion in a Gradle build.
+        # Наличие build-файла не доказывает включение в сборку Gradle.
         connect("project", mid, rel)
         edges[-1]["evidence"] = "inferred"
     for path in paths:
@@ -83,6 +83,7 @@ def scan(root: Path) -> dict:
 
 
 def neighbors(graph: dict, node_id: str) -> dict:
+    """Возвращаем непосредственно входящие и исходящие связи выбранного узла."""
     if graph.get("schema_version") != 1:
         raise ValueError("Unsupported graph schema version")
     nodes = {node["id"]: node for node in graph["nodes"]}

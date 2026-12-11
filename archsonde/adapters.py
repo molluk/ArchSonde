@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""Explicit external-tool adapters. No shell, no automatic network operations."""
+"""Явные адаптеры внешних инструментов без shell и автоматической сети."""
 import os
 from pathlib import Path
 import shutil
@@ -31,7 +31,7 @@ def validate_remote(url: str) -> None:
 
 
 def clone_repo(url: str, destination: Path, branch: str | None = None) -> None:
-    """Explicit trusted checkout; authentication is delegated to Git."""
+    """Явный checkout доверенного репозитория; авторизацию выполняет Git."""
     validate_remote(url)
     if destination.exists() or destination.is_symlink():
         raise ValueError("Clone destination must not exist")
@@ -45,7 +45,7 @@ def clone_repo(url: str, destination: Path, branch: str | None = None) -> None:
     args.extend(["--", url, str(destination.resolve())])
     env = {**os.environ, "GIT_LFS_SKIP_SMUDGE": "1",
            "GIT_ALLOW_PROTOCOL": "https:ssh"}
-    # Local Git configuration, helpers and filters are trusted prerequisites.
+    # Локальные настройки Git, helpers и filters должны быть доверенными.
     with tempfile.TemporaryDirectory(prefix="archsonde-hooks-") as hooks:
         args[1:1] = ["-c", "core.hooksPath=" + hooks]
         subprocess.run(args, check=True, env=env)
@@ -70,6 +70,7 @@ def devices() -> list[dict]:
 
 
 def mirror(serial: str, control: bool = False) -> None:
+    """Открываем scrcpy только для явно выбранного авторизованного устройства."""
     if not serial or any(c.isspace() or ord(c) < 32 for c in serial):
         raise ValueError("Select a valid explicit device serial")
     if not any(d["serial"] == serial and d["state"] == "device" for d in devices()):

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""Remote tree metadata only: GitHub and GitLab HTTPS APIs, no checkout."""
+"""Метаданные удалённого дерева GitHub/GitLab через HTTPS API без checkout."""
 import json
 import os
 import re
@@ -14,11 +14,13 @@ SHA = re.compile(r'[0-9a-fA-F]{40}(?:[0-9a-fA-F]{24})?\Z')
 
 
 class NoRedirect(HTTPRedirectHandler):
+    """Запрещаем перенаправления, чтобы не переслать токен другому серверу."""
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         return None
 
 
 def endpoint(url, provider):
+    """Проверяем URL и выбираем API конкретного провайдера."""
     parsed = urlsplit(url)
     if (parsed.scheme != 'https' or not parsed.hostname or parsed.username is not None
             or parsed.password is not None or parsed.query or parsed.fragment
@@ -53,6 +55,7 @@ def request_json(url, token, provider):
 
 
 def remote_tree(url, provider, ref, token_env=None):
+    """Получаем метаданные дерева строго для закреплённого коммита."""
     base, name = endpoint(url, provider)
     if not ref or len(ref) > 512 or any(ord(c) < 32 for c in ref):
         raise ValueError('An explicit branch, tag or commit is required')
@@ -119,7 +122,7 @@ def remote_tree(url, provider, ref, token_env=None):
         nodes.append(dict(id=key, kind=kind, name=path.rsplit('/', 1)[-1], path=path,
                           object_id=oid, revision=revision, evidence='declared', analyzer='remote_tree'))
         parent = path.rpartition('/')[0]
-        # Truncated trees may omit ancestors; keep the entry visible without inventing nodes.
+        # Усечённое дерево может не содержать предков; не выдумываем отсутствующие узлы.
         source = 'remote:' + parent if parent in kinds and kinds[parent][0] == 'directory' else 'project'
         edges.append(dict(source=source, target=key, kind='contains', path=path,
                           evidence='declared' if not parent or source != 'project' else 'inferred', analyzer='remote_tree'))

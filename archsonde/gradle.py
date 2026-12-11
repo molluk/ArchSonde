@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""Conservative literal Gradle graph; does not execute or resolve a Gradle build."""
+"""Консервативный граф буквальных деклараций Gradle без исполнения сборки."""
 from dataclasses import dataclass
 from pathlib import Path
 import re
@@ -13,13 +13,14 @@ CONFIG = re.compile(r"(?:api|implementation|compileOnly|runtimeOnly|compileOnlyA
 
 @dataclass(frozen=True)
 class Token:
+    """Лексема с типом, значением и строкой исходного файла."""
     kind: str
     value: str
     line: int
 
 
 def tokens(text: str) -> list[Token]:
-    """Recognize simple literals and discard comments; not a Groovy/Kotlin parser."""
+    """Распознаём простые литералы и комментарии; не полноценный парсер Groovy/Kotlin."""
     result = []
     i, line = 0, 1
     while i < len(text):
@@ -84,10 +85,10 @@ def _project_path(token: Token) -> bool:
 
 
 def includes(text: str) -> list[tuple[str, int]]:
-    """Only top-level literal include(':a', ':b') / include ':a', ':b'."""
+    """Извлекаем только буквальные include верхнего уровня."""
     ts = tokens(text)
     if any(t.kind == "symbol" and t.value == "/" for t in ts):
-        return []  # Slashy strings and other slash syntax are ambiguous.
+        return []  # Слэш-строки и другой синтаксис со слэшем неоднозначны.
     depth = 0
     result = []
     for i, tok in enumerate(ts):
@@ -124,7 +125,7 @@ def includes(text: str) -> list[tuple[str, int]]:
 
 
 def dependencies(text: str) -> list[tuple[str, str, int]]:
-    """Literal direct configuration calls inside a top-level dependencies block."""
+    """Извлекаем прямые вызовы конфигураций внутри блока dependencies верхнего уровня."""
     ts = [t for t in tokens(text) if t.kind != "newline"]
     if any(t.kind == "symbol" and t.value == "/" for t in ts):
         return []
@@ -157,6 +158,7 @@ def dependencies(text: str) -> list[tuple[str, str, int]]:
 
 
 def gradle_graph(root: Path) -> dict:
+    """Дополняем инвентаризацию декларациями и осторожными кандидатами связей."""
     graph = scan(root)
     root = root.resolve(strict=True)
     files = {n["path"] for n in graph["nodes"] if n["kind"] == "file"}

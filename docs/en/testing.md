@@ -54,3 +54,5 @@ Default suite: `python scripts/check.py` (optional `--require-kotlin`). Runs Pyt
 - `d48cfd6`: Python 3.13.5/Linux x86_64, `python -m unittest discover -s tests -v` (isolated i18n.py/test_i18n.py): 7/7 PASS; verified blobs 913af57 / 2f2ef3b.
 - `2ec9015`: JVM `kotlinc LocaleLookup.kt LocaleLookupTest.kt -include-runtime -d locale.jar; java -jar locale.jar`: 6/6 PASS; verified blobs 96ac09b / 3d09823.
 - New offline renderer: `python -m unittest discover -s tests -v` (isolated i18n/report tests): 9/9 PASS (7 + 2). Full I18N-01 remains OPEN; CLI end-to-end, full suite, APK, UI, import and packaging unverified.
+
+Added automated CLI end-to-end checks (isolated temp config, partial uk, persisted fallback, localized help and HTML, stable JSON), catalog parity and report keys. Full checkout is unavailable in the current environment due to DNS; these integration tests are added but not executed against the full repository yet. Verified isolated report.py/test_report_locale.py blobs at b190f5b: 60e4ab0 / 9dc2f61. Tree inspection confirms exactly two built-in JSON files and 65 matching keys.

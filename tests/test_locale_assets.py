@@ -33,3 +33,9 @@ class LocaleAssetTests(unittest.TestCase):
         keys = set(re.findall(r'\btr\("([a-z_]+)"\)', source))
         self.assertTrue(keys)
         self.assertTrue(keys <= set(c.catalogs["en"]["strings"]))
+
+    def test_report_keys(self):
+        c = Catalog(ROOT / "archsonde/locales")
+        keys = {"report_" + k for k in ("title", "identity", "left", "right", "rows", "unknown", "limits", "analysis", "revision", "complete", "diagnostics_count")}
+        keys.update("status_" + k for k in ("matched", "ambiguous", "left_only", "right_only"))
+        self.assertTrue(keys <= set(c.catalogs["en"]["strings"]))
