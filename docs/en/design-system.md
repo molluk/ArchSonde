@@ -14,3 +14,6 @@ First slice implemented: shared EN/RU JSON, Python CLI and Android picker import
 
 ### Studio: first interactive offline prototype
 HTML from saved graph, three adaptive panels, search, node selection, incoming/outgoing relations, details, back/forward, system light/dark, shared locales. SVG shows up to 8 edges each direction; accessible list up to 150, explicit limit. Not a full graph or complete Studio: zoom/pan, layout, source preview, dual canvases, runtime and accessibility acceptance remain open. CSP hash for embedded JS, no external resources, escaped text. Graph may contain private names/paths; do not publish.
+
+### Workspace / sessions
+Sidebar project list with independent checkboxes, all/none, search, node ownership color/label, project dependencies; add/remove, save, Save As and open, storage folder, date/revision, stale/dirty, overwrite confirmation. Mobile list/detail and accessible project selection. Hiding does not alter saved graphs. Toolchain profile panel shows version/path/support/errors; optional driver absence must not block UI. No GUI readiness claim before tests.

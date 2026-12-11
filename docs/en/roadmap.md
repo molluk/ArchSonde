@@ -48,3 +48,5 @@ I18N-01 started: shared EN/RU catalogs, CLI and Android import/fallback, local t
 JVM-01: first Java semantic adapter and bounded call hierarchy implemented; Kotlin, resolved Gradle/Android classpath, polymorphism, inheritance and Studio remain OPEN.
 
 Studio started: interactive offline neighbor graph, search, details and navigation. Full desktop/web service, compare, zoom/pan, MCP and UI runtime remain OPEN.
+
+WS-01/SESSION-01/TOOL-01 started: merged graphs, snapshot and CLI filters, tool discovery and explicit JDK. Cross-project resolution, GUI sessions, profile manager and version matrix OPEN.

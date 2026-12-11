@@ -16,6 +16,8 @@ from .compare import compare, load_graph, render_html
 from .java import java_graph
 from .callgraph import hierarchy
 from .studio import render_studio
+from .workspace import read_json, make_session, workspace_graph, save_session, default_sessions_dir
+from .toolchains import inventory
 from .i18n import Catalog, config_dir, read_preferences, save_preferences
 
 
@@ -57,6 +59,7 @@ def main(argv=None) -> int:
     diff.add_argument("--html", action="store_true", help=tr("cli_html"))
     jvm = commands.add_parser("java", help=tr("cli_java"))
     jvm.add_argument("path", type=Path)
+    jvm.add_argument("--java-executable", type=Path, help=tr("cli_java_executable"))
     chain = commands.add_parser("hierarchy", help=tr("cli_hierarchy"))
     chain.add_argument("graph", type=Path)
     chain.add_argument("node")
@@ -65,6 +68,19 @@ def main(argv=None) -> int:
     chain.add_argument("--limit", type=int, default=500, help=tr("cli_limit"))
     studio = commands.add_parser("studio", help=tr("cli_studio"))
     studio.add_argument("graph", type=Path)
+    tools = commands.add_parser("toolchains", help=tr("cli_toolchains"))
+    tools.add_argument("--probe", action="store_true", help=tr("cli_probe"))
+    tools.add_argument("--tool", action="append", default=[], metavar="NAME=PATH", help=tr("cli_tool_override"))
+    ws = commands.add_parser("workspace-create", help=tr("cli_workspace_create"))
+    ws.add_argument("manifest", type=Path)
+    ws.add_argument("--output", type=Path, help=tr("cli_session_output"))
+    view = commands.add_parser("workspace-view", help=tr("cli_workspace_view"))
+    view.add_argument("session", type=Path)
+    view.add_argument("--projects", nargs="*", help=tr("cli_visible_projects"))
+    edit = commands.add_parser("workspace-update", help=tr("cli_workspace_update"))
+    edit.add_argument("session", type=Path)
+    edit.add_argument("--projects", nargs="*", help=tr("cli_visible_projects"))
+    edit.add_argument("--view", type=Path, help=tr("cli_view_file"))
     query = commands.add_parser("neighbors", help=tr("cli_neighbors"))
     query.add_argument("graph", type=Path)
     query.add_argument("node")
@@ -104,7 +120,7 @@ def main(argv=None) -> int:
                 print(render_html(result, catalog, language, fallback).encode("ascii", "xmlcharrefreplace").decode("ascii"))
                 return 0
         elif args.command == "java":
-            result = java_graph(args.path)
+            result = java_graph(args.path, args.java_executable)
         elif args.command == "hierarchy":
             result = hierarchy(load_graph(args.graph), args.node, args.direction, args.depth, args.limit)
         elif args.command == "studio":
@@ -112,6 +128,23 @@ def main(argv=None) -> int:
             # Записываем UTF-8 без преобразований: CSP проверяет точные байты JS.
             sys.stdout.buffer.write(page.encode("utf-8"))
             return 0
+        elif args.command == "toolchains":
+            overrides = dict(item.split("=", 1) for item in args.tool)
+            result = inventory(args.probe, overrides)
+        elif args.command == "workspace-create":
+            session = make_session(read_json(args.manifest), args.manifest.parent)
+            destination = args.output or default_sessions_dir() / (session["name"] + ".json")
+            result = {"saved": str(save_session(session, destination))}
+        elif args.command == "workspace-view":
+            result = workspace_graph(read_json(args.session), args.projects)
+        elif args.command == "workspace-update":
+            session = read_json(args.session)
+            if args.view is not None:
+                session["view"] = read_json(args.view)
+            if args.projects is not None:
+                session["view"]["projects"] = args.projects
+            save_session(session, args.session, replace=True)
+            result = {"saved": str(args.session)}
         elif args.command == "neighbors":
             result = neighbors(json.loads(args.graph.read_text(encoding="utf-8")), args.node)
         elif args.command == "clone":

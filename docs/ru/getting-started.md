@@ -84,3 +84,43 @@ METHOD_NODE_ID взять из nodes (kind=method). compiler_clean относи�
 python -m archsonde --lang ru studio source.json > studio.html
 ```
 Откройте локальный studio.html в браузере. Для Windows используйте перенаправление, сохраняющее UTF-8 байты (PowerShell 7.4+ или cmd). Поиск, клики по соседям и история работают офлайн. Не загружать приватные отчёты в облако. Лимиты 50 000 узлов/100 000 связей/32 МиБ данных; визуально только локальная окрестность. Тест Chromium использует синтетический HTML в памяти; file:// заблокирован в тестовой среде. Полная приёмка Studio открыта.
+
+## Несколько проектов и сохранение сессии
+Сначала сохраните граф каждого проекта в app.json/sdk.json/adv.json. Пример workspace.json (пути относительно manifest; только доверенные файлы):
+```json
+{
+  "name": "demo",
+  "projects": [
+    {
+      "id": "app",
+      "graph": "app.json"
+    },
+    {
+      "id": "sdk",
+      "graph": "sdk.json"
+    },
+    {
+      "id": "adv",
+      "graph": "adv.json"
+    }
+  ],
+  "links": [
+    {
+      "from": "app",
+      "to": "sdk"
+    },
+    {
+      "from": "sdk",
+      "to": "adv"
+    }
+  ]
+}
+```
+```sh
+python -m archsonde workspace-create workspace.json --output sessions/demo.json
+python -m archsonde workspace-view sessions/demo.json --projects app adv > workspace-graph.json
+python -m archsonde workspace-update sessions/demo.json --projects app adv
+python -m archsonde toolchains
+python -m archsonde toolchains --probe
+```
+Без --output — sessions в portable checkout либо пользовательской конфигурации; ARCHSONDE_SESSIONS_DIR переопределяет папку. --probe запускает доверенные инструменты; не меняет системные версии. Java: `python -m archsonde java PATH --java-executable /absolute/path/to/java`. Сессия хранит графы целиком; не публиковать. Links — явные декларации, не доказанные вызовы. Фильтр не удаляет проекты из сессии. Новые сессии на ФС без hardlinks пока не поддержаны.

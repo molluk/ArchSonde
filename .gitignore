@@ -29,3 +29,5 @@ archsonde-out/
 Thumbs.db
 
 /graph.json
+
+/sessions/

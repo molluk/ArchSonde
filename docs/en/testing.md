@@ -33,6 +33,9 @@ Living register; stable IDs shared with Russian version. Every PR adds new featu
 | SEC-01 | P0 | OPEN | Hostile artifacts, network budgets, untrusted plugins/source, isolation, credentials and log redaction |
 | PERF-01 | P1 | OPEN | Large repositories/DEX, indexing, incremental diff, UI responsiveness, mobile battery/RAM/thermal, weak TV |
 | I18N-01 | P0 | OPEN | EN/RU parity, new partial uk, selected fallback, invalid/duplicate/oversized JSON, persistence, language switch/reload, packaging, Android import, no UI clipping |
+| WS-01 | P0 | OPEN | Three projects, namespace, coordinates/versions, cycles, subset filtering, no false edges, local/remote/binary |
+| SESSION-01 | P0 | OPEN | Save/Save As, default/custom folder, offline reopen, filters/focus/layout, invalid format, overwrite, recovery, privacy |
+| TOOL-01 | P0 | OPEN | Multiple JDK/Gradle/SDK, C++/C# ABI, language/target versions, missing tools, drivers, OS/arch, no global changes |
 
 ## Previously recorded partial checks
 Prior stage docs record foundation 7 unit, Gradle 5 unit, Binary 4 synthetic, Remote 4 mock and mobile JVM 22 assertions. Historical records, not a fresh run on current HEAD. Real APIs, APKs, hardware, full UI, Windows/macOS and Android build remain OPEN.
@@ -62,3 +65,6 @@ Added automated CLI end-to-end checks (isolated temp config, partial uk, persist
 
 ### Partial Studio / JVM-01 validation
 2026-12-12, Linux x86_64, Python 3.13.5, JDK 21: isolated suite rerun `python -m unittest discover -s tests -v`: 11/11 PASS (8 Java/hierarchy + 2 Studio unit + 1 Chromium/Playwright navigation, viewport 390×844). Initial file:// test blocked by environment policy; switched to set_content without network. Search, navigation, back/forward, escaping and dangling edges tested. Full checkout, CLI, file:// on user PC, accessibility and other platforms unverified. Browser test skips if local Playwright/Chromium unavailable, no downloads. Full acceptance OPEN.
+
+### WS-01 / SESSION-01 / TOOL-01 — partial validation
+Linux x86_64, Python 3.13.5: 9/9 isolated unit tests (`python -m unittest discover -s tests -v`), actual Java/Javac/Kotlin/clang++/g++/Node/Git probes succeeded; dotnet/ADB/scrcpy/NVIDIA missing. Namespaces, filters, roundtrip after deleting input graph, no overwrite, custom path, no execution during inventory tested. Full checkout, CLI, GUI, Windows/macOS, FAT/exFAT and multiple SDK installs unverified. Atomic new file publication uses os.link and requires hardlink support; other filesystems OPEN.

@@ -41,3 +41,5 @@ Shared language packs (EN/RU), configurable fallback and local automatic test ru
 Experimental `archsonde java PATH` (JDK) extracts Java symbols, JVM signatures and static call targets; `archsonde hierarchy GRAPH NODE` traverses calls. Kotlin/Android classpath not yet supported.
 
 First interactive offline Studio: `python -m archsonde studio GRAPH.json > studio.html` (search and local neighbor graph).
+
+Multi-project sessions (`workspace-create`, `workspace-view`, `workspace-update`) and tool discovery (`toolchains`). See getting started.

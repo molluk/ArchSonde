@@ -41,3 +41,5 @@ GPL-3.0-only для приложения и ядра. Независимые SDK
 Экспериментальный `archsonde java PATH` (JDK) извлекает Java-символы, JVM-сигнатуры и статические цели вызовов; `archsonde hierarchy GRAPH NODE` обходит цепочку. Kotlin/Android classpath пока отсутствует.
 
 Первый интерактивный offline Studio: `python -m archsonde --lang ru studio GRAPH.json > studio.html` (поиск и локальный граф соседей).
+
+Мультипроектные сессии (`workspace-create`, `workspace-view`, `workspace-update`) и диагностика инструментов (`toolchains`). См. начало работы.

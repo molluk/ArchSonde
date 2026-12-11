@@ -89,6 +89,16 @@
     "studio_line": "Строка",
     "studio_home": "К проекту",
     "studio_back": "Назад",
-    "studio_forward": "Вперёд"
+    "studio_forward": "Вперёд",
+    "cli_toolchains": "Инвентаризация инструментов и версий",
+    "cli_probe": "Явно запустить проверку версий доверенных инструментов",
+    "cli_tool_override": "Путь конкретного инструмента NAME=PATH",
+    "cli_java_executable": "Абсолютный путь к выбранному JDK",
+    "cli_workspace_create": "Создать сохранённую мультипроектную сессию",
+    "cli_workspace_view": "Открыть граф сохранённой сессии",
+    "cli_workspace_update": "Сохранить состояние просмотра сессии",
+    "cli_session_output": "Путь сохранения сессии",
+    "cli_visible_projects": "ID отображаемых проектов",
+    "cli_view_file": "JSON состояния просмотра"
   }
 }

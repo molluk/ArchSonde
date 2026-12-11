@@ -14,12 +14,14 @@ MAX_OUTPUT = 32 * 1024 * 1024
 IGNORED = {'.git', '.gradle', '.idea', 'build', 'target', 'node_modules', 'dist', 'venv', '__pycache__'}
 
 
-def java_graph(root: Path) -> dict:
+def java_graph(root: Path, java_executable: Path | None = None) -> dict:
     """Копируем ограниченный набор исходников во временную область и анализируем его."""
     root = root.resolve(strict=True)
     if not root.is_dir():
         raise ValueError('Expected a project directory')
-    java = shutil.which('java')
+    if java_executable is not None and (not java_executable.is_absolute() or not java_executable.is_file()):
+        raise ValueError('JDK executable must be an absolute file path')
+    java = str(java_executable) if java_executable is not None else shutil.which('java')
     if not java:
         raise ValueError('JDK 17+ required')
     helper = Path(__file__).parent / 'jvm' / 'JavaGraph.java'

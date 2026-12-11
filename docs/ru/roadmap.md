@@ -48,3 +48,5 @@ I18N-01 начат: единые EN/RU словари, CLI и Android import/fal
 JVM-01: первый Java semantic adapter и bounded call hierarchy реализованы; Kotlin, разрешённый Gradle/Android classpath, полиморфизм, наследование и Studio остаются OPEN.
 
 Studio начат: интерактивный offline-граф соседей, поиск, свойства и навигация. Полноценный desktop/web service, compare, zoom/pan, MCP и UI runtime ещё OPEN.
+
+WS-01/SESSION-01/TOOL-01 начаты: объединение графов, snapshot и фильтры CLI, диагностика инструментов и явный JDK. Автоматическое разрешение cross-project, GUI-сессии, полный profile manager и матрица версий OPEN.

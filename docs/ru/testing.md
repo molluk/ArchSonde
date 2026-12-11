@@ -33,6 +33,9 @@
 | SEC-01 | P0 | OPEN | Вредоносные артефакты, лимиты, недоверенные плагины/код, изоляция, credentials/log redaction |
 | PERF-01 | P1 | OPEN | Большие repo/DEX, индексация, incremental diff, отзывчивость, батарея/RAM/температура, слабые TV |
 | I18N-01 | P0 | OPEN | EN/RU parity, новый неполный uk, выбранный fallback, invalid/duplicate/oversized JSON, persistence, смена и перезагрузка языка, упаковка, Android import, UI без обрезки |
+| WS-01 | P0 | OPEN | Три проекта, namespace, координаты/версии, циклы, скрытие 1/2/3, отсутствие ложных рёбер, local/remote/binary |
+| SESSION-01 | P0 | OPEN | Save/Save As, папка по умолчанию/выбор, offline reopen, фильтры/фокус/layout, повреждённый формат, overwrite, recovery, приватность |
+| TOOL-01 | P0 | OPEN | Несколько JDK/Gradle/SDK, C++/C# ABI, версии языка/цели, отсутствующие инструменты, драйверы, ОС/архитектура, без глобальных изменений |
 
 ## Ранее зафиксированные частичные проверки
 По документации предыдущих этапов: foundation 7 unit, Gradle 5 unit, Binary 4 synthetic, Remote 4 mock, mobile JVM 22 assertions. Это исторические записи, не повторная проверка текущего HEAD. Реальные API, APK, устройства, полноценный UI, Windows/macOS и Android-сборка остаются OPEN.
@@ -62,3 +65,6 @@ Unit, integration, contract, regression и UI-тесты обязательны 
 
 ### Частичная проверка Studio / JVM-01
 2026-12-12, Linux x86_64, Python 3.13.5, JDK 21: повторный изолированный набор `python -m unittest discover -s tests -v`: 11/11 PASS (8 Java/hierarchy + 2 Studio unit + 1 Chromium/Playwright navigation, viewport 390×844). Первоначальный file:// тест заблокирован политикой среды; переключён на set_content без сети. Проверены поиск, переходы, back/forward, экранирование и dangling edges. Не проверены полный checkout, CLI, file:// на ПК пользователя, доступность, разные платформы. Проверка браузера пропускается при отсутствии локальных Playwright/Chromium, без скачивания. Полная приёмка OPEN.
+
+### WS-01 / SESSION-01 / TOOL-01 — частичная проверка
+Linux x86_64, Python 3.13.5: 9/9 изолированных unit-тестов (`python -m unittest discover -s tests -v`), реальные version probes Java/Javac/Kotlin/clang++/g++/Node/Git прошли, dotnet/ADB/scrcpy/NVIDIA отсутствовали. Проверены namespace, фильтры, roundtrip после удаления исходного графа, отказ overwrite, custom path, отсутствие исполнения при обычном inventory. Полный checkout, CLI, GUI, Windows/macOS, FAT/exFAT и несколько установок SDK не проверены. `os.link` для атомарной публикации нового файла требует поддержку hardlinks; альтернативная ФС пока OPEN.

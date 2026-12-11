@@ -89,6 +89,16 @@
     "studio_line": "Line",
     "studio_home": "Project",
     "studio_back": "Back",
-    "studio_forward": "Forward"
+    "studio_forward": "Forward",
+    "cli_toolchains": "Inventory installed toolchains and versions",
+    "cli_probe": "Explicitly probe trusted tool versions",
+    "cli_tool_override": "Override a trusted tool path NAME=PATH",
+    "cli_java_executable": "Absolute path to the selected JDK executable",
+    "cli_workspace_create": "Create a saved multi-project session",
+    "cli_workspace_view": "Open a saved workspace graph",
+    "cli_workspace_update": "Save workspace view state",
+    "cli_session_output": "Session output path",
+    "cli_visible_projects": "Visible project IDs",
+    "cli_view_file": "View state JSON"
   }
 }

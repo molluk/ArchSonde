@@ -84,3 +84,43 @@ Read METHOD_NODE_ID from nodes (kind=method). compiler_clean covers only limited
 python -m archsonde --lang ru studio source.json > studio.html
 ```
 Open local studio.html in a browser. On Windows use byte-preserving redirection (PowerShell 7.4+ or cmd). Search, neighbor selection and history work offline. Do not upload private reports. Limits 50,000 nodes/100,000 edges/32 MiB data; visualized local neighborhood only. Chromium test uses synthetic HTML in memory; file:// is blocked in test environment. Full Studio acceptance remains open.
+
+## Multi-project sessions
+Save each project graph as app.json/sdk.json/adv.json. Example workspace.json (paths relative to manifest; trusted files only):
+```json
+{
+  "name": "demo",
+  "projects": [
+    {
+      "id": "app",
+      "graph": "app.json"
+    },
+    {
+      "id": "sdk",
+      "graph": "sdk.json"
+    },
+    {
+      "id": "adv",
+      "graph": "adv.json"
+    }
+  ],
+  "links": [
+    {
+      "from": "app",
+      "to": "sdk"
+    },
+    {
+      "from": "sdk",
+      "to": "adv"
+    }
+  ]
+}
+```
+```sh
+python -m archsonde workspace-create workspace.json --output sessions/demo.json
+python -m archsonde workspace-view sessions/demo.json --projects app adv > workspace-graph.json
+python -m archsonde workspace-update sessions/demo.json --projects app adv
+python -m archsonde toolchains
+python -m archsonde toolchains --probe
+```
+Without --output, sessions in portable checkout or user config; ARCHSONDE_SESSIONS_DIR overrides. --probe executes trusted tools without changing versions. Java: `python -m archsonde java PATH --java-executable /absolute/path/to/java`. Session embeds graphs; keep private. Links are explicit declarations, not proven calls. Filters do not remove projects from the session. New session creation on filesystems without hardlinks is not supported yet.
