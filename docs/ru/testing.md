@@ -1,0 +1,43 @@
+# Реестр тестирования и критерии приёмки
+
+Единый живой список. Идентификаторы одинаковы в EN/RU. Каждый PR добавляет проверки для новой функции и регрессии. Статус по умолчанию OPEN; PASS только с датой, commit, ОС/устройством, версией зависимостей, командой и результатом. Частичный unit-тест не закрывает аппаратную/интеграционную приёмку. BLOCKED указывает препятствие; FAIL — дефект. Использовать синтетические фикстуры; реальные корпоративные данные не публиковать. GitHub Actions без разрешения не запускать. P0 — блокирует готовность соответствующей функции, P1 — расширенная приёмка, P2 — будущие адаптеры.
+
+| ID | Priority | Статус | Проверка |
+|---|---|---|---|
+| CORE-01 | P0 | OPEN | Инвентаризация / граф / исключения, symlink, некорректный вход, детерминизм |
+| GRADLE-01 | P0 | OPEN | Groovy/Kotlin DSL, custom mapping, composite/dynamic, циклы; сверить Gradle |
+| JVM-01 | P0 | OPEN | Смешанный Java/Kotlin, перегрузки, generics, DI, callbacks, suspend, dispatch, caller/callee, строки |
+| BIN-01 | P0 | OPEN | Реальный APK/AAB/DEX, multi-DEX, split, offset, большой ZIP, обфускация, mapping, invoke, сверка JADX |
+| BIN-02 | P1 | OPEN | Разрешённое извлечение установленного APK, отказ, cleanup, идентификатор сборки |
+| REMOTE-01 | P0 | OPEN | Public/private GitHub/GitLab, nested groups, ref, pagination, lazy reads, неполнота, лимиты |
+| REMOTE-02 | P1 | OPEN | Generic HTTPS/SSH partial clone, отказ фильтра, без fallback, worker без передачи исходников |
+| AUTH-01 | P0 | OPEN | Read-only токены, OAuth/SSO, expiry/revoke/403, аккаунт, keychain lock, logout, отсутствие утечек |
+| AUTH-02 | P0 | OPEN | SSH key/agent, неправильный host key, custom CA, VPN/proxy, redirect, без plaintext fallback |
+| CMP-01 | P0 | OPEN | Source/binary и однотипное сравнение, дубликаты, перегрузки, R8, unmatched/coverage, доказательства |
+| CMP-02 | P1 | OPEN | Split sync, pan/zoom/selection, resize/swap, переходы к коду, mobile tabs, очищенный экспорт |
+| METHOD-01 | P0 | OPEN | Типы, null/default, lists/maps/DTO, overloads, receiver, fixtures/mocks, неверный ввод |
+| METHOD-02 | P0 | OPEN | JVM/device harness, return/exception/assertions, async trace, DI/context, timeout/cancel, повторяемость |
+| METHOD-03 | P0 | OPEN | Согласие, изоляция, запрет release/arbitrary invoke, сеть off, эффекты, cleanup, без утечек |
+| NET-01 | P0 | OPEN | Mock HTTP, headers/User-Agent, auth refs, query/body, status/timing, assertions, replay/diff |
+| NET-02 | P0 | OPEN | Разрешённый запрос, redirect, TLS, private targets, мутации, большие/streaming bodies, маскирование |
+| ADB-01 | P0 | OPEN | Desktop/mobile TCP/USB, Android TV API24, современный телефон, отказ, detach, отмена, поворот |
+| ADB-02 | P1 | OPEN | Wireless pairing, TLS, порты, неверный код, revoke, VPN и reconnect |
+| RUN-01 | P0 | OPEN | Debug-only ASM/ART, без release SDK, async spans, instance/PID/thread, exceptions, потери, overhead |
+| INSPECT-01 | P0 | OPEN | Контекстные logs/network/metrics, trace, отличие native VLC, retention/маскирование |
+| UI-01 | P1 | OPEN | scrcpy desktop/mobile, UI tree, связи с кодом, DPAD, screenshot diff, secure surface, disconnect |
+| UX-01 | P0 | OPEN | Клавиатура/screen reader, WCAG AA, контраст, zoom, reduced motion, темы, EN/RU |
+| UX-02 | P0 | OPEN | Desktop/mobile adaptive, 48dp, portrait/landscape, tablet, HiDPI, мониторы, большой граф |
+| AGENT-01 | P0 | OPEN | CLI/MCP/Skills, ограниченные доказательства, least privilege, отказ, prompt injection в коде/логах, без секретов |
+| PLATFORM-01 | P0 | OPEN | Linux/Windows/macOS install/update/uninstall, x64/arm64, offline; сборка Android APK |
+| LANG-01 | P2 | OPEN | Python, TS/JS, C/C++, Dart, C#, Go, Rust, Swift, PHP; static/runtime отдельно |
+| SEC-01 | P0 | OPEN | Вредоносные артефакты, лимиты, недоверенные плагины/код, изоляция, credentials/log redaction |
+| PERF-01 | P1 | OPEN | Большие repo/DEX, индексация, incremental diff, отзывчивость, батарея/RAM/температура, слабые TV |
+
+## Ранее зафиксированные частичные проверки
+По документации предыдущих этапов: foundation 7 unit, Gradle 5 unit, Binary 4 synthetic, Remote 4 mock, mobile JVM 22 assertions. Это исторические записи, не повторная проверка текущего HEAD. Реальные API, APK, устройства, полноценный UI, Windows/macOS и Android-сборка остаются OPEN.
+
+## Журнал запусков
+Новый запуск добавлять строкой; результаты сохранять без секретов и закрытых данных.
+
+| Дата | Commit | ID | Окружение/команда | Результат |
+|---|---|---|---|---|

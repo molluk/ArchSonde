@@ -33,3 +33,10 @@ Phase 1 started: restricted literal Gradle declaration graph, provenance and fiv
 | R3 | Remote worker | Authenticated server-side analysis, no source transfer to client |
 
 R1 started: HTTPS tree-only GitHub/GitLab adapter, pinned commit, explicit env token and incomplete-coverage status. Four mocked/local tests; live API and lazy blobs pending.
+
+## New required tracks
+- C1: compare CLI and synchronized dual graph.
+- P1: typed Method Playground and isolated runners; P2: Network Playground mock/live with permissions.
+- A1: authentication manager and private repo acceptance.
+- UX1: shared design system, adaptive Studio/Mobile, accessibility.
+- QA: living [test register](testing.md); acceptance criteria required.

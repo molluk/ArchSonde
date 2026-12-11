@@ -10,3 +10,5 @@ RepositorySnapshot(provider, repo identity, immutable revision, capability/cover
 
 ## Status
 Existing explicit clone and experimental HTTPS API tree metadata readers for github.com and root-hosted GitLab are implemented. The command pins a commit and reports truncated trees; GitLab uses offset pagination. No blob reads, semantic remote analysis, partial Git, worker or shared source abstraction yet. Four mocked/local tests passed on Linux; live public/private API and corporate CA/proxy testing remain pending. The initial token input is an explicitly selected environment variable, not a credential vault. GitHub Enterprise and GitLab installations under URL subpaths need additional adapters. No redirects, plaintext HTTP, checkout or file content downloads. Limits: 16 MiB per response, 20,000 entries, 200 GitLab pages; oversized or incomplete trees are not complete coverage. Next: lazy file reads and generic Git/worker. Validate private corporate repo only with owner authorization, never publish its paths or content.
+
+Private repository support and credential lifecycle are required: [ADR](authentication.md).

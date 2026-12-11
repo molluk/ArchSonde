@@ -30,3 +30,6 @@ No production readiness or complete language support is implied.
 
 ## Binary and remote analysis
 Experimental `python -m archsonde binary PATH` inspects trusted APK/AAB/DEX declarations. [Binary design](docs/en/binary-analysis.md) · [Remote without full clone design](docs/en/remote-analysis.md). No instruction-level call graph yet. Experimental `remote-tree` reads GitHub/GitLab tree metadata over HTTPS without clone; no blob reads or semantic analysis yet.
+
+## Requirements and testing
+[Compare](docs/en/comparison.md) · [Playground](docs/en/playground.md) · [Authentication](docs/en/authentication.md) · [UI/UX](docs/en/design-system.md) · [Testing](docs/en/testing.md)

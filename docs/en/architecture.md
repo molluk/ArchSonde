@@ -35,3 +35,10 @@ The earlier companion-only baseline is extended by [Mobile ADB ADR](mobile-adb.m
 
 ## Additional mandatory workspace modes
 [Binary artifacts and installed applications](binary-analysis.md) and [remote source without full clone](remote-analysis.md) extend local source workspaces. Graph provenance must distinguish compiled declarations, reconstructed code, remote commit snapshots and observed runtime events.
+
+## Mandatory extensions
+- [Graph comparison](comparison.md)
+- [Method and HTTP Playground](playground.md)
+- [Authentication](authentication.md)
+- [Design system](design-system.md)
+- [Test register](testing.md)

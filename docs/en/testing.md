@@ -1,0 +1,43 @@
+# Test register and acceptance criteria
+
+Living register; stable IDs shared with Russian version. Every PR adds new feature and regression checks. Default OPEN; PASS requires date, commit, OS/device, dependency versions, command and result. A unit check does not close hardware/integration acceptance. BLOCKED records blocker; FAIL records defect. Synthetic fixtures only in public repo. No GitHub Actions without approval. P0 blocks feature readiness, P1 extended acceptance, P2 future adapters.
+
+| ID | Priority | Status | Check |
+|---|---|---|---|
+| CORE-01 | P0 | OPEN | Inventory / graph / ignored paths, symlinks, malformed input, deterministic output |
+| GRADLE-01 | P0 | OPEN | Groovy/Kotlin DSL, custom mappings, composite/dynamic dependencies, cycles; compare with evaluated Gradle |
+| JVM-01 | P0 | OPEN | Java/Kotlin mixed project, overloads, generics, DI, callbacks, suspend, dispatch, caller/callee, source lines |
+| BIN-01 | P0 | OPEN | Real APK/AAB/DEX, multi-DEX, split, invalid offsets, large ZIP, obfuscation, mapping, invoke offsets, JADX cross-check |
+| BIN-02 | P1 | OPEN | Authorized installed package pull, denied access, cleanup, build identity |
+| REMOTE-01 | P0 | OPEN | Public/private GitHub/GitLab, nested groups, ref pinning, pagination, lazy reads, partial coverage, API limits |
+| REMOTE-02 | P1 | OPEN | Generic HTTPS/SSH partial clone, unsupported filter, no hidden fallback, worker without source transfer |
+| AUTH-01 | P0 | OPEN | Read-only tokens, OAuth/SSO, expired/revoked/403, account switch, keychain lock, logout, no secret leakage |
+| AUTH-02 | P0 | OPEN | SSH key/agent, wrong host key, custom CA, VPN/proxy, redirect rejection, no plaintext fallback |
+| CMP-01 | P0 | OPEN | Source/binary and same-kind comparisons, duplicate symbols, overloads, R8, unmatched vs missing coverage, edge evidence |
+| CMP-02 | P1 | OPEN | Side-by-side sync toggle, pan/zoom/selection, resize/swap, code links, mobile tabs, sanitized exports |
+| METHOD-01 | P0 | OPEN | Typed values, null/default, lists/maps/DTO, overloads, receivers, fixtures/mocks, invalid input |
+| METHOD-02 | P0 | OPEN | JVM and device harness, return/exception/assertions, async trace, DI/context, timeout/cancel, repeatability |
+| METHOD-03 | P0 | OPEN | Consent, isolation, forbidden release/arbitrary invocation, network disabled, side effects, cleanup and no secret export |
+| NET-01 | P0 | OPEN | Mock HTTP, headers/User-Agent, auth references, query/body, status/timing, assertions, replay and diff |
+| NET-02 | P0 | OPEN | Approved live request, redirects, TLS, private destinations, mutating requests, large/streaming bodies, redaction |
+| ADB-01 | P0 | OPEN | Desktop and mobile TCP/USB, Android TV API24, modern phone, denial, detach, cancellation, rotation |
+| ADB-02 | P1 | OPEN | Wireless pairing, TLS, distinct ports, wrong code, revocation, VPN and reconnect |
+| RUN-01 | P0 | OPEN | Debug-only ASM/ART, no release SDK, async spans, instance/PID/thread, exceptions, dropped events, overhead |
+| INSPECT-01 | P0 | OPEN | Scoped logs/network/metrics, trace correlation, native VLC distinction, retention and redaction |
+| UI-01 | P1 | OPEN | scrcpy desktop/mobile, UI tree, code links, DPAD, screenshot diff, secure surface, disconnect |
+| UX-01 | P0 | OPEN | Keyboard/screen reader, WCAG AA checks, contrast, zoom, reduced motion, themes, EN/RU |
+| UX-02 | P0 | OPEN | Desktop/mobile adaptive, 48dp, portrait/landscape, tablet, HiDPI, multi-monitor, large graph performance |
+| AGENT-01 | P0 | OPEN | CLI/MCP/Skills, bounded evidence, least privilege, denial, prompt injection in repo/logs, no secrets |
+| PLATFORM-01 | P0 | OPEN | Linux/Windows/macOS install, package, update/uninstall, x64/arm64, offline startup; Android APK build |
+| LANG-01 | P2 | OPEN | Python, TS/JS, C/C++, Dart, C#, Go, Rust, Swift, PHP adapters; static and runtime separately |
+| SEC-01 | P0 | OPEN | Hostile artifacts, network budgets, untrusted plugins/source, isolation, credentials and log redaction |
+| PERF-01 | P1 | OPEN | Large repositories/DEX, indexing, incremental diff, UI responsiveness, mobile battery/RAM/thermal, weak TV |
+
+## Previously recorded partial checks
+Prior stage docs record foundation 7 unit, Gradle 5 unit, Binary 4 synthetic, Remote 4 mock and mobile JVM 22 assertions. Historical records, not a fresh run on current HEAD. Real APIs, APKs, hardware, full UI, Windows/macOS and Android build remain OPEN.
+
+## Run log
+Append a row per run; keep evidence sanitized.
+
+| Date | Commit | ID | Environment/command | Result |
+|---|---|---|---|---|

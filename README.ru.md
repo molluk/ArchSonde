@@ -30,3 +30,6 @@ GPL-3.0-only для приложения и ядра. Независимые SDK
 
 ## Бинарный и удалённый анализ
 Экспериментальный `python -m archsonde binary PATH` исследует декларации доверенных APK/AAB/DEX. [Бинарный анализ](docs/ru/binary-analysis.md) · [Удалённый анализ без полного clone](docs/ru/remote-analysis.md). Invoke-графа пока нет. Экспериментальный `remote-tree` читает метаданные дерева GitHub/GitLab по HTTPS без clone; чтение blob и семантика пока не реализованы.
+
+## Требования и тестирование
+[Сравнение](docs/ru/comparison.md) · [Лаборатория](docs/ru/playground.md) · [Авторизация](docs/ru/authentication.md) · [UI/UX](docs/ru/design-system.md) · [Тестирование](docs/ru/testing.md)
