@@ -1,0 +1,40 @@
+# SPDX-License-Identifier: GPL-3.0-only
+"""Ограниченный обход графа вызовов с сохранением исходных доказательств."""
+from collections import defaultdict, deque
+
+CALLS = {'calls', 'candidate_call', 'unresolved_call', 'observed_call'}
+
+
+def hierarchy(graph, node_id, direction='outgoing', depth=3, limit=500):
+    """Обходим циклический граф в ширину; глубина считается по рёбрам, не по узлам."""
+    if graph.get('schema_version') != 1 or direction not in {'incoming', 'outgoing'} or not 0 <= depth <= 20 or not 1 <= limit <= 5000:
+        raise ValueError('Invalid hierarchy parameters')
+    nodes = {n['id']: n for n in graph['nodes']}
+    if node_id not in nodes or len(nodes) != len(graph['nodes']):
+        raise ValueError('Unknown node or duplicate node ID')
+    index = defaultdict(list)
+    for edge in graph['edges']:
+        if edge['source'] not in nodes or edge['target'] not in nodes:
+            raise ValueError('Dangling graph edge')
+        if edge['kind'] in CALLS:
+            index[edge['source' if direction == 'outgoing' else 'target']].append(edge)
+    distances = {node_id: 0}
+    queue = deque([node_id])
+    result = []
+    truncated = False
+    while queue and not truncated:
+        current = queue.popleft()
+        if distances[current] == depth:
+            continue
+        for edge in index[current]:
+            other = edge['target' if direction == 'outgoing' else 'source']
+            if len(result) >= limit or (other not in distances and len(distances) >= limit):
+                truncated = True
+                break
+            result.append(edge)
+            if other not in distances:
+                distances[other] = distances[current] + 1
+                queue.append(other)
+    return dict(schema_version=1, analysis='call_hierarchy', root=node_id, direction=direction,
+                depth=depth, truncated=truncated, source_complete=graph.get('complete'),
+                nodes=[dict(nodes[n], distance=d) for n, d in distances.items()], edges=result)

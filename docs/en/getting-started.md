@@ -69,3 +69,12 @@ Add a JSON matching the bundled catalogs to ~/.archsonde/locales (or ARCHSONDE_C
 
 ## Automated checks
 `python scripts/check.py` runs Python tests and Android JVM contracts when kotlinc/java exist; `--require-kotlin` makes them mandatory. No network, APK build or real ADB operations; hardware acceptance separate.
+
+## Java and call hierarchy
+JDK 17+ on PATH (JDK 21 tested). Analyze trusted authorized source only. No Gradle, application code or annotation processors; JDK and temporary copies of Java files only.
+```sh
+python -m archsonde java /path/to/project > source.json
+python -m archsonde hierarchy source.json 'METHOD_NODE_ID' --direction outgoing --depth 5
+python -m archsonde hierarchy source.json 'METHOD_NODE_ID' --direction incoming --depth 5
+```
+Read METHOD_NODE_ID from nodes (kind=method). compiler_clean covers only limited Java input; complete=false. Kotlin/Android dependencies are not resolved; diagnostics visible, candidate_call is not a confirmed call. Java vs DEX compare can now match classes and ordinary methods by JVM identity, not implementation equality. Full acceptance open.

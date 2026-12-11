@@ -1,0 +1,165 @@
+// SPDX-License-Identifier: GPL-3.0-only
+import com.sun.source.tree.*;
+import com.sun.source.util.*;
+import javax.lang.model.element.*;
+import javax.lang.model.type.*;
+import javax.lang.model.util.*;
+import javax.tools.*;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.*;
+import java.util.*;
+import java.io.*;
+
+/** Изолированный анализатор Java: AST и атрибуция символов без генерации байткода. */
+public class JavaGraph {
+    static final Base64.Encoder B64 = Base64.getEncoder();
+    static int records = 0;
+    static long bytes = 0;
+    static void emit(String... fields) {
+        var out = new StringJoiner("\t");
+        for (String field : fields) {
+            out.add(B64.encodeToString(field.getBytes(StandardCharsets.UTF_8)));
+        }
+        String line = out.toString();
+        bytes += line.length() + 1L;
+        if (++records > 100000 || bytes > 32L * 1024 * 1024)
+            throw new IllegalStateException("Graph output budget exceeded");
+        System.out.println(line);
+    }
+
+    /** Сигнатуры JVM строятся по erasure; ошибочные типы не угадываем. */
+    static String descriptor(TypeMirror type, Types types, Elements elements) {
+        if (type == null || type.getKind() == TypeKind.ERROR) return "";
+        TypeMirror erased = types.erasure(type);
+        return switch (erased.getKind()) {
+            case BOOLEAN -> "Z"; case BYTE -> "B"; case SHORT -> "S";
+            case INT -> "I"; case LONG -> "J"; case CHAR -> "C";
+            case FLOAT -> "F"; case DOUBLE -> "D"; case VOID -> "V";
+            case ARRAY -> {
+                String d = descriptor(((ArrayType) erased).getComponentType(), types, elements);
+                yield d.isEmpty() ? "" : "[" + d;
+            }
+            case DECLARED -> {
+                var e = ((DeclaredType) erased).asElement();
+                yield e instanceof TypeElement t && !elements.getBinaryName(t).toString().isEmpty()
+                    ? "L" + elements.getBinaryName(t).toString().replace('.', '/') + ";" : "";
+            }
+            default -> "";
+        };
+    }
+    static String signature(ExecutableElement method, Types types, Elements elements) {
+        StringBuilder result = new StringBuilder("(");
+        for (var p : method.getParameters()) {
+            String d = descriptor(p.asType(), types, elements);
+            if (d.isEmpty()) return "";
+            result.append(d);
+        }
+        String d = descriptor(method.getReturnType(), types, elements);
+        return d.isEmpty() ? "" : result.append(')').append(d).toString();
+    }
+
+    static final class Scanner extends TreePathScanner<Void, Void> {
+        final Trees trees;
+        final Types types;
+        final Elements elements;
+        final CompilationUnitTree unit;
+        final Path root;
+        final String file;
+        final Map<Element, String> declarations;
+        final boolean calls, clean;
+        String owner = "", method = "";
+        Scanner(Trees trees, Types types, Elements elements, CompilationUnitTree unit, Path root,
+                Map<Element, String> declarations, boolean calls, boolean clean) {
+            this.trees = trees; this.types = types; this.elements = elements; this.unit = unit;
+            this.root = root; this.declarations = declarations; this.calls = calls; this.clean = clean;
+            file = root.relativize(Path.of(unit.getSourceFile().toUri())).toString().replace(File.separatorChar, '/');
+        }
+        long start(Tree node) { return trees.getSourcePositions().getStartPosition(unit, node); }
+        boolean real(Tree node) { return start(node) >= 0 && trees.getSourcePositions().getEndPosition(unit, node) >= start(node); }
+        String line(Tree node) { return Long.toString(unit.getLineMap().getLineNumber(start(node))); }
+        String id(Tree node, String kind) { return kind + ":" + file + ":" + start(node); }
+        @Override public Void visitClass(ClassTree node, Void unused) {
+            if (!real(node)) return null;
+            String oldOwner = owner, oldMethod = method;
+            owner = id(node, "class"); method = "";
+            Element e = trees.getElement(getCurrentPath());
+            if (!calls) {
+                if (e != null) declarations.put(e, owner);
+                String d = e instanceof TypeElement t && (t.getNestingKind() == NestingKind.TOP_LEVEL || t.getNestingKind() == NestingKind.MEMBER)
+                    ? descriptor(t.asType(), types, elements) : "";
+                emit("class", owner, node.getSimpleName().toString(), file, line(node), d, oldOwner);
+            }
+            try { return super.visitClass(node, unused); }
+            finally { owner = oldOwner; method = oldMethod; }
+        }
+        @Override public Void visitMethod(MethodTree node, Void unused) {
+            if (!real(node) || owner.isEmpty()) return null; // Синтетические конструкторы javac исключаем.
+            String old = method;
+            method = id(node, "method");
+            Element e = trees.getElement(getCurrentPath());
+            if (!calls) {
+                if (e != null) declarations.put(e, method);
+                // Конструкторы могут иметь скрытые JVM-параметры, пока не сопоставляем их с DEX.
+                String sig = e instanceof ExecutableElement m && m.getKind() == ElementKind.METHOD
+                    ? signature(m, types, elements) : "";
+                emit("method", method, node.getName().toString(), file, line(node), sig, owner);
+            }
+            try { return super.visitMethod(node, unused); }
+            finally { method = old; }
+        }
+        void call(Tree node, String label) {
+            if (!calls || method.isEmpty() || !real(node)) return;
+            Element e = trees.getElement(getCurrentPath());
+            String target = e == null ? null : declarations.get(e);
+            String status = target == null ? "unresolved" : clean ? "resolved" : "inferred";
+            String external = "";
+            if (target == null && e instanceof ExecutableElement m && m.getEnclosingElement() instanceof TypeElement t) {
+                String d = descriptor(t.asType(), types, elements), sig = signature(m, types, elements);
+                if (!d.isEmpty() && !sig.isEmpty()) {
+                    external = d + "->" + m.getSimpleName() + sig;
+                    status = clean ? "resolved_external" : "inferred_external";
+                }
+            }
+            emit("call", method, target == null ? "" : target, file, line(node), Long.toString(start(node)), status, external, label);
+        }
+        @Override public Void visitMethodInvocation(MethodInvocationTree node, Void unused) {
+            call(node, node.getMethodSelect().toString());
+            return super.visitMethodInvocation(node, unused);
+        }
+        @Override public Void visitNewClass(NewClassTree node, Void unused) {
+            call(node, node.getIdentifier().toString());
+            return super.visitNewClass(node, unused);
+        }
+        // Ссылки на методы и lambda не являются доказательством непосредственного вызова.
+        @Override public Void visitLambdaExpression(LambdaExpressionTree node, Void unused) { return null; }
+    }
+
+    public static void main(String[] args) throws Exception {
+        Path root = Path.of(args[0]).toAbsolutePath().normalize();
+        List<Path> paths = Files.readAllLines(Path.of(args[1]), StandardCharsets.UTF_8).stream().map(root::resolve).toList();
+        JavaCompiler compiler = ToolProvider.getSystemJavaCompiler();
+        if (compiler == null) throw new IllegalStateException("JDK required");
+        var diagnostics = new DiagnosticCollector<JavaFileObject>();
+        try (var fm = compiler.getStandardFileManager(diagnostics, Locale.ROOT, StandardCharsets.UTF_8)) {
+            Path empty = Files.createTempDirectory(Path.of(args[2]), "classpath-");
+            var task = (JavacTask) compiler.getTask(new StringWriter(), fm, diagnostics,
+                List.of("-proc:none", "-implicit:none", "-classpath", empty.toString(), "-sourcepath", empty.toString()),
+                null, fm.getJavaFileObjectsFromPaths(paths));
+            var units = new ArrayList<CompilationUnitTree>();
+            task.parse().forEach(units::add);
+            task.analyze(); // Не вызываем generate(), не запускаем код проекта.
+            boolean clean = diagnostics.getDiagnostics().stream().noneMatch(d -> d.getKind() == Diagnostic.Kind.ERROR);
+            emit("coverage", clean ? "complete" : "partial");
+            for (var d : diagnostics.getDiagnostics()) {
+                if (d.getKind() != Diagnostic.Kind.ERROR) continue;
+                String file = d.getSource() == null ? "" : root.relativize(Path.of(d.getSource().toUri())).toString().replace(File.separatorChar, '/');
+                emit("diagnostic", file, Long.toString(d.getLineNumber()), d.getCode());
+            }
+            var trees = Trees.instance(task);
+            var declarations = new HashMap<Element, String>();
+            for (boolean calls : new boolean[]{false, true})
+                for (var unit : units)
+                    new Scanner(trees, task.getTypes(), task.getElements(), unit, root, declarations, calls, clean).scan(unit, null);
+        }
+    }
+}

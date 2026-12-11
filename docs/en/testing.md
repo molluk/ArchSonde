@@ -56,3 +56,6 @@ Default suite: `python scripts/check.py` (optional `--require-kotlin`). Runs Pyt
 - New offline renderer: `python -m unittest discover -s tests -v` (isolated i18n/report tests): 9/9 PASS (7 + 2). Full I18N-01 remains OPEN; CLI end-to-end, full suite, APK, UI, import and packaging unverified.
 
 Added automated CLI end-to-end checks (isolated temp config, partial uk, persisted fallback, localized help and HTML, stable JSON), catalog parity and report keys. Full checkout is unavailable in the current environment due to DNS; these integration tests are added but not executed against the full repository yet. Verified isolated report.py/test_report_locale.py blobs at b190f5b: 60e4ab0 / 9dc2f61. Tree inspection confirms exactly two built-in JSON files and 65 matching keys.
+
+### JVM-01 / partial validation
+2026-12-12, Linux x86_64, Python 3.13.5, OpenJDK 21.0.12.1: `python -m unittest discover -s tests -v` for five new isolated files, 8/8 PASS (4 Java, 4 hierarchy). Mixed-project and Android acceptance remain OPEN. Full checkout/CLI not tested yet (GitHub DNS unavailable in environment).

@@ -44,3 +44,5 @@ R1 started: HTTPS tree-only GitHub/GitLab adapter, pinned commit, explicit env t
 C1 started: JSON and offline HTML identity comparison; source semantics, R8, edge diff and Studio pending.
 
 I18N-01 started: shared EN/RU catalogs, CLI and Android import/fallback, local test runner. HTML localized; APK, Studio and UI acceptance remain OPEN.
+
+JVM-01: first Java semantic adapter and bounded call hierarchy implemented; Kotlin, resolved Gradle/Android classpath, polymorphism, inheritance and Studio remain OPEN.

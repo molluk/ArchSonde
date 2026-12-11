@@ -56,3 +56,6 @@ Unit, integration, contract, regression и UI-тесты обязательны 
 - Новый локальный renderer: `python -m unittest discover -s tests -v` (изолированные i18n/report tests): 9/9 PASS (7 + 2). Полная приёмка I18N-01 OPEN; CLI end-to-end, полная suite, APK, UI, import и упаковка не проверены.
 
 Добавлены автоматические проверки CLI end-to-end (отдельная временная конфигурация, неполный uk, сохранение fallback, перевод help и HTML, неизменность JSON), паритета словарей и ключей отчёта. В этой среде полный checkout недоступен из-за DNS; эти интеграционные тесты добавлены, но ещё не выполнены на полном репозитории. Хеши изолированно проверенных report.py/test_report_locale.py на b190f5b: 60e4ab0 / 9dc2f61. В дереве подтверждены ровно два встроенных JSON и 65 одинаковых ключей.
+
+### JVM-01 / частичная проверка
+2026-12-12, Linux x86_64, Python 3.13.5, OpenJDK 21.0.12.1: `python -m unittest discover -s tests -v` для пяти новых изолированных файлов, 8/8 PASS (4 Java, 4 hierarchy). Проверка смешанного проекта и Android остаётся OPEN. Полный checkout/CLI ещё не проверены (DNS GitHub недоступен в среде).

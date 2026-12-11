@@ -66,6 +66,11 @@
     "report_analysis": "Анализатор",
     "report_revision": "Ревизия",
     "report_complete": "Полнота",
-    "report_diagnostics_count": "Диагностика"
+    "report_diagnostics_count": "Диагностика",
+    "cli_java": "Семантический анализ Java через JDK без сборки проекта",
+    "cli_hierarchy": "Обход цепочки вызовов сохранённого графа",
+    "cli_direction": "Направление обхода вызовов",
+    "cli_depth": "Максимальная глубина (0–20)",
+    "cli_limit": "Лимит узлов и рёбер (1–5000)"
   }
 }

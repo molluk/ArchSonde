@@ -69,3 +69,12 @@ python -m archsonde --lang ru --help
 
 ## Автоматические проверки
 `python scripts/check.py` запускает Python-тесты и, при наличии kotlinc/java, JVM-контракты Android. `--require-kotlin` требует их выполнения. Нет сети, сборки APK и реальных ADB-операций; аппаратная приёмка отдельно.
+
+## Java и иерархия вызовов
+JDK 17+ в PATH (локально проверен JDK 21). Анализировать только доверенные разрешённые исходники. Не запускает Gradle, код приложения или annotation processors; использует только JDK и временную копию Java-файлов.
+```sh
+python -m archsonde java /path/to/project > source.json
+python -m archsonde hierarchy source.json 'METHOD_NODE_ID' --direction outgoing --depth 5
+python -m archsonde hierarchy source.json 'METHOD_NODE_ID' --direction incoming --depth 5
+```
+METHOD_NODE_ID взять из nodes (kind=method). compiler_clean относится только к ограниченному Java-набору; complete=false. Kotlin/Android dependencies не разрешены, диагностика видна, candidate_call не является подтверждённым вызовом. Java vs DEX compare теперь может сопоставлять классы и обычные методы по JVM identity; не равенство реализаций. Полная приёмка открыта.

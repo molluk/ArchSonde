@@ -23,3 +23,6 @@ For an authorized trusted local APK/AAB/DEX, use `archsonde binary PATH`. Inspec
 
 ## Compare graphs
 Use `archsonde compare LEFT.json RIGHT.json` for exact identity matching. Add `--html` only for a local private report. Matched identity is not equal code; unmatched is not proof of removal; ambiguous/uncomparable and coverage must be reported. No semantic source adapter, mapping, edge diff or method execution yet.
+
+## Java semantic calls
+For authorized local Java source, use `archsonde java PATH` (JDK 17+, no build). Save JSON, find method node ID, use `archsonde hierarchy GRAPH NODE --direction incoming|outgoing --depth 5`. Distinguish compiler-selected static calls, candidates, unresolved and actual runtime evidence. No Kotlin/Android classpath resolution yet; complete=false. Do not claim full coverage or execute project code.

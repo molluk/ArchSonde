@@ -13,6 +13,8 @@ from .gradle import gradle_graph
 from .binary import binary_graph
 from .remote import remote_tree
 from .compare import compare, load_graph, render_html
+from .java import java_graph
+from .callgraph import hierarchy
 from .i18n import Catalog, config_dir, read_preferences, save_preferences
 
 
@@ -52,6 +54,14 @@ def main(argv=None) -> int:
     diff.add_argument("left", type=Path)
     diff.add_argument("right", type=Path)
     diff.add_argument("--html", action="store_true", help=tr("cli_html"))
+    jvm = commands.add_parser("java", help=tr("cli_java"))
+    jvm.add_argument("path", type=Path)
+    chain = commands.add_parser("hierarchy", help=tr("cli_hierarchy"))
+    chain.add_argument("graph", type=Path)
+    chain.add_argument("node")
+    chain.add_argument("--direction", choices=["incoming", "outgoing"], default="outgoing", help=tr("cli_direction"))
+    chain.add_argument("--depth", type=int, default=3, help=tr("cli_depth"))
+    chain.add_argument("--limit", type=int, default=500, help=tr("cli_limit"))
     query = commands.add_parser("neighbors", help=tr("cli_neighbors"))
     query.add_argument("graph", type=Path)
     query.add_argument("node")
@@ -90,6 +100,10 @@ def main(argv=None) -> int:
             if args.html:
                 print(render_html(result, catalog, language, fallback).encode("ascii", "xmlcharrefreplace").decode("ascii"))
                 return 0
+        elif args.command == "java":
+            result = java_graph(args.path)
+        elif args.command == "hierarchy":
+            result = hierarchy(load_graph(args.graph), args.node, args.direction, args.depth, args.limit)
         elif args.command == "neighbors":
             result = neighbors(json.loads(args.graph.read_text(encoding="utf-8")), args.node)
         elif args.command == "clone":

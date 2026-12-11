@@ -1,0 +1,111 @@
+# SPDX-License-Identifier: GPL-3.0-only
+"""Анализ Java через официальный компилятор JDK, без сборки проекта."""
+import base64
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+
+MAX_FILES = 1500
+MAX_FILE = 1024 * 1024
+MAX_TOTAL = 16 * 1024 * 1024
+MAX_OUTPUT = 32 * 1024 * 1024
+IGNORED = {'.git', '.gradle', '.idea', 'build', 'target', 'node_modules', 'dist', 'venv', '__pycache__'}
+
+
+def java_graph(root: Path) -> dict:
+    """Копируем ограниченный набор исходников во временную область и анализируем его."""
+    root = root.resolve(strict=True)
+    if not root.is_dir():
+        raise ValueError('Expected a project directory')
+    java = shutil.which('java')
+    if not java:
+        raise ValueError('JDK 17+ required')
+    helper = Path(__file__).parent / 'jvm' / 'JavaGraph.java'
+    diagnostics, paths, total = [], [], 0
+    nodes = [{'id': 'project', 'kind': 'project', 'name': root.name, 'path': '.', 'evidence': 'declared'}]
+    edges = []
+    seen = {'project'}
+
+    def add(key, kind, name, path, evidence='declared', **extra):
+        if key not in seen:
+            seen.add(key)
+            nodes.append(dict(id=key, kind=kind, name=name, path=path, evidence=evidence, analyzer='javac', **extra))
+
+    def edge(source, target, kind, path, evidence='declared', **extra):
+        edges.append(dict(source=source, target=target, kind=kind, path=path, evidence=evidence, analyzer='javac', **extra))
+
+    with tempfile.TemporaryDirectory(prefix='archsonde-java-') as tmp:
+        work = Path(tmp)
+        sources = work / 'sources'
+        sources.mkdir()
+        for folder, dirs, names in os.walk(root, followlinks=False):
+            here = Path(folder)
+            dirs[:] = sorted(d for d in dirs if not d.startswith('.') and d not in IGNORED and not (here / d).is_symlink() and not getattr(here / d, 'is_junction', lambda: False)())
+            for name in sorted(names):
+                path = here / name
+                if not name.endswith('.java') or path.is_symlink() or not path.is_file() or not path.resolve().is_relative_to(root):
+                    continue
+                rel = path.relative_to(root).as_posix()
+                if name == 'module-info.java' or any(ord(c) < 32 for c in rel):
+                    diagnostics.append(dict(kind='source_skipped', path=rel))
+                    continue
+                with path.open('rb') as stream:
+                    data = stream.read(MAX_FILE + 1)
+                if len(data) > MAX_FILE or total + len(data) > MAX_TOTAL or len(paths) >= MAX_FILES:
+                    diagnostics.append(dict(kind='source_budget_exceeded', path=rel))
+                    continue
+                total += len(data)
+                dest = sources / rel
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                dest.write_bytes(data)
+                paths.append(rel)
+                add('file:' + rel, 'file', name, rel)
+                edge('project', 'file:' + rel, 'contains', rel)
+        if paths:
+            manifest = work / 'files.txt'
+            manifest.write_text('\n'.join(paths), encoding='utf-8')
+            # Не наследуем опции запуска JVM, classpath и плагины из окружения.
+            env = {k: v for k, v in os.environ.items() if k not in {'JDK_JAVA_OPTIONS', 'JAVA_TOOL_OPTIONS', '_JAVA_OPTIONS', 'CLASSPATH'}}
+            output = work / 'output.txt'
+            with output.open('wb') as stream:
+                subprocess.run([java, '-Xmx512m', '--class-path', str(work), str(helper), str(sources), str(manifest), str(work)], cwd=work, env=env, stdout=stream, stderr=subprocess.DEVNULL, timeout=120, check=True)
+            if output.stat().st_size > MAX_OUTPUT:
+                raise ValueError('Java graph output budget exceeded')
+            clean = False
+            with output.open('r', encoding='ascii') as stream:
+                for record in stream:
+                    fields = [base64.b64decode(x, validate=True).decode('utf-8') for x in record.rstrip('\n').split('\t')]
+                    kind = fields[0]
+                    if kind == 'coverage':
+                        clean = fields[1] == 'complete'
+                    elif kind == 'diagnostic':
+                        diagnostics.append(dict(kind='compiler_error', path=fields[1], line=int(fields[2]), code=fields[3]))
+                    elif kind in {'class', 'method'}:
+                        _, key, name, path, line, signature, parent = fields
+                        extra = {'line': int(line)}
+                        if signature:
+                            if kind == 'class':
+                                extra['jvm_descriptor'] = signature
+                            else:
+                                extra.update(jvm_name=name, jvm_signature=signature)
+                        add(key, kind, name, path, **extra)
+                        edge(parent or 'file:' + path, key, 'contains', path, line=int(line))
+                    elif kind == 'call':
+                        _, source, target, path, line, offset, status, external, label = fields
+                        if not target:
+                            target = 'external:' + external if external else f'unresolved:{path}:{offset}'
+                            add(target, 'method_reference', external or label, path, 'unresolved' if not external else 'inferred')
+                        evidence = 'resolved' if status.startswith('resolved') and not diagnostics else 'unresolved' if status == 'unresolved' else 'inferred'
+                        edge(source, target, 'calls' if evidence == 'resolved' else 'candidate_call' if evidence == 'inferred' else 'unresolved_call', path, evidence, line=int(line), offset=int(offset), resolution=status)
+                    else:
+                        raise ValueError('Unknown Java helper record')
+        else:
+            clean = False
+    return dict(schema_version=1, analysis='java_source', nodes=nodes, edges=edges, diagnostics=diagnostics,
+                complete=False, compiler_clean=clean and not diagnostics,
+                limitations=['Java only; no Gradle classpath, Kotlin or Android SDK resolution',
+                             'Compiler-selected static targets, not runtime dispatch; lambdas, initializers and implicit constructors omitted',
+                             'No project execution; incomplete compiler context may yield candidate calls',
+                             'JVM identities exclude constructors; coverage is partial'])

@@ -42,3 +42,6 @@ The earlier companion-only baseline is extended by [Mobile ADB ADR](mobile-adb.m
 - [Authentication](authentication.md)
 - [Design system](design-system.md)
 - [Test register](testing.md)
+
+### Java semantic adapter (first slice)
+JDK 17+ (21 tested) using JavacTask.parse/analyze and Trees, without generate, annotation processing (-proc:none), Gradle, third-party classpath or project execution. Temporary selected Java source copy; budgets: 1500 files, 1 MiB/file, 16 MiB total, 512 MiB JVM heap, 120 s and 32 MiB output. Resource limits, not a hostile-source sandbox. JVM descriptors and erased signatures support comparison; overloads distinguished. Calls denote compiler-selected static targets, not runtime; compiler errors/skipped files downgrade edges to candidates, unresolved preserved. Kotlin, Android SDK, Gradle classpath, inheritance, DI, lambdas/initializers, runtime dispatch and constructor matching pending. Complete always false. Call hierarchy is bounded incoming/outgoing BFS preserving evidence and cycles.

@@ -37,3 +37,5 @@ GPL-3.0-only для приложения и ядра. Независимые SDK
 Экспериментальный `archsonde compare LEFT.json RIGHT.json [--html]` сопоставляет идентичности и выдаёт JSON или офлайн-таблицу рядом. Это ещё не синхронизированное полотно графов и не семантический source analyzer.
 
 Общие языковые файлы EN/RU, настраиваемый резервный язык и локальные автотесты: `python scripts/check.py`. См. [дизайн-систему](docs/ru/design-system.md).
+
+Экспериментальный `archsonde java PATH` (JDK) извлекает Java-символы, JVM-сигнатуры и статические цели вызовов; `archsonde hierarchy GRAPH NODE` обходит цепочку. Kotlin/Android classpath пока отсутствует.

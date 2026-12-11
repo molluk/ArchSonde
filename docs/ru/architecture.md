@@ -42,3 +42,6 @@ Local-first, без телеметрии и облачных моделей по
 - [Авторизация](authentication.md)
 - [Дизайн-система](design-system.md)
 - [Реестр тестов](testing.md)
+
+### Семантический адаптер Java (первый слой)
+JDK 17+ (проверен 21) через JavacTask.parse/analyze и Trees, без generate, annotation processing (-proc:none), Gradle, стороннего classpath и исполнения проекта. Временная копия выбранных Java-файлов; лимиты 1500 файлов, 1 МиБ/файл, 16 МиБ суммарно, 512 МиБ JVM heap, 120 с и 32 МиБ вывода. Это ограничение ресурсов, не песочница для вредоносных исходников. JVM descriptors и erased signatures используются сравнением; перегрузки различаются. Связи calls — статическая цель компилятора, не runtime; при compiler errors/пропущенных файлах связи понижаются до candidates, unresolved сохраняется. Kotlin, Android SDK, Gradle classpath, наследование, DI, lambda/initializers, runtime dispatch и сопоставление конструкторов ещё не поддержаны. Полнота всегда false. Call hierarchy — ограниченный BFS с incoming/outgoing, сохранением evidence и циклов.

@@ -66,6 +66,11 @@
     "report_analysis": "Analyzer",
     "report_revision": "Revision",
     "report_complete": "Coverage complete",
-    "report_diagnostics_count": "Diagnostics"
+    "report_diagnostics_count": "Diagnostics",
+    "cli_java": "Semantic Java analysis via JDK without building the project",
+    "cli_hierarchy": "Traverse a saved call graph",
+    "cli_direction": "Call traversal direction",
+    "cli_depth": "Maximum depth (0–20)",
+    "cli_limit": "Node and edge limit (1–5000)"
   }
 }
