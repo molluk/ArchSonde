@@ -124,6 +124,7 @@
     "cli_analyzer": "Analyzer: inventory, gradle, java or binary",
     "cli_did_you_mean": "Did you mean:",
     "cli_help_hint": "Help:",
-    "cli_java_only": "--java-executable is only valid with --analyzer java"
+    "cli_java_only": "--java-executable is only valid with --analyzer java",
+    "cli_output_file": "Write UTF-8 result to a new file without overwriting"
   }
 }

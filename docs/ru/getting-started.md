@@ -148,3 +148,11 @@ archsonde tools --help
 archsonde settings --help
 ```
 Граф build выбирает inventory (по умолчанию), gradle, java или binary. Это не объединённый семантический анализ. tree build — алиас; tree show — непосредственные соседи, не полный рекурсивный граф. `archsonde graph buidl` предлагает build, `--deph` предлагает --depth, ошибка не запускает команду. Справка без аргументов также доступна на корне/группе. Прежние команды сохранены. stdout машинный JSON (или явный HTML), stderr ошибки; справка текстовая. В PowerShell используйте byte-preserving перенаправление 7.4+ либо cmd для HTML; кавычки вокруг путей с пробелами. Системные формулировки argparse частично EN. Tab completion и native shell/platform acceptance ещё OPEN.
+
+### Сохранение результата независимо от оболочки
+```sh
+archsonde graph build . --analyzer gradle --output graph.json
+archsonde graph studio graph.json --output studio.html
+archsonde graph compare left.json right.json --html --output comparison.html
+```
+--output доступен для scan/gradle/java/binary/build/remote-tree/compare/neighbors/hierarchy/studio/workspace-view/workspace-studio и групповых эквивалентов. Записывает UTF-8 без перенаправления, не затирает существующий файл и не создаёт папку. stdout остаётся пустым. workspace create сохраняет сессию по прежним правилам. Запись отчёта не атомарна; при ошибке диска возможен неполный файл, в отличие от сохранения workspace.

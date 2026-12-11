@@ -74,3 +74,5 @@ Added WS-01 browser regression for project toggles, hidden intermediate dependen
 
 ### CLI-01 — partial validation
 2026-12-12, Linux x86_64 Python 3.13.5: `python -m unittest discover -s tests -v` (isolated cli_commands.py/test_cli_commands.py), 9/9 PASS. Group/action help, legacy commands, tree aliases, group/action/flag typos, no abbreviations and Windows path with spaces tested. Full CLI, actual install, other shells/OS and Tab completion remain OPEN; direct git clone unavailable due to DNS.
+
+CLI-01: isolated suite rerun on Linux x86_64/Python 3.13.5 — 12/12 PASS (9 CLI parser + 3 output); UTF-8, Cyrillic paths, empty stdout on output, no overwrite, legacy/grouped output argument. Added three main integration tests (actual scan/build and no execution on typos); not yet run, full checkout unavailable. Acceptance OPEN.

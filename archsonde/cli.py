@@ -20,12 +20,13 @@ from .workspace import read_json, make_session, workspace_graph, save_session, d
 from .toolchains import inventory
 from .i18n import Catalog, config_dir, read_preferences, save_preferences
 from .cli_commands import build_parser, parse_args
+from .cli_output import emit_result
 
 
 def main(argv=None) -> int:
     """Обрабатываем локальные команды, сохраняя стабильный машинный JSON."""
     # Сначала определяем языковые настройки, затем строим справку.
-    pre = argparse.ArgumentParser(add_help=False)
+    pre = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
     pre.add_argument("--lang")
     pre.add_argument("--fallback-lang")
     pre.add_argument("--locale-dir", type=Path)
@@ -69,7 +70,11 @@ def main(argv=None) -> int:
         elif args.command == "compare":
             result = compare(load_graph(args.left), load_graph(args.right))
             if args.html:
-                print(render_html(result, catalog, language, fallback).encode("ascii", "xmlcharrefreplace").decode("ascii"))
+                page = render_html(result, catalog, language, fallback)
+                if args.output is None:
+                    print(page.encode("ascii", "xmlcharrefreplace").decode("ascii"))
+                else:
+                    emit_result(page, args.output, html=True)
                 return 0
         elif args.command == "java":
             result = java_graph(args.path, args.java_executable)
@@ -78,7 +83,7 @@ def main(argv=None) -> int:
         elif args.command == "studio":
             page = render_studio(load_graph(args.graph), tr, language)
             # Записываем UTF-8 без преобразований: CSP проверяет точные байты JS.
-            sys.stdout.buffer.write(page.encode("utf-8"))
+            emit_result(page, args.output, html=True)
             return 0
         elif args.command == "toolchains":
             overrides = dict(item.split("=", 1) for item in args.tool)
@@ -102,7 +107,7 @@ def main(argv=None) -> int:
             initial = workspace_graph(session)
             full = workspace_graph(session, [p["id"] for p in session["projects"]])
             full["view"] = initial["view"]
-            sys.stdout.buffer.write(render_studio(full, tr, language).encode("utf-8"))
+            emit_result(render_studio(full, tr, language), args.output, html=True)
             return 0
         elif args.command == "neighbors":
             result = neighbors(json.loads(args.graph.read_text(encoding="utf-8")), args.node)
@@ -117,7 +122,7 @@ def main(argv=None) -> int:
         else:
             raise ValueError("Unknown command handler")
         # ASCII-экранирование сохраняет корректный JSON при разных кодировках консоли.
-        print(json.dumps(result, ensure_ascii=True, indent=2))
+        emit_result(result, None if args.command == "workspace-create" else getattr(args, "output", None))
         return 0
     except (OSError, ValueError, KeyError, TypeError, AttributeError, subprocess.SubprocessError, zipfile.BadZipFile, RuntimeError, NotImplementedError) as exc:
         print(f"archsonde: {exc}", file=sys.stderr)

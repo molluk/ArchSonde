@@ -55,3 +55,5 @@ Never modify system JDK, compiler, SDK, drivers or PATH. Detect OS/arch, version
 
 ## Public CLI contract
 Portable CLI is a first-class Core interface alongside Studio and future MCP/REST. Packaging entry point archsonde, fallback python -m archsonde; PowerShell, cmd, fish, bash, zsh and other shells pass standard argv. Shared registry and arguments, help at every level, EN/RU/fallback, stable machine names and JSON stdout, stderr errors, exit 0 (success/help), 1 (execution error), 2 (syntax error). Typos suggest a nearby spelling without executing it; no long-option abbreviations. Legacy flat commands remain compatible. Every new feature needs grouped CLI, help, tests, permission description and machine contract. Future runtime/network/method/auth/MCP commands appear only when implemented, no fake stubs. Native shell Tab completion, installers and full OS matrix remain open.
+
+Read-only graph commands support UTF-8 --output with no overwrite, independent of shell redirection. Without the flag preserve stdout.

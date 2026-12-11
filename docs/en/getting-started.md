@@ -148,3 +148,11 @@ archsonde tools --help
 archsonde settings --help
 ```
 Graph build selects inventory (default), gradle, java or binary; not combined semantic analysis. tree build aliases it; tree show returns immediate neighbors, not a recursive full tree. `archsonde graph buidl` suggests build; `--deph` suggests --depth; errors never execute a correction. Root/group without arguments also prints help. Legacy commands preserved. Machine JSON stdout (or explicit HTML), stderr errors; help is text. Use PowerShell 7.4+ byte-preserving redirection or cmd for HTML; quote paths with spaces. System argparse messages partly EN. Tab completion and native shell/platform acceptance remain OPEN.
+
+### Shell-independent output files
+```sh
+archsonde graph build . --analyzer gradle --output graph.json
+archsonde graph studio graph.json --output studio.html
+archsonde graph compare left.json right.json --html --output comparison.html
+```
+--output is supported for scan/gradle/java/binary/build/remote-tree/compare/neighbors/hierarchy/studio/workspace-view/workspace-studio and grouped equivalents. Writes UTF-8 without redirection, never overwrites or creates a directory; stdout remains empty. Workspace create retains its previous session semantics. Report writes are not atomic; disk errors may leave incomplete files, unlike workspace persistence.

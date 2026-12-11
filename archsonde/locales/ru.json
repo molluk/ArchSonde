@@ -124,6 +124,7 @@
     "cli_analyzer": "Анализатор: inventory, gradle, java или binary",
     "cli_did_you_mean": "Возможно, вы имели в виду:",
     "cli_help_hint": "Справка:",
-    "cli_java_only": "Параметр --java-executable допустим только с --analyzer java"
+    "cli_java_only": "Параметр --java-executable допустим только с --analyzer java",
+    "cli_output_file": "Записать UTF-8 результат в новый файл без перезаписи"
   }
 }

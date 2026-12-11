@@ -61,6 +61,8 @@ class HintParser(argparse.ArgumentParser):
 def arguments(parser, command, tr):
     """Аргументы регистрируются один раз логически и доступны во всех алиасах."""
     add = parser.add_argument
+    if command in {'scan', 'gradle', 'java', 'binary', 'build', 'remote-tree', 'compare', 'neighbors', 'hierarchy', 'studio', 'workspace-view', 'workspace-studio'}:
+        add('--output', type=Path, help=tr('cli_output_file'))
     if command in {'scan', 'gradle', 'binary', 'java', 'build'}:
         add('path', type=Path, help=tr('cli_path'))
     if command in {'java', 'build'}:
