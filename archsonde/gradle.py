@@ -1,0 +1,228 @@
+# SPDX-License-Identifier: GPL-3.0-only
+"""Conservative literal Gradle graph; does not execute or resolve a Gradle build."""
+from dataclasses import dataclass
+from pathlib import Path
+import re
+
+from .graph import scan
+
+MAX_SCRIPT = 1024 * 1024
+PROJECT_PATH = re.compile(r":[A-Za-z0-9_.-]+(?::[A-Za-z0-9_.-]+)*\Z")
+CONFIG = re.compile(r"(?:api|implementation|compileOnly|runtimeOnly|compileOnlyApi|classpath|kapt|ksp|annotationProcessor|[A-Za-z][A-Za-z0-9]*(?:Api|Implementation|CompileOnly|RuntimeOnly|AnnotationProcessor))\Z")
+
+
+@dataclass(frozen=True)
+class Token:
+    kind: str
+    value: str
+    line: int
+
+
+def tokens(text: str) -> list[Token]:
+    """Recognize simple literals and discard comments; not a Groovy/Kotlin parser."""
+    result = []
+    i, line = 0, 1
+    while i < len(text):
+        c = text[i]
+        if c == "\n":
+            result.append(Token("newline", "\n", line))
+            line += 1
+            i += 1
+        elif c.isspace():
+            i += 1
+        elif text.startswith("//", i):
+            end = text.find("\n", i)
+            i = len(text) if end < 0 else end
+        elif text.startswith("/*", i):
+            depth = 1
+            i += 2
+            while i < len(text) and depth:
+                if text.startswith("/*", i):
+                    depth += 1
+                    i += 2
+                elif text.startswith("*/", i):
+                    depth -= 1
+                    i += 2
+                else:
+                    line += text[i] == "\n"
+                    i += 1
+        elif c in "\"'":
+            start_line = line
+            delimiter = c * 3 if text.startswith(c * 3, i) else c
+            i += len(delimiter)
+            start = i
+            simple = len(delimiter) == 1
+            while i < len(text) and not text.startswith(delimiter, i):
+                if text[i] == "\\" and len(delimiter) == 1:
+                    simple = False
+                    i += 1
+                    if i >= len(text):
+                        break
+                if text[i] in "$\n":
+                    simple = False
+                line += text[i] == "\n"
+                i += 1
+            if i < len(text):
+                result.append(Token("string" if simple else "opaque", text[start:i] if simple else "", start_line))
+                i += len(delimiter)
+            else:
+                result.append(Token("opaque", "", start_line))
+        elif c.isalpha() or c == "_":
+            start = i
+            i += 1
+            while i < len(text) and (text[i].isalnum() or text[i] == "_"):
+                i += 1
+            result.append(Token("identifier", text[start:i], line))
+        else:
+            result.append(Token("symbol", c, line))
+            i += 1
+    return result
+
+
+def _project_path(token: Token) -> bool:
+    return token.kind == "string" and bool(PROJECT_PATH.fullmatch(token.value))
+
+
+def includes(text: str) -> list[tuple[str, int]]:
+    """Only top-level literal include(':a', ':b') / include ':a', ':b'."""
+    ts = tokens(text)
+    if any(t.kind == "symbol" and t.value == "/" for t in ts):
+        return []  # Slashy strings and other slash syntax are ambiguous.
+    depth = 0
+    result = []
+    for i, tok in enumerate(ts):
+        if tok.kind == "symbol" and tok.value == "{":
+            depth += 1
+        elif tok.kind == "symbol" and tok.value == "}":
+            depth = max(0, depth - 1)
+        elif depth == 0 and tok.kind == "identifier" and tok.value == "include":
+            if i and ts[i-1].value in {".", ":"}:
+                continue
+            j = i + 1
+            paren = j < len(ts) and ts[j].value == "("
+            if paren:
+                j += 1
+            candidates = []
+            expecting = True
+            while j < len(ts):
+                item = ts[j]
+                if paren and item.kind == "newline":
+                    j += 1
+                    continue
+                if expecting and _project_path(item):
+                    candidates.append((item.value, item.line))
+                    expecting = False
+                elif not expecting and item.kind == "symbol" and item.value == ",":
+                    expecting = True
+                else:
+                    break
+                j += 1
+            valid_end = (j < len(ts) and ts[j].kind == "symbol" and ts[j].value == ")") if paren else (j == len(ts) or ts[j].kind == "newline" or ts[j].value == ";")
+            if candidates and not expecting and valid_end:
+                result.extend(candidates)
+    return result
+
+
+def dependencies(text: str) -> list[tuple[str, str, int]]:
+    """Literal direct configuration calls inside a top-level dependencies block."""
+    ts = [t for t in tokens(text) if t.kind != "newline"]
+    if any(t.kind == "symbol" and t.value == "/" for t in ts):
+        return []
+    stack = []
+    result = []
+    for i, tok in enumerate(ts):
+        if tok.kind == "symbol" and tok.value == "{":
+            stack.append(i > 0 and ts[i-1].kind == "identifier" and ts[i-1].value == "dependencies")
+        elif tok.kind == "symbol" and tok.value == "}":
+            if stack:
+                stack.pop()
+        elif len(stack) == 1 and stack[-1] and tok.kind == "identifier" and CONFIG.fullmatch(tok.value):
+            if i and ts[i-1].value in {".", ":"}:
+                continue
+            j = i + 1
+            outer = j < len(ts) and ts[j].value == "("
+            j += int(outer)
+            if j + 3 >= len(ts) or [t.value for t in ts[j:j+2]] != ["project", "("] or ts[j].kind != "identifier":
+                continue
+            k = j + 2
+            if k + 1 < len(ts) and ts[k].kind == "identifier" and ts[k].value == "path" and ts[k+1].value in {":", "="}:
+                k += 2
+            if k + 1 >= len(ts) or not _project_path(ts[k]) or ts[k+1].value != ")":
+                continue
+            end = k + 2
+            if outer and (end >= len(ts) or ts[end].value != ")"):
+                continue
+            result.append((tok.value, ts[k].value, tok.line))
+    return result
+
+
+def gradle_graph(root: Path) -> dict:
+    graph = scan(root)
+    root = root.resolve(strict=True)
+    files = {n["path"] for n in graph["nodes"] if n["kind"] == "file"}
+    nodes = {n["id"]: n for n in graph["nodes"]}
+    edges = graph["edges"]
+    graph["analysis"] = "gradle_literals"
+    graph["limitations"].extend([
+        "Only a restricted literal Gradle subset is parsed; scripts are never executed",
+        "Conditional, dynamic, composite and convention-plugin dependencies are not resolved",
+        "Scripts with ambiguous slash syntax may be skipped",
+        "Conventional folder mapping is inferred, not the evaluated Gradle model",
+    ])
+
+    def read(rel):
+        path = root / rel
+        try:
+            if path.is_symlink() or not path.resolve().is_relative_to(root) or path.stat().st_size > MAX_SCRIPT:
+                raise ValueError("unsafe or oversized script")
+            with path.open("rb") as stream:
+                data = stream.read(MAX_SCRIPT + 1)
+            if len(data) > MAX_SCRIPT:
+                raise ValueError("oversized script")
+            return data.decode("utf-8")
+        except (OSError, UnicodeError, ValueError):
+            graph["diagnostics"].append({"kind": "script_skipped", "path": rel})
+            return None
+
+    def module(path, evidence):
+        key = "gradle:" + path
+        if key not in nodes:
+            node = {"id": key, "kind": "gradle_project_path", "name": path, "evidence": evidence, "analyzer": "gradle_literals"}
+            graph["nodes"].append(node)
+            nodes[key] = node
+        return key
+
+    def edge(source, target, kind, evidence, path, line, **extra):
+        edges.append({"source": source, "target": target, "kind": kind,
+                      "evidence": evidence, "analyzer": "gradle_literals", "path": path, "line": line, **extra})
+
+    settings = sorted(files & {"settings.gradle", "settings.gradle.kts"})
+    declared = set()
+    conventional = False
+    if len(settings) == 1 and (text := read(settings[0])) is not None:
+        conventional = not any(t.kind == "identifier" and t.value in {"projectDir", "includeBuild", "buildFileName"} for t in tokens(text))
+        for name, line in includes(text):
+            declared.add(name)
+            edge("file:" + settings[0], module(name, "declared"), "declares_project", "declared", settings[0], line)
+        if not conventional:
+            graph["diagnostics"].append({"kind": "nonstandard_mapping", "path": settings[0]})
+    elif len(settings) > 1:
+        graph["diagnostics"].append({"kind": "ambiguous_settings"})
+    for rel in sorted(files):
+        path = Path(rel)
+        if path.name not in {"build.gradle", "build.gradle.kts"}:
+            continue
+        if (text := read(rel)) is None:
+            continue
+        parent = path.parent.as_posix()
+        logical = ":" if parent == "." else ":" + parent.replace("/", ":")
+        source = None
+        if conventional and not any((p / name).as_posix() in files for p in (path.parent, *path.parent.parents) if p != Path(".") for name in ("settings.gradle", "settings.gradle.kts")) and (logical in declared or logical == ":"):
+            source = module(logical, "declared" if logical in declared else "inferred")
+            edge(source, "module:" + parent, "maps_to_candidate", "inferred", rel, 1)
+        for config, name, line in dependencies(text):
+            target = module(name, "declared" if name in declared else "unresolved")
+            edge("file:" + rel, target, "declares_dependency", "declared", rel, line, configuration=config)
+            if source:
+                edge(source, target, "candidate_depends_on", "inferred", rel, line, configuration=config)
+    return graph

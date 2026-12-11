@@ -8,6 +8,7 @@ import sys
 from . import __version__
 from .adapters import clone_repo, devices, doctor, mirror
 from .graph import neighbors, scan
+from .gradle import gradle_graph
 
 
 def main(argv=None) -> int:
@@ -17,6 +18,8 @@ def main(argv=None) -> int:
     commands.add_parser("doctor", help="Find optional external tools")
     local = commands.add_parser("scan", help="Read-only project inventory")
     local.add_argument("path", type=Path)
+    gradle = commands.add_parser("gradle", help="Read literal Gradle module dependencies without executing scripts")
+    gradle.add_argument("path", type=Path)
     query = commands.add_parser("neighbors", help="Inspect a node in a saved graph")
     query.add_argument("graph", type=Path)
     query.add_argument("node")
@@ -35,6 +38,8 @@ def main(argv=None) -> int:
             result = doctor()
         elif args.command == "scan":
             result = scan(args.path)
+        elif args.command == "gradle":
+            result = gradle_graph(args.path)
         elif args.command == "neighbors":
             result = neighbors(json.loads(args.graph.read_text(encoding="utf-8")), args.node)
         elif args.command == "clone":

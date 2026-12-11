@@ -24,3 +24,6 @@ No production readiness or complete language support is implied.
 
 ## Mobile ADB
 [Experimental Android host](mobile/android/README.md) and [design decision](docs/en/mobile-adb.md): direct authorized TCP/USB debugging without a desktop, plus companion mode. No APK/hardware validation yet.
+
+## Gradle analysis (experimental)
+`python -m archsonde gradle PATH` adds literal Gradle module declarations and project dependency candidates to the inventory graph. No Gradle execution or semantic resolution. See [Getting started](docs/en/getting-started.md).

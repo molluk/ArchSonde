@@ -13,7 +13,7 @@ compatibility: Python 3.11+ and ArchSonde CLI on the host.
 2. Run `archsonde doctor` if optional tools are needed.
 3. Run `archsonde scan /path/to/project` and inspect the JSON. Save output locally only with permission; never upload corporate data.
 4. For a saved graph, run `archsonde neighbors graph.json NODE_ID`.
-5. Cite source paths and evidence types. Inventory contains file ownership and inferred Gradle module candidates only. It does not resolve classes, methods, dependencies or runtime events yet. Use authorized source inspection for deeper questions; do not invent edges.
+5. Cite source paths and evidence types. For literal Gradle declarations use `archsonde gradle /path/to/project`. Inspect `gradle::app` using `neighbors` on saved JSON. `declares_dependency` refers to source syntax; `candidate_depends_on` is inferred via conventional paths. Neither is evaluated Gradle truth. Inventory only describes file ownership and candidate modules. Classes, methods, resolved dependencies and runtime events are not available yet. Use authorized source inspection for deeper questions; do not invent edges.
 6. If debugging is requested, ask permission before connecting to devices or starting scrcpy. Do not enable control unless explicitly approved. Report that runtime event correlation is not implemented yet.
 
 This skill is model-independent. Any agent with approved CLI access can use it. Do not claim MCP support until the server is implemented.

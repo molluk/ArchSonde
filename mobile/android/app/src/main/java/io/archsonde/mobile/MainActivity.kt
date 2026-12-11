@@ -33,6 +33,7 @@ class MainActivity : Activity() {
     private val gate = Any()
     @Volatile private var destroyed = false
     private var busy = false
+    @Volatile private var cancelled = false
     private lateinit var host: EditText
     private lateinit var port: EditText
     private lateinit var pid: EditText
@@ -144,6 +145,7 @@ class MainActivity : Activity() {
     private fun execute(factory: () -> Kadb, command: String) {
         if (busy) return
         busy = true
+        cancelled = false
         output.setText(R.string.connecting)
         worker.execute {
             var result = getString(R.string.operation_failed)
@@ -153,7 +155,7 @@ class MainActivity : Activity() {
                 val current = factory()
                 client = current
                 synchronized(gate) {
-                    check(!destroyed)
+                    check(!destroyed && !cancelled)
                     active.set(current)
                 }
                 deadline = timer.schedule({
@@ -175,7 +177,7 @@ class MainActivity : Activity() {
                 if (result.isEmpty()) result = getString(R.string.empty_result)
             } catch (_: Exception) {
                 // Exception messages can contain target data and are not exported or logged.
-                if (client != null && active.get() == null) result = getString(R.string.cancelled)
+                if (cancelled || (client != null && active.get() == null)) result = getString(R.string.cancelled)
             } finally {
                 deadline?.cancel(false)
                 client?.let {
@@ -193,7 +195,11 @@ class MainActivity : Activity() {
     }
 
     private fun cancelActive() {
-        active.getAndSet(null)?.let { client ->
+        val pending = synchronized(gate) {
+            cancelled = true
+            active.getAndSet(null)
+        }
+        pending?.let { client ->
             // Close transport outside UI thread, including pending USB authorization.
             Thread { runCatching { client.close() } }.start()
         }

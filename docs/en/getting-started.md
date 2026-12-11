@@ -30,3 +30,10 @@ Git clone is restricted to HTTPS/SSH via GIT_ALLOW_PROTOCOL and uses a temporary
 
 ## Validation
 Linux x86_64, Python 3.13.5: all 7 unit tests passed; CLI version, scan and neighbors smoke checks passed. External processes in clone/mirror tests are mocked. Real remote checkout, ADB/scrcpy, Windows/macOS, mobile and Android runtime remain unverified. No GitHub Actions were run.
+
+## Literal Gradle graph
+```sh
+python -m archsonde gradle /path/to/project > graph.json
+python -m archsonde neighbors graph.json gradle::app
+```
+Restricted Groovy/Kotlin DSL subset: literal top-level include calls and known dependency configurations with project(":module") or project(path = ":module")/project(path: ':module'). Edges carry path, line, configuration and evidence. Declared edges describe source syntax, not a resolved/evaluated dependency graph. Module-to-module candidate edges are inferred via conventional folder mapping; custom paths/composite settings disable it. Nested/dynamic blocks, slash syntax, version catalogs, convention plugins and external artifact resolution are incomplete or skipped; no Java/Kotlin call graph yet. Each script limited to 1 MiB. Five Gradle unit tests passed on Linux against the unchanged inventory module.

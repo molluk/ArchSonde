@@ -20,3 +20,5 @@ Remote Git and scrcpy CLI adapters may be introduced earlier as independent vert
 Foundation implementation: CLI inventory/neighbor query, explicit clone, ADB devices, external scrcpy, basic unit tests and initial skill. Platform and real-device validation pending.
 
 Mobile ADB vertical slice started early: direct TCP/USB Android prototype and command validation smoke test. Build and hardware tests, pairing, streaming, screen mirroring and agent integration are pending. See [ADR](mobile-adb.md).
+
+Phase 1 started: restricted literal Gradle declaration graph, provenance and five unit tests. Evaluated Gradle model and semantic Java/Kotlin analysis remain pending.

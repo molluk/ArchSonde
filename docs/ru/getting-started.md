@@ -30,3 +30,10 @@ Git clone ограничен HTTPS/SSH через GIT_ALLOW_PROTOCOL и испо
 
 ## Проверка
 Linux x86_64, Python 3.13.5: все 7 unit-тестов прошли; smoke-проверки version, scan и neighbors успешны. В тестах clone/mirror внешние процессы замоканы. Реальное клонирование, ADB/scrcpy, Windows/macOS, мобильный клиент и Android runtime пока не проверены. GitHub Actions не запускались.
+
+## Граф буквальных деклараций Gradle
+```sh
+python -m archsonde gradle /path/to/project > graph.json
+python -m archsonde neighbors graph.json gradle::app
+```
+Ограниченное подмножество Groovy/Kotlin DSL: буквальные top-level include и известные dependency configurations с project(":module") либо project(path = ":module")/project(path: ':module'). Связи содержат путь, строку, configuration и тип доказательства. Declared описывает синтаксис, не разрешённый Gradle-граф. Кандидаты связей модуль-модуль inferred через стандартную раскладку папок; нестандартные пути/composite settings отключают её. Вложенные/динамические блоки, slash-синтаксис, version catalogs, convention plugins и внешние артефакты неполны или пропущены; Call Graph Java/Kotlin пока нет. Скрипт ограничен 1 МиБ. Пять unit-тестов Gradle прошли в Linux с неизменённым inventory.
