@@ -42,3 +42,5 @@ R1 started: HTTPS tree-only GitHub/GitLab adapter, pinned commit, explicit env t
 - QA: living [test register](testing.md); acceptance criteria required.
 
 C1 started: JSON and offline HTML identity comparison; source semantics, R8, edge diff and Studio pending.
+
+I18N-01 started: shared EN/RU catalogs, CLI and Android import/fallback, local test runner. APK, Studio/HTML and UI acceptance remain OPEN.

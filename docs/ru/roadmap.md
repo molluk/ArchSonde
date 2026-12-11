@@ -42,3 +42,5 @@ R1 начат: HTTPS-адаптер дерева GitHub/GitLab, фиксация
 - QA: постоянный [реестр тестов](testing.md); критерии обязательны для приёмки.
 
 C1 начат: JSON и офлайн HTML сравнение идентичностей; source semantic, R8, edge diff и Studio впереди.
+
+I18N-01 начат: единые EN/RU словари, CLI и Android import/fallback, локальный runner. APK, Studio/HTML и UI-приёмка ещё OPEN.

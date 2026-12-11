@@ -47,3 +47,5 @@ Append a row per run; keep evidence sanitized.
 
 ## Automation strategy
 Unit, integration, contract, regression and UI tests where technically feasible. No live API/ADB or unknown code execution in the default suite; hardware/corporate checks explicitly opt-in. Mocks do not close hardware acceptance. Russian module/class and non-obvious invariant comments, not redundant line-by-line comments. Keep EN/RU docs in sync.
+
+Default suite: `python scripts/check.py` (optional `--require-kotlin`). Runs Python and pure JVM contracts, reports SKIP without Kotlin. No live ADB/network/GUI. CLI/asset wiring checks added; full suite not yet run at current HEAD.

@@ -6,10 +6,11 @@ import com.flyfishxu.kadb.cert.KadbCert
 import com.flyfishxu.kadb.cert.OkioFilePrivateKeyStore
 import okio.Path.Companion.toPath
 
+/** Настройка приватного ключа ADB без резервного копирования и экспорта. */
 class ArchSondeApplication : Application() {
     override fun onCreate() {
         super.onCreate()
-        // App-private, no backup, never exported by the prototype.
+        // Приватная папка приложения, без backup и экспорта.
         KadbCert.configure(OkioFilePrivateKeyStore(
             noBackupFilesDir.resolve("adb-key.pem").absolutePath.toPath()
         ))

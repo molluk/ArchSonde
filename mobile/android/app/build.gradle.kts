@@ -5,6 +5,8 @@ plugins {
 android {
     namespace = "io.archsonde.mobile"
     compileSdk = 37
+    // Единый источник переводов для Python и Android, без копий XML.
+    sourceSets.getByName("main").assets.srcDir("../../../archsonde/locales")
     defaultConfig {
         applicationId = "io.archsonde.mobile"
         minSdk = 23

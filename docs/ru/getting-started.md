@@ -65,4 +65,7 @@ python -m archsonde locales
 python -m archsonde --lang ru --fallback-lang en locales --save
 python -m archsonde --lang ru --help
 ```
-Добавьте JSON по формату встроенных словарей в ~/.archsonde/locales (или ARCHSONDE_CONFIG_DIR/locales). При следующем запуске он обнаружится автоматически. Настройки locale.json в той же конфигурационной папке. Пока локализованы собственные описания команд; системные сообщения argparse и технические ошибки ещё EN. Android/HTML миграция и сборка отдельно.
+Добавьте JSON по формату встроенных словарей в ~/.archsonde/locales (или ARCHSONDE_CONFIG_DIR/locales). При следующем запуске он обнаружится автоматически. Настройки locale.json в той же конфигурационной папке. Пока локализованы собственные описания команд; системные сообщения argparse и технические ошибки ещё EN. Android-прототип использует те же словари; HTML миграция и сборка ещё предстоят.
+
+## Автоматические проверки
+`python scripts/check.py` запускает Python-тесты и, при наличии kotlinc/java, JVM-контракты Android. `--require-kotlin` требует их выполнения. Нет сети, сборки APK и реальных ADB-операций; аппаратная приёмка отдельно.

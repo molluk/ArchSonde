@@ -35,3 +35,5 @@ Experimental `python -m archsonde binary PATH` inspects trusted APK/AAB/DEX decl
 [Compare](docs/en/comparison.md) · [Playground](docs/en/playground.md) · [Authentication](docs/en/authentication.md) · [UI/UX](docs/en/design-system.md) · [Testing](docs/en/testing.md)
 
 Experimental `archsonde compare LEFT.json RIGHT.json [--html]` matches identities and emits JSON or an offline side-by-side table. It is not the synchronized graph canvas or semantic source analyzer yet.
+
+Shared language packs (EN/RU), configurable fallback and local automatic test runner: `python scripts/check.py`. See [design system](docs/en/design-system.md).

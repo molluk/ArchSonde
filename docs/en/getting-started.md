@@ -65,4 +65,7 @@ python -m archsonde locales
 python -m archsonde --lang ru --fallback-lang en locales --save
 python -m archsonde --lang ru --help
 ```
-Add a JSON matching the bundled catalogs to ~/.archsonde/locales (or ARCHSONDE_CONFIG_DIR/locales). Discovered on next invocation. locale.json preferences live in the same configuration folder. Custom command descriptions are localized; argparse built-in and technical errors still EN. Android/HTML migration and packaging separately.
+Add a JSON matching the bundled catalogs to ~/.archsonde/locales (or ARCHSONDE_CONFIG_DIR/locales). Discovered on next invocation. locale.json preferences live in the same configuration folder. Custom command descriptions are localized; argparse built-in and technical errors still EN. Android prototype uses the same catalogs; HTML migration and packaging remain pending.
+
+## Automated checks
+`python scripts/check.py` runs Python tests and Android JVM contracts when kotlinc/java exist; `--require-kotlin` makes them mandatory. No network, APK build or real ADB operations; hardware acceptance separate.

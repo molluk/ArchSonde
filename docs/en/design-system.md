@@ -9,3 +9,5 @@ References: https://www.w3.org/TR/WCAG22/ ; https://developer.android.com/guide/
 
 ## Localization
 Shared UTF-8 catalogs archsonde/locales/en.json and ru.json for desktop/web/mobile. Format: locale (lowercase BCP-47 subset), name (native name), strings (flat stable key map). Discover new files at startup/reload without rebuild; mobile import via system picker into private storage. Persist independent primary and fallback preferences. Lookup selected → fallback → EN → key; blank means missing. Invalid files are skipped with diagnostics; external packs cannot replace built-in EN/RU. Plain text only, no HTML/scripts; machine IDs, source and raw logs are unchanged. Formatting, plurals, RTL and full UI localization need separate validation. Extend existing logical docs instead of one file per small feature.
+
+First slice implemented: shared EN/RU JSON, Python CLI and Android picker import with two language selections. Android applies changes by recreating the Activity only outside active diagnostics; current form fields reset. APK and real UI remain unverified; Studio, HTML, plural/RTL remain open.

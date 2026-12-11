@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package io.archsonde.mobile
 
-/** No arbitrary shell input is accepted by the initial diagnostic UI. */
+/** Начальный диагностический UI не принимает произвольные shell-команды. */
 object DebugCommands {
     const val PROBE = "getprop ro.build.version.sdk; getprop ro.product.model"
     const val MAX_OUTPUT_BYTES = 65536L

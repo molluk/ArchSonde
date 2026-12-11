@@ -29,3 +29,6 @@ java -jar /tmp/archsonde-mobile-tests.jar
 4. Validate Android 7 TV and modern devices separately; add modern pairing and persistent session/streaming before integrating scrcpy.
 
 No GitHub Actions.
+
+## Languages
+The app uses two shared JSON catalogs from archsonde/locales as assets. Choose primary and fallback, then apply. Import a new JSON via system picker; stored privately, discovered after reload. Invalid imports do not replace existing packs. Applying outside diagnostics recreates the Activity and resets form fields. APK and real UI tests remain unverified.
