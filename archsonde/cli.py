@@ -87,7 +87,7 @@ def main(argv=None) -> int:
         elif args.command == "compare":
             result = compare(load_graph(args.left), load_graph(args.right))
             if args.html:
-                print(render_html(result).encode("ascii", "xmlcharrefreplace").decode("ascii"))
+                print(render_html(result, catalog, language, fallback).encode("ascii", "xmlcharrefreplace").decode("ascii"))
                 return 0
         elif args.command == "neighbors":
             result = neighbors(json.loads(args.graph.read_text(encoding="utf-8")), args.node)
@@ -99,7 +99,7 @@ def main(argv=None) -> int:
         else:
             mirror(args.serial, args.control)
             result = {"status": "mirror_closed"}
-        # ASCII escaping keeps redirected JSON valid across console encodings.
+        # ASCII-экранирование сохраняет корректный JSON при разных кодировках консоли.
         print(json.dumps(result, ensure_ascii=True, indent=2))
         return 0
     except (OSError, ValueError, KeyError, TypeError, AttributeError, subprocess.SubprocessError, zipfile.BadZipFile, RuntimeError, NotImplementedError) as exc:

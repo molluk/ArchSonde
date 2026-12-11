@@ -49,3 +49,8 @@ Append a row per run; keep evidence sanitized.
 Unit, integration, contract, regression and UI tests where technically feasible. No live API/ADB or unknown code execution in the default suite; hardware/corporate checks explicitly opt-in. Mocks do not close hardware acceptance. Russian module/class and non-obvious invariant comments, not redundant line-by-line comments. Keep EN/RU docs in sync.
 
 Default suite: `python scripts/check.py` (optional `--require-kotlin`). Runs Python and pure JVM contracts, reports SKIP without Kotlin. No live ADB/network/GUI. CLI/asset wiring checks added; full suite not yet run at current HEAD.
+
+### Partial I18N-01 validation (2026-12-12)
+- `d48cfd6`: Python 3.13.5/Linux x86_64, `python -m unittest discover -s tests -v` (isolated i18n.py/test_i18n.py): 7/7 PASS; verified blobs 913af57 / 2f2ef3b.
+- `2ec9015`: JVM `kotlinc LocaleLookup.kt LocaleLookupTest.kt -include-runtime -d locale.jar; java -jar locale.jar`: 6/6 PASS; verified blobs 96ac09b / 3d09823.
+- New offline renderer: `python -m unittest discover -s tests -v` (isolated i18n/report tests): 9/9 PASS (7 + 2). Full I18N-01 remains OPEN; CLI end-to-end, full suite, APK, UI, import and packaging unverified.

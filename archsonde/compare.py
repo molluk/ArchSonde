@@ -1,10 +1,11 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""Conservative identity comparison, not implementation equivalence."""
+"""Сопоставление идентичностей, не доказательство эквивалентности реализации."""
 from collections import defaultdict
-from html import escape
 import json
 from pathlib import Path
 import re
+from .i18n import Catalog
+from .report import render_comparison_html
 
 MAX_BYTES = 64 * 1024 * 1024
 MAX_NODES = 100000
@@ -42,7 +43,7 @@ def index(graph, shared_mode):
             parents[e['target']].add(e['source'])
     groups, unknown = defaultdict(list), []
     binary = graph['analysis'] == 'android_binary'
-    # Non-binary analyzers must explicitly emit JVM identity fields.
+    # Анализаторы исходников должны явно предоставлять JVM-идентичности.
     def descriptor(n):
         value = n.get('descriptor' if binary else 'jvm_descriptor')
         return value if isinstance(value, str) and CLASS.fullmatch(value) else None
@@ -69,6 +70,7 @@ def index(graph, shared_mode):
 
 
 def compare(left, right):
+    """Не считаем отсутствие совпадения доказательством удаления кода."""
     same = left.get('analysis') == right.get('analysis')
     a, ua = index(left, same)
     b, ub = index(right, same)
@@ -89,13 +91,8 @@ def compare(left, right):
                              'No mapping, heuristic, edge or runtime comparison yet'])
 
 
-def render_html(report):
-    def cell(items):
-        return '<ul>' + ''.join('<li><code>' + escape(str(n.get('name', n['id']))) + '</code><br><small>' + escape(str(n.get('path', n['id']))) + '</small></li>' for n in items) + '</ul>' if items else '<span>—</span>'
-    def row(r):
-        return '<tr><th scope="row">' + escape(r['status']) + '<br><small>' + escape(' · '.join(r['identity'])) + '</small></th><td>' + cell(r['left']) + '</td><td>' + cell(r['right']) + '</td></tr>'
-    head = '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'"><title>ArchSonde comparison</title><style>body{font:1rem system-ui,sans-serif;margin:1.25rem;line-height:1.5;color-scheme:light dark}table{border-collapse:collapse;width:100%;table-layout:fixed}th,td{border:1px solid #888;padding:.7rem;vertical-align:top;overflow-wrap:anywhere;text-align:left}th:first-child{width:24%}ul{margin:0;padding-left:1.1rem}small{font-size:.85rem}caption{text-align:left;font-weight:bold;margin-bottom:.5rem}</style><h1>ArchSonde — identity comparison</h1>'
-    summary = '<p>' + escape(', '.join(f'{k}: {v}' for k, v in report['counts'].items())) + '</p><p>' + escape(' '.join(report['limitations'])) + '</p>'
-    summary += '<p>Left: ' + escape(str(report['left'])) + '</p><p>Right: ' + escape(str(report['right'])) + '</p>'
-    headers = '<table><caption>Matched and unmatched identities</caption><thead><tr><th scope="col">Identity / status</th><th scope="col">Left: ' + escape(report['left']['analysis']) + '</th><th scope="col">Right: ' + escape(report['right']['analysis']) + '</th></tr></thead><tbody>'
-    return head + summary + headers + ''.join(map(row, report['rows'])) + '</tbody></table><h2>Uncomparable nodes</h2><table><thead><tr><th scope="col">Left</th><th scope="col">Right</th></tr></thead><tbody><tr><td>' + cell(report['uncomparable']['left']) + '</td><td>' + cell(report['uncomparable']['right']) + '</td></tr></tbody></table></html>'
+def render_html(report, catalog=None, language='en', fallback='en'):
+    """Сохраняем совместимый API и локализуем только представление графа."""
+    if catalog is None:
+        catalog = Catalog(Path(__file__).parent / 'locales')
+    return render_comparison_html(report, lambda key: catalog.text(key, language, fallback), language)

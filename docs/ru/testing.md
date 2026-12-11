@@ -49,3 +49,8 @@
 Unit, integration, contract, regression и UI-тесты обязательны там, где технически возможны. Никаких live API/ADB/запуска неизвестного кода в стандартном наборе; аппаратные и корпоративные проверки только явно. Проверки с моками не закрывают hardware. Русские описания модулей, классов и нетривиальных инвариантов, не комментарий каждой строки. Документация EN/RU синхронна.
 
 Запуск стандартного набора: `python scripts/check.py` (опционально `--require-kotlin`). Скрипт запускает Python и чистые JVM-контракты, сообщает SKIP при отсутствии Kotlin. Реальные ADB/сеть/GUI не запускаются. Проверка CLI/asset wiring добавлена, но полный набор ещё не запущен на текущем HEAD.
+
+### Частичная проверка I18N-01 (2026-12-12)
+- `d48cfd6`: Python 3.13.5/Linux x86_64, `python -m unittest discover -s tests -v` (изолированные i18n.py/test_i18n.py): 7/7 PASS; blob 913af57 / 2f2ef3b сверены.
+- `2ec9015`: JVM `kotlinc LocaleLookup.kt LocaleLookupTest.kt -include-runtime -d locale.jar; java -jar locale.jar`: 6/6 PASS; blob 96ac09b / 3d09823 сверены.
+- Новый локальный renderer: `python -m unittest discover -s tests -v` (изолированные i18n/report tests): 9/9 PASS (7 + 2). Полная приёмка I18N-01 OPEN; CLI end-to-end, полная suite, APK, UI, import и упаковка не проверены.

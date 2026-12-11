@@ -20,6 +20,7 @@ class MobileLocales(private val context: Context) {
     private val preferences = context.getSharedPreferences("locale", Context.MODE_PRIVATE)
     private val folder = File(context.filesDir, "locales")
     private val packs: Map<String, Pack>
+    private val translations: Map<String, Map<String, String>>
     val invalidCount: Int
     val language: String
     val fallback: String
@@ -50,6 +51,7 @@ class MobileLocales(private val context: Context) {
             }
         }
         packs = loaded
+        translations = packs.mapValues { it.value.strings }
         invalidCount = invalid
         @Suppress("DEPRECATION")
         val systemLocale = if (android.os.Build.VERSION.SDK_INT >= 24)
@@ -61,7 +63,7 @@ class MobileLocales(private val context: Context) {
     }
 
     /** Выбор строк не зависит от языка операционной системы после явного сохранения. */
-    fun text(key: String): String = LocaleLookup.text(packs.mapValues { it.value.strings }, key, language, fallback)
+    fun text(key: String): String = LocaleLookup.text(translations, key, language, fallback)
     fun languages(): List<Pack> = packs.values.toList()
 
     fun save(language: String, fallback: String) {
@@ -70,7 +72,7 @@ class MobileLocales(private val context: Context) {
     }
 
     /** Импортируем только данные, имя файла определяется проверенным кодом языка. */
-    fun import(uri: Uri): String {
+    fun importPack(uri: Uri): String {
         val data = requireNotNull(context.contentResolver.openInputStream(uri)).use { readBounded(it) }
         val pack = parse(data, null)
         require(pack.code !in setOf("en", "ru"))
@@ -98,6 +100,7 @@ class MobileLocales(private val context: Context) {
             while (true) {
                 val count = input.read(buffer)
                 if (count < 0) break
+                require(count > 0)
                 require(out.size() + count <= MAX_BYTES)
                 out.write(buffer, 0, count)
             }

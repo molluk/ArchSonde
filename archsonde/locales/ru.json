@@ -62,6 +62,10 @@
     "mobile.operation_failed": "Операция не выполнена. Проверьте разрешение отладки, подключение и совместимость.",
     "mobile.cancelled": "Отменено или превышено время ожидания.",
     "mobile.truncated": "[Вывод ограничен 64 КиБ]",
-    "mobile.empty_result": "Нет вывода (код завершения legacy shell недоступен)."
+    "mobile.empty_result": "Нет вывода (код завершения legacy shell недоступен).",
+    "report_analysis": "Анализатор",
+    "report_revision": "Ревизия",
+    "report_complete": "Полнота",
+    "report_diagnostics_count": "Диагностика"
   }
 }

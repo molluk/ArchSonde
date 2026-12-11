@@ -5,3 +5,5 @@ Matching: exact JVM descriptors/qualified names with signature and explicit comp
 
 ## Initial implementation
 `python -m archsonde compare left.json right.json` or `--html` for an offline English side-by-side table. Exact class identity and owner+name+JVM signature; explicit `jvm_descriptor`, `jvm_name`, `jvm_signature` expected from future source adapter. Existing binary graphs supply DEX fields; same-mode file/structural IDs also supported. Duplicate owners/symbols ambiguous, unsupported nodes uncomparable. No edge, body, R8, runtime comparison, or interactive graph synchronization yet. HTML escapes content, uses no scripts or external resources, and shows coverage metadata; graph names/paths may still be sensitive, keep private. Eight synthetic unit tests for the comparison module ran on Linux, published module/test blob hashes verified at 7ee586e. No CLI or browser validation yet.
+
+HTML uses shared language catalogs: `python -m archsonde --lang ru compare left.json right.json --html`. Graph IDs remain unchanged and text is escaped. Two isolated renderer tests passed; CLI/browser integration remains open.

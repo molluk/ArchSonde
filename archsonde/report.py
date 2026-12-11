@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: GPL-3.0-only
+"""Офлайн-отчёт сравнения: переводим интерфейс, но не исходные идентификаторы."""
+from html import escape
+
+
+def render_comparison_html(report, text, language):
+    """Все переводы и данные графа экранируются как обычный текст."""
+    def esc(value):
+        return escape(str(value))
+
+    def tr(key):
+        return esc(text(key))
+
+    def cell(items):
+        if not items:
+            return '<span>—</span>'
+        return '<ul>' + ''.join('<li><code>' + esc(n.get('name', n['id'])) + '</code><br><small>' + esc(n.get('path', n['id'])) + '</small></li>' for n in items) + '</ul>'
+
+    def row(item):
+        return '<tr><th scope="row">' + tr('status_' + item['status']) + '<br><small>' + esc(' · '.join(item['identity'])) + '</small></th><td>' + cell(item['left']) + '</td><td>' + cell(item['right']) + '</td></tr>'
+
+    def metadata(side):
+        fields = report[side]
+        return '<p>' + tr('report_' + side) + ': ' + '; '.join(tr('report_' + k) + ': ' + esc(fields.get(k)) for k in ('analysis', 'revision', 'complete', 'diagnostics_count')) + '</p>'
+
+    head = '<!doctype html><html lang="' + esc(language) + '"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'"><title>' + tr('report_title') + '</title><style>body{font:1rem system-ui,sans-serif;margin:1.25rem;line-height:1.5;color-scheme:light dark}table{border-collapse:collapse;width:100%;table-layout:fixed}th,td{border:1px solid #888;padding:.7rem;vertical-align:top;overflow-wrap:anywhere;text-align:left}th:first-child{width:24%}ul{margin:0;padding-left:1.1rem}small{font-size:.85rem}caption{text-align:left;font-weight:bold;margin-bottom:.5rem}</style><h1>' + tr('report_title') + '</h1>'
+    summary = '<p>' + ', '.join(tr('status_' + k) + ': ' + esc(v) for k, v in report['counts'].items()) + '</p><p>' + tr('report_limits') + '</p>'
+    summary += metadata('left') + metadata('right')
+    headers = '<table><caption>' + tr('report_rows') + '</caption><thead><tr><th scope="col">' + tr('report_identity') + '</th><th scope="col">' + tr('report_left') + ': ' + esc(report['left']['analysis']) + '</th><th scope="col">' + tr('report_right') + ': ' + esc(report['right']['analysis']) + '</th></tr></thead><tbody>'
+    return head + summary + headers + ''.join(map(row, report['rows'])) + '</tbody></table><h2>' + tr('report_unknown') + '</h2><table><thead><tr><th scope="col">' + tr('report_left') + '</th><th scope="col">' + tr('report_right') + '</th></tr></thead><tbody><tr><td>' + cell(report['uncomparable']['left']) + '</td><td>' + cell(report['uncomparable']['right']) + '</td></tr></tbody></table></html>'

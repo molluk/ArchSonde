@@ -62,6 +62,10 @@
     "mobile.operation_failed": "Operation failed. Check target authorization, connection and compatibility.",
     "mobile.cancelled": "Cancelled or timed out.",
     "mobile.truncated": "[Output capped at 64 KiB]",
-    "mobile.empty_result": "No output (legacy shell exit status unavailable)."
+    "mobile.empty_result": "No output (legacy shell exit status unavailable).",
+    "report_analysis": "Analyzer",
+    "report_revision": "Revision",
+    "report_complete": "Coverage complete",
+    "report_diagnostics_count": "Diagnostics"
   }
 }

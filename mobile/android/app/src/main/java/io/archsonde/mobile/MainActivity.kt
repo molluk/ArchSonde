@@ -141,7 +141,7 @@ class MainActivity : Activity() {
         val uri = data?.data ?: return
         busy = true
         worker.execute {
-            val success = runCatching { locales.import(uri) }.isSuccess
+            val success = runCatching { locales.importPack(uri) }.isSuccess
             runOnUiThread {
                 if (!destroyed) {
                     busy = false
