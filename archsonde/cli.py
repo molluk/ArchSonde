@@ -11,6 +11,7 @@ from .adapters import clone_repo, devices, doctor, mirror
 from .graph import neighbors, scan
 from .gradle import gradle_graph
 from .binary import binary_graph
+from .remote import remote_tree
 
 
 def main(argv=None) -> int:
@@ -24,6 +25,11 @@ def main(argv=None) -> int:
     gradle.add_argument("path", type=Path)
     binary = commands.add_parser("binary", help="Inspect trusted APK/AAB/DEX declarations without execution")
     binary.add_argument("path", type=Path)
+    tree = commands.add_parser("remote-tree", help="Read remote Git tree metadata via HTTPS API without cloning")
+    tree.add_argument("url")
+    tree.add_argument("--provider", choices=["github", "gitlab"], required=True)
+    tree.add_argument("--ref", required=True)
+    tree.add_argument("--token-env", help="Name of environment variable containing a read-only API token")
     query = commands.add_parser("neighbors", help="Inspect a node in a saved graph")
     query.add_argument("graph", type=Path)
     query.add_argument("node")
@@ -46,6 +52,8 @@ def main(argv=None) -> int:
             result = gradle_graph(args.path)
         elif args.command == "binary":
             result = binary_graph(args.path)
+        elif args.command == "remote-tree":
+            result = remote_tree(args.url, args.provider, args.ref, args.token_env)
         elif args.command == "neighbors":
             result = neighbors(json.loads(args.graph.read_text(encoding="utf-8")), args.node)
         elif args.command == "clone":

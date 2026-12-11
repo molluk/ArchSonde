@@ -29,4 +29,4 @@ GPL-3.0-only для приложения и ядра. Независимые SDK
 `python -m archsonde gradle PATH` добавляет буквальные объявления модулей Gradle и кандидаты project-зависимостей к графу инвентаризации. Без исполнения Gradle и семантического разрешения. См. [Начало работы](docs/ru/getting-started.md).
 
 ## Бинарный и удалённый анализ
-Экспериментальный `python -m archsonde binary PATH` исследует декларации доверенных APK/AAB/DEX. [Бинарный анализ](docs/ru/binary-analysis.md) · [Удалённый анализ без полного clone](docs/ru/remote-analysis.md). Invoke-графа и API чтения удалённого дерева пока нет.
+Экспериментальный `python -m archsonde binary PATH` исследует декларации доверенных APK/AAB/DEX. [Бинарный анализ](docs/ru/binary-analysis.md) · [Удалённый анализ без полного clone](docs/ru/remote-analysis.md). Invoke-графа пока нет. Экспериментальный `remote-tree` читает метаданные дерева GitHub/GitLab по HTTPS без clone; чтение blob и семантика пока не реализованы.

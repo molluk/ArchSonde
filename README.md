@@ -29,4 +29,4 @@ No production readiness or complete language support is implied.
 `python -m archsonde gradle PATH` adds literal Gradle module declarations and project dependency candidates to the inventory graph. No Gradle execution or semantic resolution. See [Getting started](docs/en/getting-started.md).
 
 ## Binary and remote analysis
-Experimental `python -m archsonde binary PATH` inspects trusted APK/AAB/DEX declarations. [Binary design](docs/en/binary-analysis.md) · [Remote without full clone design](docs/en/remote-analysis.md). No instruction-level call graph or remote API reader yet.
+Experimental `python -m archsonde binary PATH` inspects trusted APK/AAB/DEX declarations. [Binary design](docs/en/binary-analysis.md) · [Remote without full clone design](docs/en/remote-analysis.md). No instruction-level call graph yet. Experimental `remote-tree` reads GitHub/GitLab tree metadata over HTTPS without clone; no blob reads or semantic analysis yet.

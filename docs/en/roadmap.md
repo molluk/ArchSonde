@@ -31,3 +31,5 @@ Phase 1 started: restricted literal Gradle declaration graph, provenance and fiv
 | R1 | Remote API workspace | GitHub/self-managed GitLab immutable tree and lazy blobs, pagination and coverage, no clone |
 | R2 | Generic remote Git | Explicit partial Git cache, filter capability, no implicit full fallback |
 | R3 | Remote worker | Authenticated server-side analysis, no source transfer to client |
+
+R1 started: HTTPS tree-only GitHub/GitLab adapter, pinned commit, explicit env token and incomplete-coverage status. Four mocked/local tests; live API and lazy blobs pending.

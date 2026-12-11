@@ -43,4 +43,11 @@ python -m archsonde neighbors graph.json gradle::app
 python -m archsonde binary app.apk > graph.json
 python -m archsonde neighbors graph.json project
 ```
-Также .aab и .dex. См. [лимиты и статус](binary-analysis.md). Четыре синтетических теста прошли на Linux; реальный APK/устройство не проверены. Удалённый анализ без clone — [проект](remote-analysis.md), пока не реализован.
+Также .aab и .dex. См. [лимиты и статус](binary-analysis.md). Четыре синтетических теста прошли на Linux; реальный APK/устройство не проверены. Удалённый анализ без clone — см. [архитектуру](remote-analysis.md).
+
+## Удалённое дерево без clone
+```sh
+python -m archsonde remote-tree https://github.com/molluk/ArchSonde --provider github --ref dev > graph.json
+python -m archsonde remote-tree https://gitlab.example.org/group/project --provider gitlab --ref main --token-env ARCHSONDE_GITLAB_TOKEN
+```
+Read-only API-токен в указанной переменной среды только для доверенного хоста. Не указывать токен в URL или аргументе команды; redirect запрещён. Результат содержит SHA коммита и complete. Загружаются имена и object ID, не содержимое файлов; checkout не создаётся. Четыре локальных теста с моками прошли; реальный API пока не проверен. SSH и ленивые blob ещё не поддержаны.

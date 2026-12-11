@@ -43,4 +43,11 @@ Restricted Groovy/Kotlin DSL subset: literal top-level include calls and known d
 python -m archsonde binary app.apk > graph.json
 python -m archsonde neighbors graph.json project
 ```
-Also .aab and .dex. See [limits and status](binary-analysis.md). Four synthetic tests passed on Linux; no actual APK/device validation. For remote without clone see [design](remote-analysis.md), not implemented yet.
+Also .aab and .dex. See [limits and status](binary-analysis.md). Four synthetic tests passed on Linux; no actual APK/device validation. For remote without clone see [design](remote-analysis.md).
+
+## Remote tree without clone
+```sh
+python -m archsonde remote-tree https://github.com/molluk/ArchSonde --provider github --ref dev > graph.json
+python -m archsonde remote-tree https://gitlab.example.org/group/project --provider gitlab --ref main --token-env ARCHSONDE_GITLAB_TOKEN
+```
+Use a read-only API token in the named environment variable only for a trusted host. Do not put the token in the URL or command line; no redirect is allowed. The result includes pinned commit SHA and complete flag. This fetches filenames and object IDs only, not contents, and does not create a Git checkout. Four local/mock tests passed; live API not yet validated. No SSH or lazy blob support yet.
