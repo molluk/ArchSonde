@@ -50,3 +50,5 @@ JVM-01: первый Java semantic adapter и bounded call hierarchy реали�
 Studio начат: интерактивный offline-граф соседей, поиск, свойства и навигация. Полноценный desktop/web service, compare, zoom/pan, MCP и UI runtime ещё OPEN.
 
 WS-01/SESSION-01/TOOL-01 начаты: объединение графов, snapshot и фильтры CLI, диагностика инструментов и явный JDK. Автоматическое разрешение cross-project, GUI-сессии, полный profile manager и матрица версий OPEN.
+
+Первый workspace-studio: галочки и экспорт view state; GUI Save As/автосохранение, полное разрешение зависимостей, layout и приёмка остаются OPEN.

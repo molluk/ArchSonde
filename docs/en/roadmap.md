@@ -50,3 +50,5 @@ JVM-01: first Java semantic adapter and bounded call hierarchy implemented; Kotl
 Studio started: interactive offline neighbor graph, search, details and navigation. Full desktop/web service, compare, zoom/pan, MCP and UI runtime remain OPEN.
 
 WS-01/SESSION-01/TOOL-01 started: merged graphs, snapshot and CLI filters, tool discovery and explicit JDK. Cross-project resolution, GUI sessions, profile manager and version matrix OPEN.
+
+Initial workspace-studio: checkboxes and view state export; GUI Save As/autosave, complete dependency resolution, layout and acceptance remain OPEN.

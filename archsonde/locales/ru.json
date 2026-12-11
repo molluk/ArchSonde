@@ -99,6 +99,13 @@
     "cli_workspace_update": "Сохранить состояние просмотра сессии",
     "cli_session_output": "Путь сохранения сессии",
     "cli_visible_projects": "ID отображаемых проектов",
-    "cli_view_file": "JSON состояния просмотра"
+    "cli_view_file": "JSON состояния просмотра",
+    "cli_workspace_studio": "Интерактивный граф сохранённой мультипроектной сессии",
+    "studio_projects": "Проекты",
+    "studio_all": "Все",
+    "studio_none": "Ни одного",
+    "studio_export_view": "Экспорт состояния",
+    "studio_view_json": "Скопируйте JSON в файл состояния",
+    "studio_project_id": "Проект"
   }
 }

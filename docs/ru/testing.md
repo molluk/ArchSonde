@@ -68,3 +68,5 @@ Unit, integration, contract, regression и UI-тесты обязательны 
 
 ### WS-01 / SESSION-01 / TOOL-01 — частичная проверка
 Linux x86_64, Python 3.13.5: 9/9 изолированных unit-тестов (`python -m unittest discover -s tests -v`), реальные version probes Java/Javac/Kotlin/clang++/g++/Node/Git прошли, dotnet/ADB/scrcpy/NVIDIA отсутствовали. Проверены namespace, фильтры, roundtrip после удаления исходного графа, отказ overwrite, custom path, отсутствие исполнения при обычном inventory. Полный checkout, CLI, GUI, Windows/macOS, FAT/exFAT и несколько установок SDK не проверены. `os.link` для атомарной публикации нового файла требует поддержку hardlinks; альтернативная ФС пока OPEN.
+
+Добавлен браузерный регрессионный тест WS-01: переключение проектов, скрытие промежуточной зависимости, пустой вид, восстановление и экспорт view state. На момент коммита тест не выполнен; статус OPEN.

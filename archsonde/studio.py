@@ -11,7 +11,7 @@ MAX_NODES = 50000
 MAX_EDGES = 100000
 MAX_DATA = 32 * 1024 * 1024
 LABELS = ('title', 'search', 'nodes', 'incoming', 'outgoing', 'details', 'empty', 'partial',
-          'relations', 'limit', 'kind', 'path', 'evidence', 'line', 'home', 'back', 'forward')
+          'relations', 'limit', 'kind', 'path', 'evidence', 'line', 'home', 'back', 'forward', 'projects', 'all', 'none', 'export_view', 'view_json', 'project_id')
 
 
 def render_studio(graph, text, language='en'):
@@ -26,9 +26,11 @@ def render_studio(graph, text, language='en'):
         raise ValueError('Duplicate node or dangling edge')
     labels = {k: text('studio_' + k) for k in LABELS}
     # Не включаем произвольные поля узлов и диагностические сообщения в экспорт.
-    data = dict(nodes=[{k: n[k] for k in ('id', 'name', 'kind', 'path', 'line', 'evidence', 'jvm_signature', 'signature') if k in n} for n in nodes],
+    data = dict(nodes=[{k: n[k] for k in ('id', 'name', 'kind', 'path', 'line', 'evidence', 'jvm_signature', 'signature', 'project_id') if k in n} for n in nodes],
                 edges=[{k: e[k] for k in ('source', 'target', 'kind', 'evidence', 'path', 'line') if k in e} for e in edges],
-                complete=graph.get('complete'), labels=labels)
+                complete=graph.get('complete'), labels=labels,
+                projects=[{k:p[k] for k in ('id','name') } for p in graph.get('projects',[])],
+                view={k:graph.get('view',{}).get(k) for k in ('projects','focus','search')})
     encoded = json.dumps(data, ensure_ascii=True, separators=(',', ':')).replace('<', '\\u003c').replace('>', '\\u003e').replace('&', '\\u0026')
     if len(encoded) > MAX_DATA:
         raise ValueError('Studio data budget exceeded')
@@ -36,13 +38,19 @@ def render_studio(graph, text, language='en'):
     css = (WEB / 'studio.css').read_text(encoding='utf-8')
     digest = base64.b64encode(hashlib.sha256(script.encode('utf-8')).digest()).decode('ascii')
     label = lambda k: escape(labels[k])
+    workspace = ('<fieldset id="workspace"><legend>' + label('projects') + '</legend>'
+                 '<div class="workspace-actions"><button id="select-all">' + label('all') + '</button>'
+                 '<button id="select-none">' + label('none') + '</button></div>'
+                 '<div id="project-list"></div><button id="export-view">' + label('export_view') + '</button>'
+                 '<label for="view-json" id="view-label" hidden>' + label('view_json') + '</label>'
+                 '<textarea id="view-json" readonly hidden></textarea></fieldset>') if data['projects'] else ''
     return ('<!doctype html><html lang="' + escape(language) + '"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width, initial-scale=1">'
             '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; script-src \'sha256-' + digest + '\'">'
             '<title>' + label('title') + '</title><style>' + css + '</style></head><body>'
             '<header><strong>ArchSonde <span>Studio</span></strong><nav aria-label="' + label('relations') + '">'
             '<button id="home">' + label('home') + '</button><button id="back">' + label('back') + '</button><button id="forward">' + label('forward') + '</button></nav><small id="coverage"></small></header>'
-            '<main><aside><h2>' + label('nodes') + '</h2><label for="search">' + label('search') + '</label><input id="search" type="search" autocomplete="off"><p id="count" aria-live="polite"></p><ul id="nodes"></ul></aside>'
+            '<main><aside>' + workspace + '<h2>' + label('nodes') + '</h2><label for="search">' + label('search') + '</label><input id="search" type="search" autocomplete="off"><p id="count" aria-live="polite"></p><ul id="nodes"></ul></aside>'
             '<section><h2 id="focus-name">' + label('empty') + '</h2><p id="focus-meta"></p><div class="canvas"><svg id="graph" viewBox="0 0 780 480" role="img" aria-label="' + label('relations') + '"></svg></div><p id="limit"></p>'
             '<div class="relations"><div><h3>' + label('incoming') + '</h3><ul id="incoming"></ul></div><div><h3>' + label('outgoing') + '</h3><ul id="outgoing"></ul></div></div></section>'
             '<aside><h2>' + label('details') + '</h2><dl id="details"></dl></aside></main>'

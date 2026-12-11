@@ -54,3 +54,38 @@ class StudioTests(unittest.TestCase):
                 self.assertEqual(errors, [])
             finally:
                 browser.close()
+
+    def test_workspace_browser_filter(self):
+        """Скрытие промежуточного проекта не создаёт прямого ребра."""
+        try:
+            from playwright.sync_api import sync_playwright
+        except ImportError:
+            self.skipTest('Playwright unavailable')
+        chromium = shutil.which('chromium') or shutil.which('google-chrome')
+        if not chromium:
+            self.skipTest('Local Chromium unavailable')
+        import json
+        from archsonde.workspace import workspace_graph
+        from test_workspace import fixture
+        session = fixture()
+        session['view']['focus'] = 'app:@project'
+        session['view']['search'] = ''
+        graph = workspace_graph(session)
+        with sync_playwright() as p:
+            browser = p.chromium.launch(executable_path=chromium, args=['--no-sandbox'])
+            try:
+                page = browser.new_page()
+                page.set_content(render_studio(graph, str))
+                self.assertEqual(page.locator('#focus-name').inner_text(), 'app')
+                page.locator('[data-project="sdk"]').uncheck()
+                self.assertEqual(page.locator('#nodes button[data-id^="sdk:"]').count(), 0)
+                self.assertEqual(page.locator('#outgoing button[data-id="adv:@project"]').count(), 0)
+                page.locator('#select-none').click()
+                self.assertEqual(page.locator('#nodes button').count(), 0)
+                page.locator('#select-all').click()
+                self.assertEqual(page.locator('#nodes button').count(), 9)
+                page.locator('#export-view').click()
+                state = json.loads(page.locator('#view-json').input_value())
+                self.assertEqual(state['projects'], ['app','sdk','adv'])
+            finally:
+                browser.close()

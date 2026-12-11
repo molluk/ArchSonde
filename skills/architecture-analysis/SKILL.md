@@ -26,3 +26,6 @@ Use `archsonde compare LEFT.json RIGHT.json` for exact identity matching. Add `-
 
 ## Java semantic calls
 For authorized local Java source, use `archsonde java PATH` (JDK 17+, no build). Save JSON, find method node ID, use `archsonde hierarchy GRAPH NODE --direction incoming|outgoing --depth 5`. Distinguish compiler-selected static calls, candidates, unresolved and actual runtime evidence. No Kotlin/Android classpath resolution yet; complete=false. Do not claim full coverage or execute project code.
+
+## Multi-project workspaces
+Use `archsonde workspace-create MANIFEST --output SESSION`, `archsonde workspace-view SESSION --projects ID ...` and `archsonde workspace-studio SESSION`. Links are explicit user declarations, not resolved cross-project calls. Hiding a project never creates a shortcut edge. Sessions and Studio HTML embed private graphs; do not upload. `archsonde toolchains` discovers tools; `--probe` executes trusted version commands only with approval. Java executable can be selected per analysis. No automatic installs or driver changes.

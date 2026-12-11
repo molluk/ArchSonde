@@ -124,3 +124,9 @@ python -m archsonde toolchains
 python -m archsonde toolchains --probe
 ```
 Without --output, sessions in portable checkout or user config; ARCHSONDE_SESSIONS_DIR overrides. --probe executes trusted tools without changing versions. Java: `python -m archsonde java PATH --java-executable /absolute/path/to/java`. Session embeds graphs; keep private. Links are explicit declarations, not proven calls. Filters do not remove projects from the session. New session creation on filesystems without hardlinks is not supported yet.
+
+```sh
+python -m archsonde --lang ru workspace-studio sessions/demo.json > workspace.html
+python -m archsonde workspace-update sessions/demo.json --view view.json
+```
+Toggle project checkboxes in browser; export view state shows JSON, save it as view.json and use the second command. Saves visibility, focus and search without reindexing. HTML embeds all graphs, even hidden ones; keep private. GUI folder selection and Save As pending.

@@ -17,3 +17,5 @@ HTML from saved graph, three adaptive panels, search, node selection, incoming/o
 
 ### Workspace / sessions
 Sidebar project list with independent checkboxes, all/none, search, node ownership color/label, project dependencies; add/remove, save, Save As and open, storage folder, date/revision, stale/dirty, overwrite confirmation. Mobile list/detail and accessible project selection. Hiding does not alter saved graphs. Toolchain profile panel shows version/path/support/errors; optional driver absence must not block UI. No GUI readiness claim before tests.
+
+Initial filter implemented in offline Studio: independent checkboxes, all/none, visible edges, initial filters/focus/search restore, view JSON export via text field. History resets on visibility change. HTML contains hidden projects too; filtering is not sanitization. Save dialog and GUI autosave pending.

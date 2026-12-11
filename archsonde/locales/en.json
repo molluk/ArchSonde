@@ -99,6 +99,13 @@
     "cli_workspace_update": "Save workspace view state",
     "cli_session_output": "Session output path",
     "cli_visible_projects": "Visible project IDs",
-    "cli_view_file": "View state JSON"
+    "cli_view_file": "View state JSON",
+    "cli_workspace_studio": "Interactive saved multi-project workspace",
+    "studio_projects": "Projects",
+    "studio_all": "All",
+    "studio_none": "None",
+    "studio_export_view": "Export view state",
+    "studio_view_json": "Copy JSON to a view state file",
+    "studio_project_id": "Project"
   }
 }

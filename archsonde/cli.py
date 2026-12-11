@@ -81,6 +81,8 @@ def main(argv=None) -> int:
     edit.add_argument("session", type=Path)
     edit.add_argument("--projects", nargs="*", help=tr("cli_visible_projects"))
     edit.add_argument("--view", type=Path, help=tr("cli_view_file"))
+    wstudio = commands.add_parser("workspace-studio", help=tr("cli_workspace_studio"))
+    wstudio.add_argument("session", type=Path)
     query = commands.add_parser("neighbors", help=tr("cli_neighbors"))
     query.add_argument("graph", type=Path)
     query.add_argument("node")
@@ -145,6 +147,13 @@ def main(argv=None) -> int:
                 session["view"]["projects"] = args.projects
             save_session(session, args.session, replace=True)
             result = {"saved": str(args.session)}
+        elif args.command == "workspace-studio":
+            session = read_json(args.session)
+            initial = workspace_graph(session)
+            full = workspace_graph(session, [p["id"] for p in session["projects"]])
+            full["view"] = initial["view"]
+            sys.stdout.buffer.write(render_studio(full, tr, language).encode("utf-8"))
+            return 0
         elif args.command == "neighbors":
             result = neighbors(json.loads(args.graph.read_text(encoding="utf-8")), args.node)
         elif args.command == "clone":

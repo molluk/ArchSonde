@@ -68,3 +68,5 @@ Added automated CLI end-to-end checks (isolated temp config, partial uk, persist
 
 ### WS-01 / SESSION-01 / TOOL-01 — partial validation
 Linux x86_64, Python 3.13.5: 9/9 isolated unit tests (`python -m unittest discover -s tests -v`), actual Java/Javac/Kotlin/clang++/g++/Node/Git probes succeeded; dotnet/ADB/scrcpy/NVIDIA missing. Namespaces, filters, roundtrip after deleting input graph, no overwrite, custom path, no execution during inventory tested. Full checkout, CLI, GUI, Windows/macOS, FAT/exFAT and multiple SDK installs unverified. Atomic new file publication uses os.link and requires hardlink support; other filesystems OPEN.
+
+Added WS-01 browser regression for project toggles, hidden intermediate dependency, empty view, restore and view state export. Test not executed at commit time; OPEN.

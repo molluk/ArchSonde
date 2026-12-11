@@ -124,3 +124,9 @@ python -m archsonde toolchains
 python -m archsonde toolchains --probe
 ```
 Без --output — sessions в portable checkout либо пользовательской конфигурации; ARCHSONDE_SESSIONS_DIR переопределяет папку. --probe запускает доверенные инструменты; не меняет системные версии. Java: `python -m archsonde java PATH --java-executable /absolute/path/to/java`. Сессия хранит графы целиком; не публиковать. Links — явные декларации, не доказанные вызовы. Фильтр не удаляет проекты из сессии. Новые сессии на ФС без hardlinks пока не поддержаны.
+
+```sh
+python -m archsonde --lang ru workspace-studio sessions/demo.json > workspace.html
+python -m archsonde workspace-update sessions/demo.json --view view.json
+```
+В браузере меняйте галочки; экспорт состояния показывает JSON, сохраните его как view.json и выполните вторую команду. Это сохраняет видимость, фокус и поиск без повторной индексации. HTML содержит все графы, в том числе скрытые; не публикуйте. Выбор папки и Save As в GUI ещё не реализованы.
