@@ -27,3 +27,5 @@ archsonde-out/
 *.db
 .DS_Store
 Thumbs.db
+
+/graph.json

@@ -7,7 +7,7 @@ Open-source, local-first architecture visualization, live debugging, UI inspecti
 [Русский](README.ru.md) · [Architecture](docs/en/architecture.md) · [Roadmap](docs/en/roadmap.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
 ## Status
-Early development on `dev` (pre-alpha). Planned features are not claims of implemented support.
+Early development on `dev` (pre-alpha). The foundation CLI provides local file inventory, candidate Gradle modules, JSON neighbor queries, explicit Git clone, ADB device list and an external scrcpy launcher. [Getting started](docs/en/getting-started.md). Planned features are not claims of implemented support.
 
 ## Vision
 - Explore projects, modules, packages, classes, methods, dependencies, call hierarchies and impact.

@@ -1,0 +1,27 @@
+# Начало работы (фундамент)
+
+Python 3.11+; без внешних runtime-зависимостей Python. Из корня репозитория:
+```sh
+python -m archsonde --help
+python -m archsonde doctor
+python -m archsonde scan . > graph.json
+python -m archsonde neighbors graph.json project
+python -m unittest discover -s tests -v
+```
+При необходимости используйте `python3` или `py -3` в Windows. Опциональная установка: `python -m pip install -e .`.
+
+Для доверенного удалённого репозитория установите Git и настройте credential helper/SSH-agent. Явный checkout:
+```sh
+python -m archsonde clone https://github.com/owner/repo.git checkout --branch main
+python -m archsonde scan checkout
+```
+Пока только URL https:// и ssh://. Без встроенных токенов, автообновления и push. Checkout использует доверенную локальную конфигурацию Git; фильтры и credential helpers могут исполняться, поэтому проверьте конфигурацию и доверенность репозитория. Submodules не инициализируются, LFS smudge запрошен к отключению. Ветка/тег через Git --branch; snapshots коммитов и API провайдеров позже.
+
+Установите официальные Android platform-tools и [scrcpy](https://github.com/Genymobile/scrcpy) отдельно, авторизуйте ADB на устройстве:
+```sh
+python -m archsonde devices
+python -m archsonde mirror --serial DEVICE_SERIAL
+```
+По умолчанию без ввода; --control только с явным разрешением. scrcpy открывает отдельное окно, запускает сервер на устройстве и может разбудить его. Встраивания экрана и связи с кодом пока нет. Звук выключен. Используйте актуальную версию scrcpy с --no-clipboard-autosync.
+
+Сканер читает имена и структуру файлов, не содержимое. Определяет расширения и build descriptors; кандидаты Gradle-модулей по build-файлам, не разрешённая Gradle-модель. Графа классов/методов, GUI, MCP, runtime и мобильного приложения пока нет. JSON может содержать закрытые имена файлов — не публикуйте. В Windows сохраняйте вывод в UTF-8 (для перенаправления рекомендуется PowerShell 7).

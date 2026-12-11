@@ -16,3 +16,5 @@ No dates or compatibility claims until validated. Keep Russian counterpart in sy
 | 9 | More languages | Python, JS/TS; then C/C++, Dart, C#, Go, Rust, Swift, PHP based on contributions |
 
 Remote Git and scrcpy CLI adapters may be introduced earlier as independent vertical slices. Static support and runtime support are tracked separately. No GitHub Actions until maintainers enable them deliberately.
+
+Foundation implementation: CLI inventory/neighbor query, explicit clone, ADB devices, external scrcpy, basic unit tests and initial skill. Platform and real-device validation pending.

@@ -1,0 +1,19 @@
+---
+name: architecture-analysis
+description: Inspect project inventory and source ownership using ArchSonde CLI. Use for initial codebase exploration and architecture questions.
+license: Apache-2.0
+compatibility: Python 3.11+ and ArchSonde CLI on the host.
+---
+
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+
+# Architecture analysis
+
+1. Confirm the intended local workspace. Do not clone, execute project code, or contact remote services without permission.
+2. Run `archsonde doctor` if optional tools are needed.
+3. Run `archsonde scan /path/to/project` and inspect the JSON. Save output locally only with permission; never upload corporate data.
+4. For a saved graph, run `archsonde neighbors graph.json NODE_ID`.
+5. Cite source paths and evidence types. Inventory contains file ownership and inferred Gradle module candidates only. It does not resolve classes, methods, dependencies or runtime events yet. Use authorized source inspection for deeper questions; do not invent edges.
+6. If debugging is requested, ask permission before connecting to devices or starting scrcpy. Do not enable control unless explicitly approved. Report that runtime event correlation is not implemented yet.
+
+This skill is model-independent. Any agent with approved CLI access can use it. Do not claim MCP support until the server is implemented.

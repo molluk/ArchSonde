@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "archsonde"
+version = "0.1.0a0"
+description = "Local-first architecture and runtime inspection"
+requires-python = ">=3.11"
+license = {text = "GPL-3.0-only"}
+dependencies = []
+
+[project.scripts]
+archsonde = "archsonde.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["archsonde*"]
