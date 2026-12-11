@@ -125,6 +125,10 @@
     "cli_did_you_mean": "Did you mean:",
     "cli_help_hint": "Help:",
     "cli_java_only": "--java-executable is only valid with --analyzer java",
-    "cli_output_file": "Write UTF-8 result to a new file without overwriting"
+    "cli_output_file": "Write UTF-8 result to a new file without overwriting",
+    "cli_group_logs": "Import and inspect logs",
+    "cli_logs_analyze": "Detect log errors and map them to graph symbols",
+    "cli_log_file": "Local UTF-8 log file",
+    "cli_log_messages": "Include original messages (may contain secrets; local use only)"
   }
 }

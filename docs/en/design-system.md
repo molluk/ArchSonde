@@ -19,3 +19,6 @@ HTML from saved graph, three adaptive panels, search, node selection, incoming/o
 Sidebar project list with independent checkboxes, all/none, search, node ownership color/label, project dependencies; add/remove, save, Save As and open, storage folder, date/revision, stale/dirty, overwrite confirmation. Mobile list/detail and accessible project selection. Hiding does not alter saved graphs. Toolchain profile panel shows version/path/support/errors; optional driver absence must not block UI. No GUI readiness claim before tests.
 
 Initial filter implemented in offline Studio: independent checkboxes, all/none, visible edges, initial filters/focus/search restore, view JSON export via text field. History resets on visibility change. HTML contains hidden projects too; filtering is not sanitization. Save dialog and GUI autosave pending.
+
+### Log Inspector
+Alongside graph: error list and log panel; tabs on narrow mobile, resizable panes on tablet/desktop. Independent checkboxes, all/none, click-to-navigate, category/time/project filters, search and context. Color plus text for symbol matches (build unverified), ambiguous candidates and ancestors; only highlight existing edges. Unmapped errors remain visible, no arbitrary node. Local text, explicit original-message viewing, safe export. Persist selection later.

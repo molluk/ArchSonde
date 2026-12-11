@@ -21,6 +21,7 @@ from .toolchains import inventory
 from .i18n import Catalog, config_dir, read_preferences, save_preferences
 from .cli_commands import build_parser, parse_args
 from .cli_output import emit_result
+from .logs import inspect_logs
 
 
 def main(argv=None) -> int:
@@ -109,6 +110,8 @@ def main(argv=None) -> int:
             full["view"] = initial["view"]
             emit_result(render_studio(full, tr, language), args.output, html=True)
             return 0
+        elif args.command == "logs-analyze":
+            result = inspect_logs(load_graph(args.graph), args.log, args.include_messages)
         elif args.command == "neighbors":
             result = neighbors(json.loads(args.graph.read_text(encoding="utf-8")), args.node)
         elif args.command == "clone":

@@ -37,6 +37,7 @@ Living register; stable IDs shared with Russian version. Every PR adds new featu
 | SESSION-01 | P0 | OPEN | Save/Save As, default/custom folder, offline reopen, filters/focus/layout, invalid format, overwrite, recovery, privacy |
 | TOOL-01 | P0 | OPEN | Multiple JDK/Gradle/SDK, C++/C# ABI, language/target versions, missing tools, drivers, OS/arch, no global changes |
 | CLI-01 | P0 | OPEN | All groups/help, legacy aliases, command/flag typos, exit codes, JSON/stdout, localization, install/PATH, PowerShell/CMD/Fish/Bash/Zsh, Unicode paths, Tab completion |
+| LOG-01 | P0 | OPEN | Log import, multiple errors, threads, frames, overloads, R8/native, unknown symbols, edges, graph filters, multiselect, persistence, localization, secrets and untrusted data |
 
 ## Previously recorded partial checks
 Prior stage docs record foundation 7 unit, Gradle 5 unit, Binary 4 synthetic, Remote 4 mock and mobile JVM 22 assertions. Historical records, not a fresh run on current HEAD. Real APIs, APKs, hardware, full UI, Windows/macOS and Android build remain OPEN.
@@ -76,3 +77,6 @@ Added WS-01 browser regression for project toggles, hidden intermediate dependen
 2026-12-12, Linux x86_64 Python 3.13.5: `python -m unittest discover -s tests -v` (isolated cli_commands.py/test_cli_commands.py), 9/9 PASS. Group/action help, legacy commands, tree aliases, group/action/flag typos, no abbreviations and Windows path with spaces tested. Full CLI, actual install, other shells/OS and Tab completion remain OPEN; direct git clone unavailable due to DNS.
 
 CLI-01: isolated suite rerun on Linux x86_64/Python 3.13.5 — 12/12 PASS (9 CLI parser + 3 output); UTF-8, Cyrillic paths, empty stdout on output, no overwrite, legacy/grouped output argument. Added three main integration tests (actual scan/build and no execution on typos); not yet run, full checkout unavailable. Acceptance OPEN.
+
+### LOG-01 — partial validation
+2026-12-12, Linux x86_64, Python 3.13.5: 7/7 synthetic logs.py tests (`python -m unittest discover -s tests -v` in isolated directory). Three categories, frames, existing edge, overloads, no simple-name match, interleaved threads, omitted messages and limit, malformed graph tested. Full acceptance, real logs, CLI, UI, native and obfuscation remain open.

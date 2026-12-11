@@ -156,3 +156,10 @@ archsonde graph studio graph.json --output studio.html
 archsonde graph compare left.json right.json --html --output comparison.html
 ```
 --output доступен для scan/gradle/java/binary/build/remote-tree/compare/neighbors/hierarchy/studio/workspace-view/workspace-studio и групповых эквивалентов. Записывает UTF-8 без перенаправления, не затирает существующий файл и не создаёт папку. stdout остаётся пустым. workspace create сохраняет сессию по прежним правилам. Запись отчёта не атомарна; при ошибке диска возможен неполный файл, в отличие от сохранения workspace.
+
+## Анализ загруженного журнала
+```sh
+archsonde logs --help
+archsonde logs analyze graph.json logcat.txt --output errors.json
+```
+Граф должен содержать JVM-классы/методы для сопоставления. Категории эвристические, совпадение символа не доказывает причину. --include-messages добавляет исходный текст фрагментов, может раскрыть секреты; не передавать агентам без отдельной проверки. Без флага сообщения опущены, но имена классов могут быть чувствительны. Сохранять отчёт локально.

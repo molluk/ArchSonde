@@ -54,3 +54,5 @@ WS-01/SESSION-01/TOOL-01 started: merged graphs, snapshot and CLI filters, tool 
 Initial workspace-studio: checkboxes and view state export; GUI Save As/autosave, complete dependency resolution, layout and acceptance remain OPEN.
 
 CLI-01 started: unified command registry, groups, help, suggestions and compatibility. Tab completion, installation and shell/OS matrix OPEN; future features register when implemented.
+
+LOG-01 started: text log import, error list and symbol matching. Studio panels, additional formats, build verification, persistence and agent diagnostics are next.
