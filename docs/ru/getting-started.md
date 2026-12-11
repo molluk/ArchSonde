@@ -51,3 +51,10 @@ python -m archsonde remote-tree https://github.com/molluk/ArchSonde --provider g
 python -m archsonde remote-tree https://gitlab.example.org/group/project --provider gitlab --ref main --token-env ARCHSONDE_GITLAB_TOKEN
 ```
 Read-only API-токен в указанной переменной среды только для доверенного хоста. Не указывать токен в URL или аргументе команды; redirect запрещён. Результат содержит SHA коммита и complete. Загружаются имена и object ID, не содержимое файлов; checkout не создаётся. Четыре локальных теста с моками прошли; реальный API пока не проверен. SSH и ленивые blob ещё не поддержаны.
+
+## Сравнение идентичностей
+```sh
+python -m archsonde compare left.json right.json
+python -m archsonde compare left.json right.json --html > comparison.html
+```
+Сравнение двух сохранённых графов, не эквивалентность реализации; см. [ADR](comparison.md).

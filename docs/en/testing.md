@@ -41,3 +41,5 @@ Append a row per run; keep evidence sanitized.
 
 | Date | Commit | ID | Environment/command | Result |
 |---|---|---|---|---|
+
+| 2026-12-12 | compare.py c91910e / test_compare.py 11df84a (blob IDs; commit in history) | CMP-01 | Linux x86_64, Python 3.13.5, `python -m unittest discover -s tests -v` (isolated new files) | 8/8 unit; full acceptance OPEN |

@@ -40,3 +40,5 @@ R1 started: HTTPS tree-only GitHub/GitLab adapter, pinned commit, explicit env t
 - A1: authentication manager and private repo acceptance.
 - UX1: shared design system, adaptive Studio/Mobile, accessibility.
 - QA: living [test register](testing.md); acceptance criteria required.
+
+C1 started: JSON and offline HTML identity comparison; source semantics, R8, edge diff and Studio pending.

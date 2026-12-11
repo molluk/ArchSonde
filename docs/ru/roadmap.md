@@ -40,3 +40,5 @@ R1 начат: HTTPS-адаптер дерева GitHub/GitLab, фиксация
 - A1: менеджер авторизации и private repo acceptance.
 - UX1: общая дизайн-система, adaptive Studio/Mobile, accessibility.
 - QA: постоянный [реестр тестов](testing.md); критерии обязательны для приёмки.
+
+C1 начат: JSON и офлайн HTML сравнение идентичностей; source semantic, R8, edge diff и Studio впереди.

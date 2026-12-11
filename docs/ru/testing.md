@@ -41,3 +41,5 @@
 
 | Дата | Commit | ID | Окружение/команда | Результат |
 |---|---|---|---|---|
+
+| 2026-12-12 | compare.py c91910e / test_compare.py 11df84a (blob IDs; commit записывается в истории) | CMP-01 | Linux x86_64, Python 3.13.5, `python -m unittest discover -s tests -v` (изолированные новые файлы) | 8/8 unit; полная приёмка OPEN |

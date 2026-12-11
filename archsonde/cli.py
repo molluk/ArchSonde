@@ -12,6 +12,7 @@ from .graph import neighbors, scan
 from .gradle import gradle_graph
 from .binary import binary_graph
 from .remote import remote_tree
+from .compare import compare, load_graph, render_html
 
 
 def main(argv=None) -> int:
@@ -30,6 +31,10 @@ def main(argv=None) -> int:
     tree.add_argument("--provider", choices=["github", "gitlab"], required=True)
     tree.add_argument("--ref", required=True)
     tree.add_argument("--token-env", help="Name of environment variable containing a read-only API token")
+    diff = commands.add_parser("compare", help="Compare two graph JSON files by conservative identity")
+    diff.add_argument("left", type=Path)
+    diff.add_argument("right", type=Path)
+    diff.add_argument("--html", action="store_true", help="Emit a local side-by-side HTML identity report")
     query = commands.add_parser("neighbors", help="Inspect a node in a saved graph")
     query.add_argument("graph", type=Path)
     query.add_argument("node")
@@ -54,6 +59,11 @@ def main(argv=None) -> int:
             result = binary_graph(args.path)
         elif args.command == "remote-tree":
             result = remote_tree(args.url, args.provider, args.ref, args.token_env)
+        elif args.command == "compare":
+            result = compare(load_graph(args.left), load_graph(args.right))
+            if args.html:
+                print(render_html(result).encode("ascii", "xmlcharrefreplace").decode("ascii"))
+                return 0
         elif args.command == "neighbors":
             result = neighbors(json.loads(args.graph.read_text(encoding="utf-8")), args.node)
         elif args.command == "clone":
@@ -67,6 +77,6 @@ def main(argv=None) -> int:
         # ASCII escaping keeps redirected JSON valid across console encodings.
         print(json.dumps(result, ensure_ascii=True, indent=2))
         return 0
-    except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError, zipfile.BadZipFile, RuntimeError, NotImplementedError) as exc:
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, subprocess.SubprocessError, zipfile.BadZipFile, RuntimeError, NotImplementedError) as exc:
         print(f"archsonde: {exc}", file=sys.stderr)
         return 1
