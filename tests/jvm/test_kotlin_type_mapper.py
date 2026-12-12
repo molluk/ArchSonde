@@ -99,3 +99,36 @@ fun unit(x: Unit): Unit {}
             }
             for name, meta in cases.items():
                 with self.subTest(name=name): self.assertEqual(signature_candidate(meta), actual[name])
+
+
+class SourceClassMapperTests(unittest.TestCase):
+    @staticmethod
+    def node(class_id, shape='reference', **extra):
+        return dict(kind='class', kotlin_symbol_name=class_id.replace('/', '.'),
+                    kotlin_symbol_evidence='fir_qualified_name', kotlin_class_id=class_id,
+                    kotlin_class_shape=shape, **extra)
+
+    def test_source_class_index(self):
+        from archsonde.jvm.kotlin_type_mapper import source_class_index
+        nodes = [self.node('demo/Player'), self.node('demo/Outer.Nested'), self.node('demo/Outer.Inner'),
+                 self.node('Root'), self.node('demo/Id', 'unsupported'), self.node('demo/Generic', 'unsupported'),
+                 self.node('demo/Weird$Nested'), self.node('demo/Duplicate'), self.node('demo/Duplicate', 'unsupported'),
+                 self.node('kotlin/Unsafe'), dict(self.node('demo/Wrong'), kotlin_symbol_name='wrong')]
+        index = source_class_index(nodes)
+        self.assertEqual(index, {'demo/Player':'Ldemo/Player;', 'demo/Outer.Nested':'Ldemo/Outer$Nested;',
+                                 'demo/Outer.Inner':'Ldemo/Outer$Inner;', 'Root':'LRoot;'})
+        self.assertEqual(type_descriptor('demo/Outer.Nested?', classes=index), 'Ldemo/Outer$Nested;')
+        self.assertIsNone(type_descriptor('demo/Unknown', classes=index))
+        self.assertIsNone(type_descriptor('demo/Id', classes=index))
+        self.assertIsNone(type_descriptor('demo/Generic<kotlin/String>', classes=index))
+
+    def test_class_signatures(self):
+        from archsonde.jvm.kotlin_type_mapper import source_class_index
+        index = source_class_index([self.node('demo/Player'), self.node('demo/Outer.Nested')])
+        self.assertEqual(signature_candidate(shape('demo/Player?', [('demo/Outer.Nested',False)]), classes=index),
+                         '(Ldemo/Outer$Nested;)Ldemo/Player;')
+        self.assertEqual(signature_candidate(shape('kotlin/collections/List<demo/Player>',
+                         [('kotlin/Array<demo/Outer.Nested>',False)]), classes=index),
+                         '([Ldemo/Outer$Nested;)Ljava/util/List;')
+        self.assertIsNone(signature_candidate(shape('demo/Player')))
+        self.assertIsNone(signature_candidate(shape('demo/Other', [('demo/Player',False)]), classes=index))
