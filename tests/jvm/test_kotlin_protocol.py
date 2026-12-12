@@ -75,3 +75,23 @@ class KotlinProtocolTests(unittest.TestCase):
             self.parse(CLEAN, (*METHOD, 'demo.run'), fir=False)
         with self.assertRaises(ValueError):
             self.parse(CLEAN, (*METHOD[:6], 'LA;', 'run', '()V', '', 'demo.run'))
+
+    def test_fir_typed_methods(self):
+        base = (*METHOD, 'demo.run')
+        zero = (*base, 'kotlin/Unit')
+        typed = (*base, 'kotlin/String?', 'kotlin/Int', 'value', 'kotlin/LongArray', 'vararg')
+        self.assertEqual(self.parse(CLEAN, zero, typed)[-2:], [list(zero), list(typed)])
+
+    def test_fir_type_validation(self):
+        base = (*METHOD, 'demo.run')
+        for extra in (('',), ('x'*4097,), ('a\nb',), ('Unit', 'Int'),
+                      ('Unit', '', 'value'), ('Unit', 'Int', 'unknown'),
+                      ('Unit', 'Int', 'value') + ('Int', 'value')*255):
+            with self.subTest(length=len(extra)), self.assertRaises(ValueError):
+                self.parse(CLEAN, (*base, *extra))
+        with self.assertRaises(ValueError):
+            self.parse(PARTIAL, (*base, 'Unit'))
+        with self.assertRaises(ValueError):
+            self.parse(CLEAN, (*base, 'Unit'), fir=False)
+        with self.assertRaises(ValueError):
+            self.parse(CLEAN, (*METHOD[:6], 'LA;', 'run', '()V', '', 'demo.run', 'Unit'))
