@@ -11,7 +11,7 @@ MAX_NODES = 50000
 MAX_EDGES = 100000
 MAX_DATA = 32 * 1024 * 1024
 LABELS = ('title', 'search', 'nodes', 'incoming', 'outgoing', 'details', 'empty', 'partial',
-          'relations', 'limit', 'kind', 'path', 'evidence', 'line', 'home', 'back', 'forward', 'projects', 'all', 'none', 'export_view', 'view_json', 'project_id', 'errors', 'logs', 'error_match', 'error_candidate', 'error_ancestor', 'error_unmatched', 'error_warning', 'error_truncated', 'error_system', 'error_player', 'error_network', 'error_other', 'error_messages')
+          'relations', 'limit', 'kind', 'path', 'evidence', 'line', 'home', 'back', 'forward', 'projects', 'all', 'none', 'export_view', 'view_json', 'project_id', 'errors', 'logs', 'error_match', 'error_candidate', 'error_ancestor', 'error_unmatched', 'error_warning', 'error_truncated', 'error_system', 'error_player', 'error_network', 'error_other', 'error_messages', 'error_search', 'error_source', 'error_nodes')
 
 
 def render_studio(graph, text, language='en', *, log_report=None):
@@ -55,16 +55,17 @@ def render_studio(graph, text, language='en', *, log_report=None):
                  '<label for="view-json" id="view-label" hidden>' + label('view_json') + '</label>'
                  '<textarea id="view-json" readonly hidden></textarea></fieldset>') if data['projects'] else ''
     inspector = ('<section id="log-inspector"><h2>' + label('errors') + '</h2><p>' + label('error_warning') + '</p>'
+                 '<label for="error-search">' + label('error_search') + '</label><input id="error-search" type="search">'
                  '<div class="workspace-actions"><button id="errors-all">' + label('all') + '</button>'
                  '<button id="errors-none">' + label('none') + '</button></div><div id="error-list"></div>'
-                 '<p id="error-summary" aria-live="polite"></p><h2>' + label('logs') + '</h2><pre id="log-excerpts"></pre></section>') if log_report is not None else ''
+                 '<p id="error-summary" aria-live="polite"></p><h3>' + label('error_nodes') + '</h3><ul id="affected-nodes"></ul><h2>' + label('logs') + '</h2><pre id="log-excerpts"></pre></section>') if log_report is not None else ''
     return ('<!doctype html><html lang="' + escape(language) + '"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width, initial-scale=1">'
             '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; script-src \'sha256-' + digest + '\'">'
             '<title>' + label('title') + '</title><style>' + css + '</style></head><body>'
             '<header><strong>ArchSonde <span>Studio</span></strong><nav aria-label="' + label('relations') + '">'
             '<button id="home">' + label('home') + '</button><button id="back">' + label('back') + '</button><button id="forward">' + label('forward') + '</button></nav><small id="coverage"></small></header>'
-            '<main><aside>' + workspace + '<h2>' + label('nodes') + '</h2><label for="search">' + label('search') + '</label><input id="search" type="search" autocomplete="off"><p id="count" aria-live="polite"></p><ul id="nodes"></ul></aside>'
+            '<main' + (' class="with-logs"' if log_report is not None else '') + '><aside>' + workspace + '<h2>' + label('nodes') + '</h2><label for="search">' + label('search') + '</label><input id="search" type="search" autocomplete="off"><p id="count" aria-live="polite"></p><ul id="nodes"></ul></aside>'
             '<section><h2 id="focus-name">' + label('empty') + '</h2><p id="focus-meta"></p><div class="canvas"><svg id="graph" viewBox="0 0 780 480" role="img" aria-label="' + label('relations') + '"></svg></div><p id="limit"></p>'
             '<div class="relations"><div><h3>' + label('incoming') + '</h3><ul id="incoming"></ul></div><div><h3>' + label('outgoing') + '</h3><ul id="outgoing"></ul></div></div></section>'
             '<aside><h2>' + label('details') + '</h2><dl id="details"></dl></aside>' + inspector + '</main>'

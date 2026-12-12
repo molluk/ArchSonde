@@ -121,3 +121,31 @@ class StudioTests(unittest.TestCase):
                     self.assertEqual(page.locator('#log-excerpts').inner_text(), '')
                 finally:
                     browser.close()
+
+    def test_error_search_and_affected_navigation(self):
+        """Поиск не снимает выбор, а затронутые узлы доступны отдельно от графа."""
+        try:
+            from playwright.sync_api import sync_playwright
+        except ImportError:
+            self.skipTest('Playwright unavailable')
+        chromium = shutil.which('chromium') or shutil.which('google-chrome')
+        if not chromium:
+            self.skipTest('Local Chromium unavailable')
+        from archsonde.logs import inspect_logs
+        from test_logs import graph
+        g = graph()
+        with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p:
+            path = Path(tmp) / 'log.txt'
+            path.write_text('ERROR VLC\n at demo.Player.play(Player.java:12)\nERROR HTTP failure', encoding='utf-8')
+            browser = p.chromium.launch(executable_path=chromium, args=['--no-sandbox'])
+            try:
+                page = browser.new_page(viewport={'width': 1600, 'height': 900})
+                page.set_content(render_studio(g, str, log_report=inspect_logs(g,path)))
+                page.locator('[data-error="error:1"]').check()
+                page.locator('#error-search').fill('network')
+                self.assertEqual(page.locator('#error-list>div:visible').count(),1)
+                self.assertTrue(page.locator('[data-error="error:1"]').is_checked())
+                page.locator('#affected-nodes button[data-id="a"]').click()
+                self.assertEqual(page.locator('#focus-name').inner_text(),'play')
+            finally:
+                browser.close()

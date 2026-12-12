@@ -169,3 +169,10 @@ archsonde logs analyze graph.json logcat.txt --output errors.json
 archsonde --lang ru logs studio graph.json logcat.txt --output errors.html
 ```
 Откройте errors.html в браузере, выбирайте ошибки независимо. Отчёт создаётся по тому же графу, без передачи данных по сети. Не публикуйте даже сокращённые фрагменты: имена символов могут быть закрытыми. Для просмотра сообщений можно явно добавить --include-messages; очистка секретов не гарантируется.
+
+```sh
+archsonde logs analyze graph.json system.log player.log network.log --output errors.json
+archsonde logs report graph.json errors.json --category network
+archsonde --lang ru logs report graph.json errors.json --error log:2/error:1 --html --output selected.html
+```
+Отчёт можно повторно открыть без исходных журналов. Если граф изменился, требуется заново выполнить анализ. Идентификаторы источников соответствуют порядку файлов; точные идентификаторы ошибок берутся из JSON. Фильтр по идентификаторам и категориям совместный, повтор одного параметра означает выбор любого из его значений. Фрагменты могут содержать закрытые данные; не передавайте их агенту без разрешения.

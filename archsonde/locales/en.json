@@ -143,6 +143,14 @@
     "studio_error_player": "Player",
     "studio_error_network": "Network",
     "studio_error_other": "Other",
-    "studio_error_messages": "Raw messages included"
+    "studio_error_messages": "Raw messages included",
+    "cli_logs_report": "Open a saved error report",
+    "cli_log_files": "One to eight log files",
+    "cli_log_report_file": "Saved JSON report",
+    "cli_log_error_id": "Error ID (repeatable)",
+    "cli_log_category": "Error category (repeatable)",
+    "studio_error_search": "Search errors and excerpts",
+    "studio_error_source": "Source",
+    "studio_error_nodes": "Affected nodes"
   }
 }

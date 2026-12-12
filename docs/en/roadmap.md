@@ -58,3 +58,5 @@ CLI-01 started: unified command registry, groups, help, suggestions and compatib
 LOG-01 started: text log import, error list and symbol matching. Studio panels, additional formats, build verification, persistence and agent diagnostics are next.
 
 LOG-01: offline error map and excerpts via logs studio; acceptance, GUI import, saved selection, search, agent tools and build verification remain open.
+
+LOG-01: batch import, graph-hash-checked report reopening, error selection and search added. Next: full log, GUI import, build linkage, session persistence and agent tools.

@@ -21,7 +21,7 @@ from .toolchains import inventory
 from .i18n import Catalog, config_dir, read_preferences, save_preferences
 from .cli_commands import build_parser, parse_args
 from .cli_output import emit_result
-from .logs import inspect_logs
+from .log_batch import inspect_batch, select_report
 
 
 def main(argv=None) -> int:
@@ -112,11 +112,17 @@ def main(argv=None) -> int:
             return 0
         elif args.command == "logs-studio":
             graph = load_graph(args.graph)
-            report = inspect_logs(graph, args.log, args.include_messages)
+            report = inspect_batch(graph, args.log, args.include_messages)
             emit_result(render_studio(graph, tr, language, log_report=report), args.output, html=True)
             return 0
         elif args.command == "logs-analyze":
-            result = inspect_logs(load_graph(args.graph), args.log, args.include_messages)
+            result = inspect_batch(load_graph(args.graph), args.log, args.include_messages)
+        elif args.command == "logs-report":
+            graph = load_graph(args.graph)
+            result = select_report(graph, read_json(args.report), args.error, args.category)
+            if args.html:
+                emit_result(render_studio(graph, tr, language, log_report=result), args.output, html=True)
+                return 0
         elif args.command == "neighbors":
             result = neighbors(json.loads(args.graph.read_text(encoding="utf-8")), args.node)
         elif args.command == "clone":

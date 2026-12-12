@@ -169,3 +169,10 @@ archsonde logs analyze graph.json logcat.txt --output errors.json
 archsonde --lang ru logs studio graph.json logcat.txt --output errors.html
 ```
 Open errors.html in browser and select errors independently. Report uses the same graph without network transfer. Keep even reduced excerpts private; symbol names may be sensitive. Explicit --include-messages includes messages without guaranteed secret redaction.
+
+```sh
+archsonde logs analyze graph.json system.log player.log network.log --output errors.json
+archsonde logs report graph.json errors.json --category network
+archsonde --lang ru logs report graph.json errors.json --error log:2/error:1 --html --output selected.html
+```
+Reopen without original logs. If the graph changes, reanalyze. Source IDs follow input order; get exact error IDs from JSON. ID and category filters combine with AND; repeated values within a filter use OR. Excerpts may contain private data; do not pass to an agent without authorization.

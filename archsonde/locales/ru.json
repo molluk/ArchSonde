@@ -143,6 +143,14 @@
     "studio_error_player": "Плеер",
     "studio_error_network": "Сеть",
     "studio_error_other": "Прочая",
-    "studio_error_messages": "Включён необработанный текст сообщений"
+    "studio_error_messages": "Включён необработанный текст сообщений",
+    "cli_logs_report": "Открыть сохранённый отчёт об ошибках",
+    "cli_log_files": "От одного до восьми файлов журналов",
+    "cli_log_report_file": "Сохранённый JSON-отчёт",
+    "cli_log_error_id": "Идентификатор ошибки (можно повторять)",
+    "cli_log_category": "Категория ошибки (можно повторять)",
+    "studio_error_search": "Поиск ошибок и фрагментов",
+    "studio_error_source": "Источник",
+    "studio_error_nodes": "Затронутые узлы"
   }
 }

@@ -29,6 +29,7 @@ COMMANDS = (
     ('locales', 'settings', 'locales', 'cli_locales'),
     ('logs-analyze', 'logs', 'analyze', 'cli_logs_analyze'),
     ('logs-studio', 'logs', 'studio', 'cli_logs_studio'),
+    ('logs-report', 'logs', 'report', 'cli_logs_report'),
 )
 ALIASES = {'tree': {'build': 'build', 'show': 'neighbors', 'hierarchy': 'hierarchy', 'studio': 'studio'}}
 
@@ -63,7 +64,7 @@ class HintParser(argparse.ArgumentParser):
 def arguments(parser, command, tr):
     """Аргументы регистрируются один раз логически и доступны во всех алиасах."""
     add = parser.add_argument
-    if command in {'scan', 'gradle', 'java', 'binary', 'build', 'remote-tree', 'compare', 'neighbors', 'hierarchy', 'studio', 'workspace-view', 'workspace-studio', 'logs-analyze', 'logs-studio'}:
+    if command in {'scan', 'gradle', 'java', 'binary', 'build', 'remote-tree', 'compare', 'neighbors', 'hierarchy', 'studio', 'workspace-view', 'workspace-studio', 'logs-analyze', 'logs-studio', 'logs-report'}:
         add('--output', type=Path, help=tr('cli_output_file'))
     if command in {'scan', 'gradle', 'binary', 'java', 'build'}:
         add('path', type=Path, help=tr('cli_path'))
@@ -109,8 +110,14 @@ def arguments(parser, command, tr):
         add('--control', action='store_true', help=tr('cli_control'))
     if command in {'logs-analyze', 'logs-studio'}:
         add('graph', type=Path, help=tr('cli_graph_file'))
-        add('log', type=Path, help=tr('cli_log_file'))
+        add('log', type=Path, nargs='+', help=tr('cli_log_files'))
         add('--include-messages', action='store_true', help=tr('cli_log_messages'))
+    if command == 'logs-report':
+        add('graph', type=Path, help=tr('cli_graph_file'))
+        add('report', type=Path, help=tr('cli_log_report_file'))
+        add('--error', action='append', help=tr('cli_log_error_id'))
+        add('--category', action='append', choices=['system', 'player', 'network', 'other'], help=tr('cli_log_category'))
+        add('--html', action='store_true', help=tr('cli_logs_studio'))
     if command == 'locales':
         add('--save', action='store_true', help=tr('cli_save'))
 

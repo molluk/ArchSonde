@@ -82,3 +82,6 @@ CLI-01: isolated suite rerun on Linux x86_64/Python 3.13.5 — 12/12 PASS (9 CLI
 2026-12-12, Linux x86_64, Python 3.13.5: 7/7 synthetic logs.py tests (`python -m unittest discover -s tests -v` in isolated directory). Three categories, frames, existing edge, overloads, no simple-name match, interleaved threads, omitted messages and limit, malformed graph tested. Full acceptance, real logs, CLI, UI, native and obfuscation remain open.
 
 LOG-01: added browser regression for single/all error selection, clearing highlights and safe excerpt display. Not executed at publication; acceptance open.
+
+### LOG-01 — batch import and reopening
+Six of six isolated unit tests in test_log_batch.py passed on Linux with mocked parser calls: independent sources, legacy single-log ID, limit, filters, reordered-edge rejection and JSON key order. Actual multi-log parsing, CLI, browser, session selection persistence and other OS acceptance remain open. Direct clone blocked by DNS.
