@@ -34,6 +34,22 @@ class McpTests(unittest.TestCase):
         self.assertNotIn('secret', str(r))
         self.assertEqual(self.snapshot.invoke('find_nodes', {'query':'method','offset':1})['items'][0]['id'],'b')
 
+
+    def test_jvm_identity_and_cross_language_metadata(self):
+        graph, _ = fixture()
+        graph['nodes'][0].update(jvm_descriptor='Ldemo/Api;',jvm_name='play',jvm_signature='(I)V',
+                                 jvm_identity_evidence='k1_conservative',external_identity='Ldemo/Api;->play(I)V')
+        graph['edges'][0].update(analyzer='mixed_source_identity',external_reference='ref:1',
+                                 original_resolution='resolved_external')
+        graph['cross_language_links']=dict(matched=1,ambiguous=0,unmatched=0,dependency_blocked=0,budget_exceeded=0)
+        snapshot=SnapshotTools(graph)
+        summary=snapshot.invoke('graph_summary',{})
+        self.assertEqual(summary['cross_language_links']['matched'],1)
+        found=snapshot.invoke('find_nodes',{'query':'Ldemo/Api'})
+        self.assertTrue(any(n.get('jvm_identity_evidence')=='k1_conservative' for n in found['items']))
+        neighbors=snapshot.invoke('get_neighbors',{'node':'a'})
+        self.assertTrue(any(e.get('analyzer')=='mixed_source_identity' for e in neighbors['outgoing']['items']))
+
     def test_calls_and_cycle(self):
         r = self.snapshot.invoke('call_hierarchy', {'node':'a','depth':10})
         self.assertEqual(len(r['nodes']),2)
