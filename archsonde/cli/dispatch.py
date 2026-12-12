@@ -18,6 +18,7 @@ from archsonde.gradle.collect_classpath import collect_classpath
 from archsonde.bytecode.binary import binary_graph
 from archsonde.bytecode.jvm_binary import jvm_binary_graph
 from archsonde.bytecode.native import native_graph
+from archsonde.bytecode.android_native import android_jni_graph
 from archsonde.bytecode.mapping import annotate_mapping
 from archsonde.integrations.remote import remote_tree
 from archsonde.core.compare import compare, load_graph
@@ -126,6 +127,8 @@ def main(argv=None) -> int:
             result = merge_files(args.structure, args.sources)
         elif args.command == "mapping":
             result = annotate_mapping(load_graph(args.graph), args.mapping)
+        elif args.command == "android-jni":
+            result = android_jni_graph(args.path, args.abi, args.calls)
         elif args.command == "jni":
             result = native_graph(load_graph(args.graph), args.native_library)
         elif args.command == "jvm":

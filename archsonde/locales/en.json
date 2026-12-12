@@ -294,6 +294,11 @@
     "studio_native_exports": "JNI exports",
     "studio_jni_candidates": "Candidate JNI bindings",
     "studio_jni_ambiguous": "Ambiguous JNI methods",
-    "studio_jni_unmatched": "Unmatched JNI methods"
+    "studio_jni_unmatched": "Unmatched JNI methods",
+    "cli_android_jni": "Analyze JNI inside APK/AAB",
+    "cli_android_jni_package": "APK or AAB package",
+    "cli_android_jni_abi": "Select Android ABI",
+    "studio_native_abi": "Android ABI",
+    "studio_access": "Access flags"
   }
 }

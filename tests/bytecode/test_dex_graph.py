@@ -19,7 +19,7 @@ def uleb(n):
     return data
 
 
-def fixture(owner=0, units=None, version=35):
+def fixture(owner=0, units=None, version=35, access=9):
     strings = [b'Ldemo/App;',b'Ldemo/SDK;',b'Ljava/lang/Object;',b'V',b'run',b'play',b'other']
     s,t,p,m,c = 112,140,156,168,192
     b = bytearray(224)
@@ -35,7 +35,7 @@ def fixture(owner=0, units=None, version=35):
     off=len(b)
     b.extend(struct.pack('<HHHHII',1,0,0,0,0,len(units))+code(*units))
     data_off=len(b)
-    b.extend(bytes([0,0,1,0,owner,9])+uleb(off))
+    b.extend(bytes([0,0,1,0,owner])+uleb(access)+uleb(0 if access & 0x100 else off))
     put(c,owner,1,2,0,0xffffffff,0,data_off,0)
     for i,value in enumerate(strings):
         put(s+i*4,len(b)); b.extend(uleb(len(value))+value+b'\0')
@@ -86,3 +86,35 @@ class DexGraphTests(unittest.TestCase):
             with patch('archsonde.bytecode.binary.MAX_CODE_TOTAL',1):
                 g=binary_graph(p,True)
                 self.assertEqual(g['call_analysis']['skipped_methods'],1)
+
+    def test_native_access_flags_with_or_without_calls(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p=Path(tmp)/'classes.dex';p.write_bytes(fixture(owner=1,access=0x109))
+            for calls in (False,True):
+                g=binary_graph(p,calls)
+                m=next(n for n in g['nodes'] if n['kind']=='method')
+                c=next(n for n in g['nodes'] if n['kind']=='class')
+                self.assertEqual((m['access'],c['jvm_descriptor']),(0x109,'Ldemo/SDK;'))
+                self.assertEqual(g['call_analysis']['scanned_methods'],0)
+                self.assertFalse(g['diagnostics'])
+
+    def test_package_native_graph(self):
+        import platform
+        import shutil
+        import subprocess
+        from archsonde.bytecode.android_native import android_jni_graph
+        if not shutil.which('cc') or platform.machine()!='x86_64':
+            self.skipTest('x86_64 C compiler required')
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp); src=root/'fixture.c'; lib=root/'libfixture.so'; apk=root/'app.apk'
+            src.write_text('void Java_demo_SDK_play(void) {}')
+            subprocess.run(['cc','-shared','-fPIC','-o',str(lib),str(src)],check=True,timeout=30)
+            with zipfile.ZipFile(apk,'w') as z:
+                z.writestr('classes.dex',fixture(owner=1,access=0x109))
+                z.write(lib,'lib/x86_64/libfixture.so')
+            result=android_jni_graph(apk,'x86_64',True)
+            self.assertEqual(result['analysis'],'android_jni')
+            self.assertEqual(result['artifact_sha256'],hashlib.sha256(apk.read_bytes()).hexdigest())
+            self.assertEqual(result['jni_candidate_count'],1)
+            self.assertEqual(result['native_method_count'],1)
+            self.assertEqual(result['native_abi'],'x86_64')

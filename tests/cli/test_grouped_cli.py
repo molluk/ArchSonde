@@ -171,3 +171,10 @@ class GroupedCliTests(unittest.TestCase):
             self.assertEqual(main(['graph','jni',str(src),'--native-library','a.so','--native-library','b.so','--output',str(out)]),0)
             self.assertEqual(native.call_args.args,(graph(),[Path('a.so'),Path('b.so')]))
             self.assertEqual(json.loads(out.read_text())['analysis'],'jni_exports')
+
+    @patch('archsonde.cli.dispatch.android_jni_graph')
+    def test_android_jni_dispatch(self, analyzer):
+        analyzer.return_value={'fixture':True}
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(main(['graph','android-jni','app.apk','--abi','arm64-v8a','--calls']),0)
+        analyzer.assert_called_once_with(Path('app.apk'),'arm64-v8a',True)

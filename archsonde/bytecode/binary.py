@@ -126,7 +126,7 @@ class Dex:
                     for _ in range(count):
                         delta, off = self.uleb(off)
                         index += delta
-                        _, off = self.uleb(off)
+                        access, off = self.uleb(off)
                         code_off, off = self.uleb(off)
                         actual_owner, name, sig = self.method(index)
                         if actual_owner != owner:
@@ -134,7 +134,7 @@ class Dex:
                         signature_budget -= len(name) + len(sig)
                         if signature_budget < 0:
                             raise ValueError('DEX signature budget exceeded')
-                        methods.append((name, sig, code_off) if include_code else (name, sig))
+                        methods.append((name, sig, code_off, access) if include_code else (name, sig, access))
             yield owner, parent, interfaces, methods, self.u32(p + 16)
 
 
@@ -187,7 +187,7 @@ def binary_graph(path: Path, include_calls=False):
             diagnostics.append(dict(kind='dex_skipped', path=origin))
             return
         for desc, parent, interfaces, methods, file_index in parsed:
-            cid = node(did + '#' + desc, 'class', desc, origin, descriptor=desc)
+            cid = node(did + '#' + desc, 'class', desc, origin, descriptor=desc, jvm_descriptor=desc)
             classes.setdefault(desc, set()).add(cid)
             edge(did, cid, 'contains', origin)
             for target, kind in [(parent, 'inherits')] + [(t, 'implements') for t in interfaces]:
@@ -195,7 +195,7 @@ def binary_graph(path: Path, include_calls=False):
                     relations.append((cid, target, kind, origin))
             for method in methods:
                 name, sig = method[:2]
-                mid = node(cid + '->' + name + sig, 'method', name, origin, signature=sig)
+                mid = node(cid + '->' + name + sig, 'method', name, origin, signature=sig, access=method[-1])
                 edge(cid, mid, 'contains', origin)
                 if not include_calls:
                     continue

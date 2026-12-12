@@ -247,7 +247,7 @@ def launch(tr, language, fallback, locale_dir=None, languages=()):
                             value = filedialog.askdirectory()
                         elif name == 'path' and current[0] == 'jvm':
                             value = filedialog.askopenfilename(filetypes=[('JVM', '*.class *.jar *.aar')])
-                        elif name == 'path' and current[0] not in ('binary',):
+                        elif name == 'path' and current[0] not in ('binary', 'android-jni'):
                             value = filedialog.askdirectory() if messagebox.askyesno('ArchSonde', tr('gui_choose_directory')) else filedialog.askopenfilename()
                         elif multi:
                             paths = filedialog.askopenfilenames()

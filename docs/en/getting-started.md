@@ -378,3 +378,11 @@ archsonde graph jvm classes.jar --output jvm.json
 archsonde graph jni jvm.json --native-library libexample.so --output jni.json
 archsonde graph studio jni.json --output jni.html
 ```
+
+### Inspect JNI in APK/AAB
+Select the new Android JNI operation in the desktop form, a package and one ABI. Optional calls enables existing symbolic DEX invocation analysis. Open the output graph in Studio or MCP. The package is read locally; nothing is installed or executed.
+
+```sh
+archsonde graph android-jni app.apk --abi arm64-v8a --calls --output android-jni.json
+archsonde graph studio android-jni.json --output android-jni.html
+```

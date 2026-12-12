@@ -20,6 +20,7 @@ COMMANDS = (
     ('binary', 'graph', 'binary', 'cli_binary'),
     ('jvm', 'graph', 'jvm', 'cli_jvm'),
     ('jni', 'graph', 'jni', 'cli_jni'),
+    ('android-jni', 'graph', 'android-jni', 'cli_android_jni'),
     ('mapping', 'graph', 'mapping', 'cli_mapping'),
     ('merge', 'graph', 'merge', 'cli_merge'),
     ('compare', 'graph', 'compare', 'cli_compare'),
@@ -74,7 +75,7 @@ class HintParser(argparse.ArgumentParser):
 def arguments(parser, command, tr):
     """Аргументы регистрируются один раз логически и доступны во всех алиасах."""
     add = parser.add_argument
-    if command in {'scan', 'gradle', 'java', 'binary', 'jvm', 'build', 'remote-tree', 'compare', 'neighbors', 'hierarchy', 'studio', 'workspace-view', 'workspace-studio', 'logs-analyze', 'logs-studio', 'logs-report', 'mapping', 'kotlin', 'merge', 'classpath', 'jni'}:
+    if command in {'scan', 'gradle', 'java', 'binary', 'jvm', 'build', 'remote-tree', 'compare', 'neighbors', 'hierarchy', 'studio', 'workspace-view', 'workspace-studio', 'logs-analyze', 'logs-studio', 'logs-report', 'mapping', 'kotlin', 'merge', 'classpath', 'jni', 'android-jni'}:
         add('--output', type=Path, help=tr('cli_output_file'))
     if command in {'scan', 'gradle', 'binary', 'jvm', 'java', 'kotlin', 'build'}:
         add('path', type=Path, help=tr('cli_path'))
@@ -125,6 +126,10 @@ def arguments(parser, command, tr):
     if command == 'merge':
         add('structure', type=Path, help=tr('cli_merge_structure'))
         add('sources', type=Path, nargs='+', help=tr('cli_merge_sources'))
+    if command == 'android-jni':
+        add('path', type=Path, help=tr('cli_android_jni_package'))
+        add('--abi', choices=['arm64-v8a', 'armeabi-v7a', 'x86', 'x86_64'], required=True, help=tr('cli_android_jni_abi'))
+        add('--calls', action='store_true', help=tr('cli_dex_calls'))
     if command == 'jni':
         add('graph', type=Path, help=tr('cli_jni_graph'))
         add('--native-library', type=Path, action='append', required=True, help=tr('cli_jni_library'))

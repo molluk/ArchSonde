@@ -294,6 +294,11 @@
     "studio_native_exports": "Экспорты JNI",
     "studio_jni_candidates": "Кандидаты JNI-связей",
     "studio_jni_ambiguous": "Неоднозначные JNI-методы",
-    "studio_jni_unmatched": "Несопоставленные JNI-методы"
+    "studio_jni_unmatched": "Несопоставленные JNI-методы",
+    "cli_android_jni": "Анализ JNI внутри APK/AAB",
+    "cli_android_jni_package": "Пакет APK или AAB",
+    "cli_android_jni_abi": "Выберите ABI Android",
+    "studio_native_abi": "ABI Android",
+    "studio_access": "Флаги доступа"
   }
 }

@@ -487,3 +487,8 @@ class KotlinPreflightGuiTests(unittest.TestCase):
         args=parse_args(build_parser(str,'test'),argv_for(op,{'graph':'jvm graph.json','--native-library':['lib one.so','lib two.so']}))
         self.assertEqual(args.command,'jni')
         self.assertEqual(args.native_library,[Path('lib one.so'),Path('lib two.so')])
+
+    def test_android_jni_form(self):
+        op=next(c for c in operations() if c[0]=='android-jni')
+        args=parse_args(build_parser(str,'test'),argv_for(op,{'path':'app.apk','--abi':'arm64-v8a','--calls':True}))
+        self.assertEqual((args.path,args.abi,args.calls),(Path('app.apk'),'arm64-v8a',True))

@@ -116,3 +116,5 @@ JVM-01: exact external method attribution to selected JAR/AAR entries implemente
 JVM-01: experimental 1.9.0 FIR frontend bridge implemented and tested locally. Stable Kotlin 2.x semantic adapter, JVM identity mapping, Java/library integration and full acceptance remain OPEN. Do not mark stable K2 complete.
 
 Native JNI name-based ELF export graph implemented. DEX native declarations, APK native artifact inventory, RegisterNatives, native source/call graph and runtime acceptance remain OPEN. Stable Kotlin 2.x adapter is blocked by the unavailable local distribution and remains OPEN; native work proceeds independently.
+
+DEX native access flags and APK/AAB single-ABI JNI export analysis implemented. Dynamic registration, native call graphs, ARM/ELF32 fixtures and live Android integration remain OPEN.

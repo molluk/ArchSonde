@@ -12,6 +12,7 @@ MAX_LIBS = 16
 MAX_SYMBOLS = 100000
 MAX_NODES = 50000
 MAX_EDGES = 100000
+ABI = {'arm64-v8a': (183, 64), 'armeabi-v7a': (40, 32), 'x86': (3, 32), 'x86_64': (62, 64)}
 SYMBOL = re.compile(r'(?:Java_[A-Za-z0-9_]+|JNI_OnLoad|JNI_OnUnload)\Z')
 TYPE = r'\[*(?:[BCDFIJSZ]|L[^.;\[()/]+(?:/[^.;\[()/]+)*;)'
 METHOD = re.compile(r'\((' + TYPE + r')*\)(?:V|' + TYPE + r')\Z')
@@ -91,10 +92,10 @@ def jni_names(owner, name, signature):
     return short, short + '__' + escape_jni(signature[1:signature.index(')')])
 
 
-def native_graph(graph, libraries):
+def native_graph(graph, libraries=(), *, packaged=None, abi=None):
     """Сохраняем граф JVM; совпадение имён не доказывает загрузку или вызов."""
-    if graph.get('schema_version') != 1 or graph.get('analysis') != 'jvm_binary':
-        raise ValueError('Expected JVM bytecode graph')
+    if graph.get('schema_version') != 1 or graph.get('analysis') not in {'jvm_binary', 'android_binary'}:
+        raise ValueError('Expected JVM or DEX bytecode graph')
     nodes = {n['id']: n for n in graph['nodes']}
     edges = list(graph['edges'])
     if len(nodes) != len(graph['nodes']) or len(nodes) > MAX_NODES or len(edges) > MAX_EDGES or nodes.get('project', {}).get('kind') != 'binary_artifact' or any(e['source'] not in nodes or e['target'] not in nodes for e in edges):
@@ -118,7 +119,9 @@ def native_graph(graph, libraries):
         short_owners[names[0]].add(key)
         long_owners[names[1]].add(key)
     paths = list(libraries or ())
-    if not 1 <= len(paths) <= MAX_LIBS:
+    if packaged is not None and (paths or abi not in ABI):
+        raise ValueError('Select one packaged ABI or local libraries')
+    if packaged is None and (abi is not None or not 1 <= len(paths) <= MAX_LIBS):
         raise ValueError('Expected selected native libraries')
     exports = defaultdict(list)
     seen, total = set(), 0
@@ -133,25 +136,38 @@ def native_graph(graph, libraries):
             raise ValueError('Native graph edge budget exceeded')
         edges.append(dict(source=a, target=b, kind=kind, evidence=evidence, analyzer='jni_exports', **extra))
 
-    for i, path in enumerate(paths):
-        path = Path(path).resolve(strict=True)
-        if path in seen or path.suffix != '.so' or not path.is_file():
-            raise ValueError('Expected distinct local ELF .so files')
-        seen.add(path)
-        with path.open('rb') as stream:
-            data = stream.read(min(MAX_FILE, MAX_TOTAL - total) + 1)
+    def local_inputs():
+        for path in paths:
+            path = Path(path).resolve(strict=True)
+            if path in seen or path.suffix != '.so' or not path.is_file():
+                raise ValueError('Expected distinct local ELF .so files')
+            seen.add(path)
+            with path.open('rb') as stream:
+                data = stream.read(min(MAX_FILE, MAX_TOTAL - total) + 1)
+            yield path.name, data, 'project'
+
+    count = 0
+    for i, (origin, data, parent) in enumerate(packaged if packaged is not None else local_inputs()):
+        count += 1
         total += len(data)
-        if total > MAX_TOTAL or len(data) > MAX_FILE:
-            raise ValueError('Native library byte budget exceeded')
+        if count > MAX_LIBS or total > MAX_TOTAL or len(data) > MAX_FILE:
+            raise ValueError('Native library budget exceeded')
         machine, bits, names = elf_exports(data)
+        if abi is not None and ((machine, bits) != ABI[abi] or data[5] != 1):
+            raise ValueError('ELF does not match selected Android ABI')
+        if parent not in nodes:
+            raise ValueError('Missing native archive entry')
         lib = f'native_library:{i}'
-        add(dict(id=lib, kind='native_library', name=path.name, sha256=hashlib.sha256(data).hexdigest(), elf_machine=machine, elf_bits=bits, evidence='declared'))
-        edge('project', lib, 'candidate_native_library', 'inferred')
+        extra = dict(path=origin, native_abi=abi) if abi is not None else {}
+        add(dict(id=lib, kind='native_library', name=Path(origin).name, sha256=hashlib.sha256(data).hexdigest(), elf_machine=machine, elf_bits=bits, evidence='declared', **extra))
+        edge(parent, lib, 'contains' if abi is not None else 'candidate_native_library', 'declared' if abi is not None else 'inferred')
         for name in names:
             key = lib + ':' + name
             add(dict(id=key, kind='native_export', name=name, elf_machine=machine, elf_bits=bits, evidence='declared'))
             edge(lib, key, 'contains', 'declared')
             exports[name].append(key)
+    if not count:
+        raise ValueError('No native libraries for selected ABI')
     matched = ambiguous = unmatched = 0
     for key in sorted(methods):
         short, long = identities.get(key, ('', ''))
@@ -165,8 +181,8 @@ def native_graph(graph, libraries):
             target, status = candidates[0]
             edge(key, target, 'candidate_jni_binding', 'inferred', resolution=status)
     return dict(graph, analysis='jni_exports', complete=False, nodes=list(nodes.values()), edges=edges,
-                native_method_count=len(methods), native_library_count=len(paths), native_export_count=sum(map(len, exports.values())),
+                native_method_count=len(methods), native_library_count=count, native_export_count=sum(map(len, exports.values())),
                 jni_candidate_count=matched, jni_ambiguous_count=ambiguous, jni_unmatched_count=unmatched,
                 limitations=[*graph.get('limitations', []), 'Only name-based JNI candidates from JVM native declarations and selected ELF dynamic exports',
-                             'Library loading, ABI compatibility, symbol versioning, RegisterNatives, native call graphs and runtime dispatch not verified',
+                             'Library loading, runtime ABI compatibility, symbol versioning, RegisterNatives, native call graphs and runtime dispatch not verified',
                              'Multiple possible exports or overloaded short names remain ambiguous; unmatched does not imply a broken binding'])
