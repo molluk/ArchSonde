@@ -87,6 +87,19 @@ class LinkTests(unittest.TestCase):
                            dict(source='java:run',target='java:ref',kind='candidate_call',resolution='resolved_external',evidence='inferred'),
                            dict(source='kt:file',target='kt:class',kind='contains'),dict(source='kt:class',target='kt:method',kind='contains')],limitations=[])
 
+
+    def test_explicit_gradle_source_set_nodes_take_precedence(self):
+        g=self._mixed_fixture()
+        g['nodes'][1]['path']='Caller.java'
+        g['nodes'][5]['path']='Api.kt'
+        g['nodes'].extend([dict(id='source:main',kind='gradle_source_set',source_set='main'),
+                           dict(id='source:test',kind='gradle_source_set',source_set='test')])
+        g['edges'].extend([dict(source='source:main',target='java:file',kind='contains'),
+                           dict(source='source:test',target='kt:file',kind='contains')])
+        result=link_language_calls(g)
+        self.assertEqual(result['cross_language_links']['dependency_blocked'],1)
+        self.assertFalse(any(e.get('analyzer')=='mixed_source_identity' for e in result['edges']))
+
     def test_source_set_direction_is_conservative(self):
         g=self._mixed_fixture()
         g['nodes'][1]['path']='app/src/main/java/Caller.java'
