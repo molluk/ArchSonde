@@ -84,3 +84,5 @@ JVM-01: shared Kotlin distribution preflight and toolchains form option added; u
 JVM-01: literal external GAV artifact declarations added to Gradle graphs, Studio and MCP. Version catalogs, resolved dependencies and classpath capture remain OPEN; no Gradle execution.
 
 JVM-01: default version catalog fixed library aliases and version references implemented; bundles, plugin aliases, rich versions, evaluated classpath and K2 remain OPEN.
+
+JVM-01: snapshot-wide grouping of distinct requested artifact versions and navigation to script declarations implemented. Resolved dependency conflicts, selected versions and variant classpaths remain OPEN.

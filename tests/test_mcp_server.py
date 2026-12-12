@@ -67,6 +67,16 @@ class McpTests(unittest.TestCase):
         self.assertEqual(edges[0]['line'], 4)
         self.assertEqual(edges[0]['catalog_alias'], 'libs.core')
 
+    def test_version_groups_metadata(self):
+        graph, _ = fixture()
+        graph['nodes'][0].update(kind='gradle_artifact_family', requested_version_count=2)
+        graph['edges'][0].update(kind='requested_artifact_version', request_count=3)
+        graph['artifact_version_group_count'] = 1
+        snapshot = SnapshotTools(graph)
+        self.assertEqual(snapshot.invoke('graph_summary', {})['artifact_version_group_count'], 1)
+        self.assertEqual(snapshot.invoke('find_nodes', {'query':'gradle_artifact_family'})['items'][0]['requested_version_count'], 2)
+        self.assertEqual(snapshot.invoke('get_neighbors', {'node':'a'})['outgoing']['items'][0]['request_count'], 3)
+
     def test_calls_and_cycle(self):
         r = self.snapshot.invoke('call_hierarchy', {'node':'a','depth':10})
         self.assertEqual(len(r['nodes']),2)

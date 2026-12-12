@@ -8,6 +8,7 @@ from .graph import scan
 from .gradle_source_sets import attach_source_sets
 from .gradle_artifacts import artifact_dependencies
 from .gradle_catalog import CATALOG_PATH, parse_catalog
+from .gradle_versions import attach_version_groups
 
 MAX_SCRIPT = 1024 * 1024
 PROJECT_PATH = re.compile(r":[A-Za-z0-9_.-]+(?::[A-Za-z0-9_.-]+)*\Z")
@@ -282,4 +283,4 @@ def gradle_graph(root: Path) -> dict:
             extra = dict(configuration=config, catalog_path=CATALOG_PATH, catalog_alias=accessor, catalog_key=alias)
             edge("file:" + rel, key, "candidate_catalog_artifact", "inferred", rel, line, **extra)
             edge(source, key, "candidate_uses_artifact", "inferred", rel, line, **extra)
-    return attach_source_sets(graph)
+    return attach_version_groups(attach_source_sets(graph))

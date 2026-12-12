@@ -50,6 +50,15 @@ class StudioTests(unittest.TestCase):
             self.assertIn(field, page)
         self.assertIn('e.configuration', page)
 
+    def test_version_groups_metadata(self):
+        graph = fixture()
+        graph['nodes'][0].update(kind='gradle_artifact_family', requested_version_count=2)
+        graph['edges'][0].update(kind='requested_artifact_version', request_count=3)
+        graph['artifact_version_group_count'] = 1
+        page = render_studio(graph, str)
+        for value in ('"requested_version_count":2', '"request_count":3', '"artifact_version_group_count":1'):
+            self.assertIn(value, page)
+
     def test_invalid_graph(self):
         graph = fixture()
         graph['edges'][0]['target'] = 'absent'

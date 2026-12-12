@@ -221,6 +221,9 @@
     "studio_artifact_group": "Artifact group",
     "studio_artifact_name": "Artifact name",
     "studio_requested_version": "Requested version",
+    "studio_requested_version_count": "Requested versions",
+    "studio_request_count": "Requests",
+    "studio_artifact_version_groups": "Libraries with multiple requested versions",
     "studio_source_sets": "source sets"
   }
 }

@@ -221,6 +221,9 @@
     "studio_artifact_group": "Группа артефакта",
     "studio_artifact_name": "Имя артефакта",
     "studio_requested_version": "Запрошенная версия",
+    "studio_requested_version_count": "Количество запрошенных версий",
+    "studio_request_count": "Количество запросов",
+    "studio_artifact_version_groups": "Библиотеки с разными запрошенными версиями",
     "studio_source_sets": "source sets"
   }
 }

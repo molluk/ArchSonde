@@ -272,3 +272,5 @@ The `kotlin_analysis` result reports version, family, adapter, missing JARs and 
 The existing `archsonde graph gradle PATH --output graph.json` command includes simple GAV artifact declarations. Open the same graph in Studio and search by group/name/version. Edges show the declared configuration and location. Different requested versions remain separate, not a claim of a selected version or conflict. The existing desktop Gradle operation uses the same analyzer.
 
 The same Gradle operation reads the default version catalog and links simple `implementation(libs.okhttp)` requests as inferred candidates. Catalog and build-script provenance is available on edges in Studio and MCP. Recognized but unresolved simple library references and unsupported catalog entries appear in graph diagnostics. Other DSL forms may be skipped. No Gradle execution is needed.
+
+Search for `gradle_artifact_family` in Studio or MCP to inspect libraries with multiple requested versions. Follow each version to its incoming declaration/reference edges for script locations. The coverage bar shows the number of such groups; this is not a Gradle conflict report.
