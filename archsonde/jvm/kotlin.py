@@ -1,6 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Семантический анализ Kotlin 1.9.0: K1 и явно выбранный экспериментальный FIR."""
-import base64
 import hashlib
 import os
 import re
@@ -12,6 +11,7 @@ import tempfile
 from archsonde.jvm.classpath import prepare_classpath
 from archsonde.jvm.source_scope import prepare_source_scope, source_walk, check_classpath_scope
 from archsonde.jvm.kotlin_toolchain import K1_JARS as JARS, require_k1, require_k2
+from archsonde.jvm.kotlin_protocol import helper_records
 
 MAX_FILES = 1500
 MAX_FILE = 1024 * 1024
@@ -122,13 +122,10 @@ def kotlin_graph(root, kotlin_home=None, java_executable=None, class_dirs=(), *,
                 raise ValueError('Kotlin output budget exceeded')
             allowed=set(paths)
             with output.open('r',encoding='ascii') as stream:
-                for record in stream:
-                    values=[base64.b64decode(v,validate=True).decode('utf-8') for v in record.rstrip('\n').split('\t')]
+                for values in helper_records(stream, version, fir=experimental_fir or k2_preview):
                     kind=values[0]
                     if kind=='coverage':
                         clean=values[1]=='clean'
-                        if values[2] != version:
-                            raise ValueError('Unexpected Kotlin helper version')
                         continue
                     if kind=='diagnostic':
                         _,path,line,code=values
