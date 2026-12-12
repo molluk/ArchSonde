@@ -15,6 +15,40 @@ def _valid_type(value):
         ord(ch) < 32 or ord(ch) == 127 for ch in value)
 
 
+def fir_type_metadata(values, version):
+    """Разбираем типизированный метод; старые записи не утверждают отсутствие receiver."""
+    if not _valid_type(values[11]):
+        raise ValueError('Invalid FIR return type')
+    pairs = list(zip(values[12::2], values[13::2]))
+    result = dict(kotlin_return_type=values[11], kotlin_value_parameters=[],
+                  kotlin_type_evidence='fir_debug_rendering')
+    shape = bool(pairs and pairs[0][1] == 'function_kind')
+    if shape:
+        value, _ = pairs.pop(0)
+        if value not in {'regular', 'suspend'}:
+            raise ValueError('Invalid FIR function kind')
+        result.update(kotlin_is_suspend=value == 'suspend', kotlin_extension_receiver=None,
+                      kotlin_context_types=[], kotlin_context_kind='receiver' if version == '1.9.0' else 'parameter')
+    if len(pairs) > MAX_FIR_PARAMETERS:
+        raise ValueError('Too many FIR parameters')
+    context_tag = 'context_receiver' if version == '1.9.0' else 'context_parameter'
+    rank = -1
+    for value, tag in pairs:
+        order = {'extension_receiver': 0, context_tag: 1, 'value': 2, 'vararg': 2}.get(tag, -1)
+        if not _valid_type(value) or order < 0 or order < rank or (order < 2 and not shape):
+            raise ValueError('Invalid FIR parameter type or order')
+        rank = order
+        if tag == 'extension_receiver':
+            if result['kotlin_extension_receiver'] is not None:
+                raise ValueError('Duplicate FIR extension receiver')
+            result['kotlin_extension_receiver'] = value
+        elif tag == context_tag:
+            result['kotlin_context_types'].append(value)
+        else:
+            result['kotlin_value_parameters'].append(dict(type=value, vararg=tag == 'vararg'))
+    return result
+
+
 def helper_records(stream, version, *, fir=False):
     """Диагностика, одна запись покрытия, объявления и вызовы — строго в этом порядке."""
     coverage = None
@@ -24,7 +58,7 @@ def helper_records(stream, version, *, fir=False):
                   for v in record.rstrip('\n').split('\t')]
         kind = values[0]
         extended = fir and kind in {'class', 'method'} and len(values) == FIELDS[kind] + 1
-        typed = fir and kind == 'method' and 12 <= len(values) <= 12 + 2 * MAX_FIR_PARAMETERS and len(values) % 2 == 0
+        typed = fir and kind == 'method' and 12 <= len(values) <= 12 + 2 * (MAX_FIR_PARAMETERS + 1) and len(values) % 2 == 0
         if kind not in FIELDS or (len(values) != FIELDS[kind] and not extended and not typed):
             raise ValueError('Invalid Kotlin helper record')
         if kind == 'diagnostic':
@@ -57,11 +91,9 @@ def helper_records(stream, version, *, fir=False):
             if not name or len(name) > 4096 or any(ord(ch) < 32 or ord(ch) == 127 for ch in name):
                 raise ValueError('Invalid FIR qualified symbol name')
         if typed:
-            if coverage != 'clean' or not _valid_type(values[11]):
-                raise ValueError('Invalid FIR return type or coverage')
-            for index in range(12, len(values), 2):
-                if not _valid_type(values[index]) or values[index + 1] not in {'value', 'vararg'}:
-                    raise ValueError('Invalid FIR parameter type')
+            if coverage != 'clean':
+                raise ValueError('Invalid FIR type coverage')
+            fir_type_metadata(values, version)
         yield values
     if coverage is None:
         raise ValueError('Missing Kotlin helper coverage')
