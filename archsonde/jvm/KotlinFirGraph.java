@@ -17,6 +17,9 @@ import org.jetbrains.kotlin.fir.references.FirResolvedNamedReference;
 import org.jetbrains.kotlin.fir.symbols.FirBasedSymbol;
 import org.jetbrains.kotlin.fir.symbols.impl.FirCallableSymbol;
 import org.jetbrains.kotlin.fir.types.ConeErrorType;
+import org.jetbrains.kotlin.fir.types.ConeKotlinType;
+import org.jetbrains.kotlin.fir.types.FirResolvedTypeRef;
+import org.jetbrains.kotlin.fir.types.FirTypeRef;
 import org.jetbrains.kotlin.fir.visitors.FirVisitor;
 import org.jetbrains.kotlin.modules.TargetId;
 import org.jetbrains.kotlin.platform.CommonPlatforms;
@@ -45,17 +48,36 @@ class KotlinFirGraph {
     }
     // Compiler rendering is display metadata, not a canonical type or JVM descriptor.
     static String typeText(FirCallableSymbol<?> symbol) {
-        var type = symbol.getResolvedReturnType();
-        if (type instanceof ConeErrorType) return null;
+        return typeText(symbol.getResolvedReturnType());
+    }
+    static String typeText(FirTypeRef ref) {
+        return ref instanceof FirResolvedTypeRef resolved ? typeText(resolved.getType()) : null;
+    }
+    static String typeText(ConeKotlinType type) {
+        if (type == null || type instanceof ConeErrorType) return null;
         String text = type.toString();
         return text.isEmpty() || text.length() > 4096 || text.codePoints().anyMatch(c -> c < 32 || c == 127) ? null : text;
     }
     static void emitMethod(FirSimpleFunction m, boolean clean, String... base) {
-        if (!clean || m.getValueParameters().size() > 255) { emit(base); return; }
+        if (!clean || m.getValueParameters().size() + m.getContextReceivers().size() + (m.getReceiverParameter() == null ? 0 : 1) > 255) { emit(base); return; }
         String result = typeText(m.getSymbol());
         if (result == null) { emit(base); return; }
         var fields = new ArrayList<>(Arrays.asList(base));
         fields.add(result);
+        fields.add(m.getStatus().isSuspend() ? "suspend" : "regular");
+        fields.add("function_kind");
+        if (m.getReceiverParameter() != null) {
+            String type = typeText(m.getReceiverParameter().getTypeRef());
+            if (type == null) { emit(base); return; }
+            fields.add(type);
+            fields.add("extension_receiver");
+        }
+        for (var receiver : m.getContextReceivers()) {
+            String type = typeText(receiver.getTypeRef());
+            if (type == null) { emit(base); return; }
+            fields.add(type);
+            fields.add("context_receiver");
+        }
         for (var p : m.getValueParameters()) {
             String type = typeText(p.getSymbol());
             if (type == null) { emit(base); return; }
