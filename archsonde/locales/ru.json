@@ -257,6 +257,9 @@
     "studio_resolved_version": "Версия из снимка",
     "studio_classpath_matches": "Сопоставленные запросы",
     "studio_classpath_unmatched_requests": "Запросы без совпадения",
-    "studio_classpath_unmatched_entries": "Элементы без совпадения"
+    "studio_classpath_unmatched_entries": "Элементы без совпадения",
+    "cli_source_classpath_manifest": "Выбранный снимок classpath компиляции (вместо ручных библиотек)",
+    "cli_source_classpath_root": "Корень проекта для путей снимка (по умолчанию каталог исходников)",
+    "cli_source_classpath_exclusive": "Выберите снимок classpath без ручных каталогов классов и библиотек"
   }
 }

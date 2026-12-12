@@ -6,8 +6,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import tempfile
-from archsonde.jvm.class_dirs import validate_class_dirs
-from archsonde.jvm.libraries import stage_libraries
+from archsonde.jvm.classpath import prepare_classpath
 
 MAX_FILES = 1500
 MAX_FILE = 1024 * 1024
@@ -16,12 +15,11 @@ MAX_OUTPUT = 32 * 1024 * 1024
 IGNORED = {'.git', '.gradle', '.idea', 'build', 'target', 'node_modules', 'dist', 'venv', '__pycache__'}
 
 
-def java_graph(root: Path, java_executable: Path | None = None, class_dirs=(), libraries=()) -> dict:
+def java_graph(root: Path, java_executable: Path | None = None, class_dirs=(), libraries=(), *, manifest=None, manifest_root=None, allowed_roots=()) -> dict:
     """Копируем ограниченный набор исходников во временную область и анализируем его."""
     root = root.resolve(strict=True)
     if not root.is_dir():
         raise ValueError('Expected a project directory')
-    class_dirs = validate_class_dirs(class_dirs)
     if java_executable is not None and (not java_executable.is_absolute() or not java_executable.is_file()):
         raise ValueError('JDK executable must be an absolute file path')
     java = str(java_executable) if java_executable is not None else shutil.which('java')
@@ -43,7 +41,8 @@ def java_graph(root: Path, java_executable: Path | None = None, class_dirs=(), l
 
     with tempfile.TemporaryDirectory(prefix='archsonde-java-') as tmp:
         work = Path(tmp)
-        staged, library_records = stage_libraries(libraries, work / 'libraries')
+        deps, dir_count, library_records, classpath_meta = prepare_classpath(root, work / 'libraries', class_dirs, libraries,
+            manifest=manifest, manifest_root=manifest_root, allowed_roots=allowed_roots)
         sources = work / 'sources'
         sources.mkdir()
         for folder, dirs, names in os.walk(root, followlinks=False):
@@ -73,7 +72,7 @@ def java_graph(root: Path, java_executable: Path | None = None, class_dirs=(), l
             manifest = work / 'files.txt'
             manifest.write_text('\n'.join(paths), encoding='utf-8')
             classpath = work / 'class-dirs.txt'
-            classpath.write_text('\n'.join(map(str, [*class_dirs, *staged])), encoding='utf-8')
+            classpath.write_text('\n'.join(map(str, deps)), encoding='utf-8')
             # Не наследуем опции запуска JVM, classpath и плагины из окружения.
             env = {k: v for k, v in os.environ.items() if k not in {'JDK_JAVA_OPTIONS', 'JAVA_TOOL_OPTIONS', '_JAVA_OPTIONS', 'CLASSPATH'}}
             output = work / 'output.txt'
@@ -120,8 +119,8 @@ def java_graph(root: Path, java_executable: Path | None = None, class_dirs=(), l
         else:
             clean = False
     return dict(schema_version=1, analysis='java_source', nodes=nodes, edges=edges, diagnostics=diagnostics,
-                complete=False, compiler_clean=clean and not diagnostics, explicit_class_dirs=len(class_dirs), libraries=library_records,
-                limitations=['Java only; explicit class directories and JAR/AAR classes; no automatic Gradle classpath or Kotlin analysis',
+                complete=False, compiler_clean=clean and not diagnostics, explicit_class_dirs=dir_count, libraries=library_records, classpath_snapshot=classpath_meta,
+                limitations=['Java only; manual or imported compile classpath; source walk is not filtered by Gradle variant; no Kotlin analysis',
                              'Compiler-selected static targets, not runtime dispatch; lambdas, initializers and implicit constructors omitted',
                              'No project execution; incomplete compiler context may yield candidate calls',
                              'JVM identities exclude constructors; coverage is partial'])

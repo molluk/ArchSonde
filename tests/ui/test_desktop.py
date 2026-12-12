@@ -441,3 +441,13 @@ class KotlinPreflightGuiTests(unittest.TestCase):
         self.assertEqual(args.module,':app')
         self.assertTrue(args.trust_build)
         self.assertEqual(args.gradle_executable,Path('local gradle/bin/gradle'))
+
+    def test_source_classpath_form_roundtrip(self):
+        for name in ('java','kotlin','build'):
+            op = next(c for c in operations() if c[0]==name)
+            values = {'path':'module dir','--classpath-manifest':'cp file.json','--classpath-root':'project root','--allow-root':['cache one','cache two']}
+            if name=='build': values['--analyzer']='java'
+            args=parse_args(build_parser(str,'test'),argv_for(op,values))
+            self.assertEqual(args.classpath_manifest,Path('cp file.json'))
+            self.assertEqual(args.classpath_root,Path('project root'))
+            self.assertEqual(args.allow_root,[Path('cache one'),Path('cache two')])

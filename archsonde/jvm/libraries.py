@@ -43,7 +43,7 @@ def class_path(name):
     return Path(*parts[:-1], parts[-1] + '.class')
 
 
-def stage_libraries(paths, root):
+def stage_libraries(paths, root, *, grouped=False):
     """Извлекаем только .class в собственные каталоги; manifest Class-Path игнорируется.
 
     Порядок каталогов соответствует аргументам. Не допускаем конфликтов между
@@ -52,7 +52,7 @@ def stage_libraries(paths, root):
     paths = list(paths or ())
     if len(paths) > MAX_JARS:
         raise ValueError('Too many library archives')
-    dirs, records, seen = [], [], set()
+    dirs, records, seen, groups = [], [], set(), []
     compressed = expanded = jar_count = nested_bytes = 0
 
     def stage_jar(raw):
@@ -90,6 +90,7 @@ def stage_libraries(paths, root):
         return count
 
     for path in paths:
+        start = len(dirs)
         path = Path(path)
         kind = path.suffix.lower()
         if kind not in {'.jar', '.aar'} or not path.is_file():
@@ -114,4 +115,5 @@ def stage_libraries(paths, root):
         if not count:
             raise ValueError('Library contains no supported JVM classes')
         records.append(dict(kind=kind[1:], sha256=digest, class_count=count))
-    return dirs, records
+        groups.append(dirs[start:])
+    return (dirs, records, groups) if grouped else (dirs, records)

@@ -92,3 +92,15 @@ class GroupedCliTests(unittest.TestCase):
             self.assertEqual(graph['classpath_match_count'],1)
             edge = next(e for e in graph['edges'] if e['kind']=='candidate_resolved_artifact')
             self.assertEqual(edge['resolution'],'different_version')
+
+    @patch('archsonde.cli.dispatch.java_graph')
+    @patch('archsonde.cli.dispatch.kotlin_graph')
+    def test_source_classpath_dispatch(self, kotlin, java):
+        for analyzer, handler in [('java',java),('kotlin',kotlin)]:
+            handler.return_value = {'fixture':True}
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(main(['graph',analyzer,'src','--classpath-manifest','cp.json',
+                    '--classpath-root','project','--allow-root','cache']),0)
+            self.assertEqual(handler.call_args.kwargs,dict(manifest=Path('cp.json'),manifest_root=Path('project'),allowed_roots=[Path('cache')]))
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            main(['graph','java','src','--classpath-manifest','cp.json','--class-dir','manual'])

@@ -92,3 +92,22 @@ class KotlinTests(unittest.TestCase):
             e = inspect_logs(g, log)['errors'][0]
             self.assertEqual(e['node_ids'], [])
             self.assertEqual(e['candidate_ids'], [methods['run']['id']])
+
+    @unittest.skipUnless(ready() and shutil.which('javac'), 'Kotlin 1.9.0 and JDK required')
+    def test_real_kotlin_snapshot_classpath(self):
+        import json
+        import subprocess
+        import zipfile
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);src=root/'src';src.mkdir();out=root/'classes';out.mkdir()
+            j=root/'SDK.java';j.write_text('package demo; public class SDK { public static void play() {} }',encoding='utf-8')
+            subprocess.run(['javac','-proc:none','-d',str(out),str(j)],check=True,timeout=20)
+            with zipfile.ZipFile(root/'sdk.jar','w') as jar:
+                jar.write(out/'demo/SDK.class','demo/SDK.class')
+            (src/'App.kt').write_text('package demo\nfun run() { SDK.play() }\n',encoding='utf-8')
+            manifest=root/'cp.json';manifest.write_text(json.dumps(dict(schema_version=2,module=':app',
+                configuration='debugCompileClasspath',entries=[dict(kind='jar',path='sdk.jar')])))
+            g=kotlin_graph(src,manifest=manifest,manifest_root=root)
+            self.assertTrue(g['compiler_clean'],g['diagnostics'])
+            self.assertTrue(any(n['name']=='demo.SDK.play' for n in g['nodes']))
+            self.assertEqual(g['classpath_snapshot']['entry_count'],1)

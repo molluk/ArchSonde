@@ -73,3 +73,19 @@ class LibraryTests(unittest.TestCase):
                 self.assertTrue(g['compiler_clean'],g['diagnostics'])
                 self.assertTrue(any(n['id']=='external:Ldemo/SDK;->play(I)V' for n in g['nodes']))
                 self.assertEqual(g['libraries'][0]['class_count'],1)
+
+    @unittest.skipUnless(shutil.which('java') and shutil.which('javac'), 'JDK required')
+    def test_real_java_snapshot_classpath(self):
+        import json
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);classes=root/'classes';classes.mkdir();app=root/'app';app.mkdir()
+            src=root/'SDK.java';src.write_text('package demo; public class SDK { public static void play(int x) {} }')
+            subprocess.run(['javac','-proc:none','-d',str(classes),str(src)],check=True,timeout=30)
+            (root/'sdk.jar').write_bytes(jar_bytes([('demo/SDK.class',(classes/'demo/SDK.class').read_bytes())]))
+            (app/'App.java').write_text('package demo; class App { void run() { SDK.play(1); } }')
+            manifest=root/'cp.json';manifest.write_text(json.dumps(dict(schema_version=1,module=':app',
+                configuration='debugCompileClasspath',entries=[dict(kind='jar',path='sdk.jar')])))
+            g=java_graph(app,manifest=manifest,manifest_root=root)
+            self.assertTrue(g['compiler_clean'],g['diagnostics'])
+            self.assertTrue(any(n['id']=='external:Ldemo/SDK;->play(I)V' for n in g['nodes']))
+            self.assertEqual(g['classpath_snapshot']['configuration'],'debugCompileClasspath')

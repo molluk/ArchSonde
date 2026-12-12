@@ -53,6 +53,14 @@ def main(argv=None) -> int:
         args.active_parser.print_help()
         return 0
     try:
+        source_cp = {}
+        if args.command in {'build', 'java', 'kotlin'}:
+            if args.classpath_manifest is not None or args.classpath_root is not None or args.allow_root:
+                if args.command == 'build' and args.analyzer not in {'java', 'kotlin'}:
+                    args.active_parser.error(tr('cli_jvm_source_only'))
+                if args.classpath_manifest is None or args.class_dir or getattr(args, 'library', None):
+                    args.active_parser.error(tr('cli_source_classpath_exclusive'))
+                source_cp = dict(manifest=args.classpath_manifest, manifest_root=args.classpath_root, allowed_roots=args.allow_root)
         if args.command == "locales":
             if args.save:
                 if language not in catalog.catalogs or fallback not in catalog.catalogs:
@@ -74,9 +82,9 @@ def main(argv=None) -> int:
             if args.analyzer == "binary":
                 result = binary_graph(args.path, args.calls)
             elif args.analyzer == "java":
-                result = java_graph(args.path, args.java_executable, args.class_dir, args.library)
+                result = java_graph(args.path, args.java_executable, args.class_dir, args.library, **source_cp)
             elif args.analyzer == "kotlin":
-                result = kotlin_graph(args.path, args.kotlin_home, args.java_executable, args.class_dir)
+                result = kotlin_graph(args.path, args.kotlin_home, args.java_executable, args.class_dir, **source_cp)
             else:
                 result = {"inventory": scan, "gradle": gradle_graph, "binary": binary_graph, "jvm": jvm_binary_graph}[args.analyzer](args.path)
         elif args.command == "scan":
@@ -112,9 +120,9 @@ def main(argv=None) -> int:
                     emit_result(page, args.output, html=True)
                 return 0
         elif args.command == "kotlin":
-            result = kotlin_graph(args.path, args.kotlin_home, args.java_executable, args.class_dir)
+            result = kotlin_graph(args.path, args.kotlin_home, args.java_executable, args.class_dir, **source_cp)
         elif args.command == "java":
-            result = java_graph(args.path, args.java_executable, args.class_dir, args.library)
+            result = java_graph(args.path, args.java_executable, args.class_dir, args.library, **source_cp)
         elif args.command == "hierarchy":
             result = hierarchy(load_graph(args.graph), args.node, args.direction, args.depth, args.limit)
         elif args.command == "studio":

@@ -321,3 +321,11 @@ archsonde graph gradle /local/project --output static.json
 archsonde graph classpath /local/project snapshot.json --allow-root /local/gradle-cache --structure static.json --output reconciled.json
 archsonde graph studio reconciled.json --output reconciled.html
 ```
+
+### Analyze sources with a compile classpath snapshot
+Use the new fields in the existing Java/Kotlin/build forms, or the corresponding CLI options. Select the relevant source directory; the manifest root is separate and defaults to the source directory. Do not combine the manifest with `--class-dir` or `--library`. These example paths are placeholders. Source paths in these graphs are relative to the selected source directory, so do not merge them blindly with a project-root inventory.
+
+```sh
+archsonde graph java /local/project/app/src/main --classpath-manifest snapshot.json --classpath-root /local/project --allow-root /local/gradle-cache --output java.json
+archsonde graph kotlin /local/project/app/src/main --classpath-manifest snapshot.json --classpath-root /local/project --allow-root /local/gradle-cache --output kotlin.json
+```

@@ -257,6 +257,9 @@
     "studio_resolved_version": "Reported version",
     "studio_classpath_matches": "Matched requests",
     "studio_classpath_unmatched_requests": "Requests without match",
-    "studio_classpath_unmatched_entries": "Entries without match"
+    "studio_classpath_unmatched_entries": "Entries without match",
+    "cli_source_classpath_manifest": "Selected compile classpath manifest (instead of manual libraries)",
+    "cli_source_classpath_root": "Project root for manifest paths (defaults to source directory)",
+    "cli_source_classpath_exclusive": "Select a classpath manifest without manual class directories or libraries"
   }
 }
