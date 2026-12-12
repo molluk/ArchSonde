@@ -176,6 +176,7 @@
     "gui_html_extension": "Choose a filename ending in .html or .htm.",
     "cli_class_dir": "Compiled JVM class directory (repeatable; Java only)",
     "cli_link_calls": "Match external JVM calls across declared project dependencies",
-    "cli_library": "Local JAR/AAR library (repeatable; Java only)"
+    "cli_library": "Local JAR/AAR library (repeatable; Java only)",
+    "cli_jvm": "Build a JVM bytecode graph from CLASS, JAR or AAR"
   }
 }

@@ -11,6 +11,7 @@ from .adapters import clone_repo, devices, doctor, mirror
 from .graph import neighbors, scan
 from .gradle import gradle_graph
 from .binary import binary_graph
+from .jvm_binary import jvm_binary_graph
 from .remote import remote_tree
 from .compare import compare, load_graph, render_html
 from .java import java_graph
@@ -60,11 +61,13 @@ def main(argv=None) -> int:
             if args.analyzer == "java":
                 result = java_graph(args.path, args.java_executable, args.class_dir, args.library)
             else:
-                result = {"inventory": scan, "gradle": gradle_graph, "binary": binary_graph}[args.analyzer](args.path)
+                result = {"inventory": scan, "gradle": gradle_graph, "binary": binary_graph, "jvm": jvm_binary_graph}[args.analyzer](args.path)
         elif args.command == "scan":
             result = scan(args.path)
         elif args.command == "gradle":
             result = gradle_graph(args.path)
+        elif args.command == "jvm":
+            result = jvm_binary_graph(args.path)
         elif args.command == "binary":
             result = binary_graph(args.path)
         elif args.command == "remote-tree":

@@ -240,6 +240,8 @@ def launch(tr, language, fallback, locale_dir=None, languages=()):
                             except ValueError:
                                 messagebox.showerror('ArchSonde', tr('gui_invalid') + ': ' + name)
                                 return
+                        elif name == 'path' and current[0] == 'jvm':
+                            value = filedialog.askopenfilename(filetypes=[('JVM', '*.class *.jar *.aar')])
                         elif name == 'path' and current[0] not in ('binary',):
                             value = filedialog.askdirectory() if messagebox.askyesno('ArchSonde', tr('gui_choose_directory')) else filedialog.askopenfilename()
                         elif multi:

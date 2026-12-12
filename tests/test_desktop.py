@@ -255,3 +255,34 @@ class DesktopTests(unittest.TestCase):
                 launch(str, 'en', 'ru')
         finally:
             root.destroy()
+
+    def test_jvm_picker(self):
+        """Кнопка выбора артефакта JVM и передача пути в общий CLI."""
+        try:
+            import tkinter as tk
+            from tkinter import ttk
+            root = tk.Tk()
+        except Exception:
+            self.skipTest('Tk display unavailable')
+        try:
+            def children(w):
+                for c in w.winfo_children():
+                    yield c
+                    yield from children(c)
+            def inspect():
+                root.update()
+                tree = next(w for w in children(root) if isinstance(w, ttk.Treeview))
+                tree.selection_set('jvm'); root.update()
+                entry = next(w for w in children(root) if w.winfo_name() == 'arg_path')
+                browse = next(w for w in entry.master.grid_slaves(row=entry.grid_info()['row']) if isinstance(w, ttk.Button))
+                with patch('tkinter.filedialog.askopenfilename', side_effect=['/my SDK.aar', '']):
+                    browse.invoke(); browse.invoke()
+                self.assertEqual(entry.get(), '/my SDK.aar')
+                op = next(c for c in operations() if c[0] == 'jvm')
+                args = parse_args(build_parser(str, 'test'), argv_for(op, {'path':entry.get()}))
+                self.assertEqual(args.path, Path('/my SDK.aar'))
+                self.assertEqual(args.command, 'jvm')
+            with patch('tkinter.Tk', return_value=root), patch.object(root, 'mainloop', side_effect=inspect):
+                launch(str, 'en', 'ru')
+        finally:
+            root.destroy()

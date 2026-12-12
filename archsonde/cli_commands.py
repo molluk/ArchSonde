@@ -14,6 +14,7 @@ COMMANDS = (
     ('gradle', 'graph', 'gradle', 'cli_gradle'),
     ('java', 'graph', 'java', 'cli_java'),
     ('binary', 'graph', 'binary', 'cli_binary'),
+    ('jvm', 'graph', 'jvm', 'cli_jvm'),
     ('compare', 'graph', 'compare', 'cli_compare'),
     ('neighbors', 'graph', 'neighbors', 'cli_neighbors'),
     ('hierarchy', 'graph', 'hierarchy', 'cli_hierarchy'),
@@ -66,16 +67,16 @@ class HintParser(argparse.ArgumentParser):
 def arguments(parser, command, tr):
     """Аргументы регистрируются один раз логически и доступны во всех алиасах."""
     add = parser.add_argument
-    if command in {'scan', 'gradle', 'java', 'binary', 'build', 'remote-tree', 'compare', 'neighbors', 'hierarchy', 'studio', 'workspace-view', 'workspace-studio', 'logs-analyze', 'logs-studio', 'logs-report'}:
+    if command in {'scan', 'gradle', 'java', 'binary', 'jvm', 'build', 'remote-tree', 'compare', 'neighbors', 'hierarchy', 'studio', 'workspace-view', 'workspace-studio', 'logs-analyze', 'logs-studio', 'logs-report'}:
         add('--output', type=Path, help=tr('cli_output_file'))
-    if command in {'scan', 'gradle', 'binary', 'java', 'build'}:
+    if command in {'scan', 'gradle', 'binary', 'jvm', 'java', 'build'}:
         add('path', type=Path, help=tr('cli_path'))
     if command in {'java', 'build'}:
         add('--java-executable', type=Path, help=tr('cli_java_executable'))
         add('--class-dir', action='append', type=Path, help=tr('cli_class_dir'))
         add('--library', action='append', type=Path, help=tr('cli_library'))
     if command == 'build':
-        add('--analyzer', choices=['inventory', 'gradle', 'java', 'binary'], default='inventory', help=tr('cli_analyzer'))
+        add('--analyzer', choices=['inventory', 'gradle', 'java', 'binary', 'jvm'], default='inventory', help=tr('cli_analyzer'))
     if command in {'clone', 'remote-tree'}:
         add('url', help=tr('cli_url'))
     if command == 'clone':
