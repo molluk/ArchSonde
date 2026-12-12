@@ -23,7 +23,7 @@ class StudioTests(unittest.TestCase):
     def test_jvm_identity_and_cross_language_provenance(self):
         graph=fixture()
         graph['nodes'][1].update(jvm_descriptor='Ldemo/Api;',jvm_name='play',jvm_signature='(I)V',
-                                 jvm_identity_evidence='k1_conservative',external_identity='Ldemo/Api;->play(I)V')
+                                 jvm_identity_evidence='k1_conservative',external_identity='Ldemo/Api;->play(I)V',source_set='main',source_root_kind='kotlin',module_id='module:app')
         graph['edges'][1].update(analyzer='mixed_source_identity',external_reference='ref:1',
                                  original_resolution='resolved_external')
         graph['cross_language_links']=dict(matched=1,ambiguous=0,unmatched=0,dependency_blocked=0,budget_exceeded=0)
@@ -32,6 +32,7 @@ class StudioTests(unittest.TestCase):
         self.assertIn('"external_identity":"Ldemo/Api;->play(I)V"',page)
         self.assertIn('"analyzer":"mixed_source_identity"',page)
         self.assertIn('"cross_language_links"',page)
+        self.assertIn('"source_set":"main"',page)
 
     def test_invalid_graph(self):
         graph = fixture()
