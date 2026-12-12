@@ -8,7 +8,7 @@ PROTOCOL = '2025-06-18'
 MAX_MESSAGE = 256 * 1024
 MAX_RESULT = 256 * 1024
 NODE_FIELDS = ('id', 'kind', 'name', 'path', 'line', 'evidence', 'project_id', 'jvm_descriptor', 'jvm_name', 'jvm_signature', 'descriptor', 'signature', 'sha256', 'class_major', 'class_minor', 'original_name', 'original_signature', 'original_descriptor', 'mapping_evidence', 'jvm_identity_evidence', 'external_identity', 'source_set', 'source_root_kind', 'module_id', 'artifact_group', 'artifact_name', 'requested_version', 'requested_version_count', 'plugin_id', 'build_type', 'flavor_dimension', 'language', 'source_analysis', 'source_node_id', 'semantic_analysis', 'semantic_node_id', 'semantic_sha256', 'file_match')
-EDGE_FIELDS = ('source', 'target', 'kind', 'evidence', 'path', 'line', 'configuration', 'catalog_path', 'catalog_alias', 'catalog_key', 'catalog_bundle', 'plugin_apply', 'request_count', 'resolution', 'link_status', 'offset', 'offset_unit', 'dex_offset', 'opcode', 'reference_index', 'source_line', 'source_file', 'line_evidence', 'source_analysis', 'source_edge_index', 'analyzer', 'external_reference', 'original_resolution')
+EDGE_FIELDS = ('source', 'target', 'kind', 'evidence', 'path', 'line', 'configuration', 'variant_scope', 'dependency_bucket', 'catalog_path', 'catalog_alias', 'catalog_key', 'catalog_bundle', 'plugin_apply', 'request_count', 'resolution', 'link_status', 'offset', 'offset_unit', 'dex_offset', 'opcode', 'reference_index', 'source_line', 'source_file', 'line_evidence', 'source_analysis', 'source_edge_index', 'analyzer', 'external_reference', 'original_resolution')
 CALLS = {'calls', 'candidate_call', 'unresolved_call', 'observed_call'}
 STR = {'type': 'string', 'minLength': 1, 'maxLength': 4096}
 LIMIT = {'type': 'integer', 'minimum': 1, 'maximum': 100, 'default': 30}
@@ -54,7 +54,7 @@ class SnapshotTools:
             self.inc[e['target']].append(e)
             self.out[e['source']].append(e)
         self.hash = hashlib.sha256(json.dumps(graph, sort_keys=True, ensure_ascii=True, separators=(',', ':')).encode('ascii')).hexdigest()
-        self.meta = dict(analysis=graph.get('analysis'), complete=graph.get('complete'), graph_sha256=self.hash, nodes=len(self.nodes), edges=len(self.edges), kinds=dict(Counter(n.get('kind', 'unknown') for n in self.nodes.values())), diagnostics_count=len(graph.get('diagnostics', [])), cross_language_links=graph.get('cross_language_links'), cross_project_links=graph.get('cross_project_links'), source_set_count=graph.get('source_set_count'), artifact_version_group_count=graph.get('artifact_version_group_count'), android_variant_candidate_count=graph.get('android_variant_candidate_count'))
+        self.meta = dict(analysis=graph.get('analysis'), complete=graph.get('complete'), graph_sha256=self.hash, nodes=len(self.nodes), edges=len(self.edges), kinds=dict(Counter(n.get('kind', 'unknown') for n in self.nodes.values())), diagnostics_count=len(graph.get('diagnostics', [])), cross_language_links=graph.get('cross_language_links'), cross_project_links=graph.get('cross_project_links'), source_set_count=graph.get('source_set_count'), artifact_version_group_count=graph.get('artifact_version_group_count'), android_variant_candidate_count=graph.get('android_variant_candidate_count'), android_variant_dependency_count=graph.get('android_variant_dependency_count'))
         self.errors = None
         if report is not None:
             if report.get('schema_version') != 1 or report.get('analysis') != 'log_inspection' or report.get('graph_sha256') != self.hash or len(report['errors']) > 500:

@@ -175,6 +175,40 @@ class GradleTests(unittest.TestCase):
             self.assertEqual({nodes[e['target']]['source_set'] for e in graph['edges'] if e['source']==variant['id'] and e['kind']=='candidate_variant_source_set'}, {'main','demo','debug','demoDebug'})
             self.assertEqual(graph,gradle_graph(root))
 
+    def test_android_variant_dependencies(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root/'settings.gradle.kts').write_text('include(":app",":core")')
+            (root/'app').mkdir()
+            (root/'core').mkdir()
+            (root/'core/build.gradle.kts').write_text('dependencies { implementation("demo:other:1") }')
+            (root/'app/build.gradle.kts').write_text('''
+android {
+ buildTypes { debug {}; release {} }
+ flavorDimensions += listOf("mode")
+ productFlavors { create("free") { dimension = "mode" } }
+}
+dependencies {
+ implementation("demo:base:1")
+ debugImplementation(project(":core"))
+ releaseRuntimeOnly("demo:release:1")
+ freeDebugImplementation("demo:debug:1")
+ testImplementation("demo:test:1")
+}
+''')
+            graph = gradle_graph(root)
+            nodes = {n['id']:n for n in graph['nodes']}
+            found = {}
+            for edge in graph['edges']:
+                if edge['kind']=='candidate_variant_dependency':
+                    found.setdefault(nodes[edge['source']]['name'],set()).add(edge['target'])
+                    self.assertEqual(edge['path'],'app/build.gradle.kts')
+                    self.assertEqual(edge['evidence'],'inferred')
+            self.assertEqual(found,{'freeDebug':{'gradle_artifact:demo:base:1','gradle::core','gradle_artifact:demo:debug:1'},
+                                    'freeRelease':{'gradle_artifact:demo:base:1','gradle_artifact:demo:release:1'}})
+            self.assertEqual(graph['android_variant_dependency_count'],5)
+            self.assertEqual(graph,gradle_graph(root))
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -160,3 +160,6 @@ Python modules and regression imports migrated to subsystem packages. Full local
 
 ### JVM-01 — Android variant candidates
 Six isolated tests of `variants.py` and `test_variants.py` ran successfully on Linux with synthetic tokens and graph data. Kotlin/Groovy syntax, dimension order, filters, malformed input, budget and same-module source links covered. Expected tested Git blobs: `595a04be3d188c776c359c6020f2fb880fdb5fcd` and `ea84cae8a73d74c1b68d9227d2d261ad6ef541a0`. Real-lexer graph regression added but not executed; Studio/MCP and full acceptance OPEN.
+
+### JVM-01 — variant dependency candidates
+2026-12-12, Linux / Python 3.13.5: 5/5 isolated tests passed (`python -m unittest tests.gradle.test_variant_dependencies -v`). Synthetic graphs cover scope selection, isolation, catalog provenance, idempotence and per-variant budget. Tested blobs `f9398632ce888adf55388118473728f4c2d2f339` and `ee06a83dd0677c4b1e4d9543a8c570c73f257dc2`. Real-lexer graph regression added, not executed. Studio/MCP and full acceptance OPEN.

@@ -179,6 +179,7 @@ def gradle_graph(root: Path) -> dict:
         "Conventional folder mapping is inferred, not the evaluated Gradle model",
         "Custom Java/Kotlin roots cover literal additive srcDir/srcDirs only; membership remains inferred",
         "Android variants are partial candidates from explicit literal build types and flavors; no evaluated AGP model",
+        "Variant dependency links are name-based candidates from same-script requests, not resolved classpaths",
         "External artifacts are literal fixed GAV requests; no resolved versions, classpath or transitives",
         "Default version catalog references are candidates, not evaluated accessors; simple bundles and plugin requests only; no rich versions",
     ])

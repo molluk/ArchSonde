@@ -4,6 +4,7 @@ from collections import defaultdict
 from itertools import product
 from math import prod
 import re
+from archsonde.gradle.variant_dependencies import attach_variant_dependencies
 
 NAME = re.compile(r'[a-z][A-Za-z0-9_]{0,79}\Z')
 MAX_VARIANTS = 256
@@ -179,6 +180,7 @@ def attach_variants(graph, models):
         if n.get('kind') == 'gradle_source_set':
             roots[n.get('module_id'), n.get('source_set')].append(n['id'])
     count = 0
+    dependency_scopes = []
     for owner, script, model in models:
         if owner not in nodes or 'file:' + script not in nodes:
             continue
@@ -215,6 +217,7 @@ def attach_variants(graph, models):
             continue
         for name, build_type, flavors, sets in variants:
             key = add_node('android_variant', name, 'inferred', build_type=build_type)
+            dependency_scopes.append((key, script, sets))
             edge(owner, key, 'candidate_android_variant')
             edge(key, keys['types',build_type], 'variant_build_type')
             for flavor in flavors:
@@ -224,4 +227,4 @@ def attach_variants(graph, models):
                     edge(key, sid, 'candidate_variant_source_set')
             count += 1
     graph['android_variant_candidate_count'] = count
-    return graph
+    return attach_variant_dependencies(graph, dependency_scopes)

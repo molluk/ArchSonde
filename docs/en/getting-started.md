@@ -280,3 +280,5 @@ The Gradle operation also indexes simple `libs.bundles.*` and `alias(libs.plugin
 The same Gradle operation now lists literal additive Java/Kotlin source roots. Select a `gradle_source_set` in Studio and inspect incoming `declares_source_root` edges and outgoing candidate file membership. This is not the evaluated Gradle source model.
 
 The existing Gradle graph operation now includes `android_build_type`, `android_flavor_dimension`, `android_product_flavor` and `android_variant` nodes. Select a variant candidate in Studio or MCP to inspect its components and candidate source sets; no build is started.
+
+In the existing Gradle graph operation select an Android variant candidate and inspect outgoing `candidate_variant_dependency` edges. Original configuration, scope and bucket distinguish common, build-type and flavor-specific requests. This is a candidate dependency view, not a Gradle resolution report.

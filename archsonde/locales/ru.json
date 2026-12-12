@@ -231,5 +231,8 @@
     },
     "studio_build_type": "Тип сборки",
     "studio_flavor_dimension": "Измерение flavor",
-    "studio_android_variant_candidates": "Кандидаты вариантов Android"
+    "studio_android_variant_candidates": "Кандидаты вариантов Android",
+    "studio_variant_scope": "Область варианта",
+    "studio_dependency_bucket": "Тип конфигурации",
+    "studio_android_variant_dependencies": "Кандидаты зависимостей вариантов"
 }
