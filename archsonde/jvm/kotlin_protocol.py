@@ -14,7 +14,8 @@ def helper_records(stream, version, *, fir=False):
         values = [base64.b64decode(v, validate=True).decode('utf-8')
                   for v in record.rstrip('\n').split('\t')]
         kind = values[0]
-        if kind not in FIELDS or len(values) != FIELDS[kind]:
+        extended = fir and kind in {'class', 'method'} and len(values) == FIELDS[kind] + 1
+        if kind not in FIELDS or (len(values) != FIELDS[kind] and not extended):
             raise ValueError('Invalid Kotlin helper record')
         if kind == 'diagnostic':
             if coverage is not None:
@@ -39,8 +40,12 @@ def helper_records(stream, version, *, fir=False):
                     raise ValueError('Resolved Kotlin call in partial compiler output')
                 if fir and (status.endswith('_external') or any(values[8:])):
                     raise ValueError('Unexpected FIR JVM identity')
-            elif fir and any(values[6:]):
+            elif fir and any(values[6:FIELDS[kind]]):
                 raise ValueError('Unexpected FIR JVM identity')
+        if extended:
+            name = values[-1]
+            if not name or len(name) > 4096 or any(ord(ch) < 32 or ord(ch) == 127 for ch in name):
+                raise ValueError('Invalid FIR qualified symbol name')
         yield values
     if coverage is None:
         raise ValueError('Missing Kotlin helper coverage')
