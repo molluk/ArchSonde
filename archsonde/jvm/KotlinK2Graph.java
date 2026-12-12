@@ -18,6 +18,7 @@ import org.jetbrains.kotlin.fir.expressions.*;
 import org.jetbrains.kotlin.fir.references.FirResolvedNamedReference;
 import org.jetbrains.kotlin.fir.symbols.FirBasedSymbol;
 import org.jetbrains.kotlin.fir.symbols.impl.FirCallableSymbol;
+import org.jetbrains.kotlin.fir.types.ConeErrorType;
 import org.jetbrains.kotlin.fir.visitors.FirVisitor;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
@@ -41,9 +42,30 @@ class KotlinK2Graph {
     static String line(FirFile f, int offset) {
         return Integer.toString(f.getSourceFileLinesMapping().getLineByOffset(offset)+1);
     }
+    // Compiler rendering is display metadata, not a canonical type or JVM descriptor.
+    static String typeText(FirCallableSymbol<?> symbol) {
+        var type = symbol.getResolvedReturnType();
+        if (type instanceof ConeErrorType) return null;
+        String text = type.toString();
+        return text.isEmpty() || text.length() > 4096 || text.codePoints().anyMatch(c -> c < 32 || c == 127) ? null : text;
+    }
+    static void emitMethod(FirSimpleFunction m, boolean clean, String... base) {
+        if (!clean || m.getValueParameters().size() > 255) { emit(base); return; }
+        String result = typeText(m.getSymbol());
+        if (result == null) { emit(base); return; }
+        var fields = new ArrayList<>(Arrays.asList(base));
+        fields.add(result);
+        for (var p : m.getValueParameters()) {
+            String type = typeText(p.getSymbol());
+            if (type == null) { emit(base); return; }
+            fields.add(type);
+            fields.add(p.isVararg() ? "vararg" : "value");
+        }
+        emit(fields.toArray(String[]::new));
+    }
     record Body(FirFile file, String path, String id, FirSimpleFunction function) {}
     static void declarations(FirFile f, String path, List<FirDeclaration> declarations, String parent,
-                             Map<FirBasedSymbol<?>,String> ids, List<Body> bodies) {
+                             Map<FirBasedSymbol<?>,String> ids, List<Body> bodies, boolean clean) {
         for (var d : declarations) {
             if (!real(d)) continue;
             int offset = d.getSource().getStartOffset();
@@ -51,10 +73,10 @@ class KotlinK2Graph {
             if (d instanceof FirRegularClass c && !c.getName().isSpecial()) {
                 emit("class",id,c.getName().asString(),path,line(f,offset),parent,"",
                         c.getSymbol().getClassId().asSingleFqName().asString());
-                declarations(f,path,c.getDeclarations(),id,ids,bodies);
+                declarations(f,path,c.getDeclarations(),id,ids,bodies,clean);
             } else if (d instanceof FirSimpleFunction m && !m.getName().isSpecial()) {
                 ids.put(m.getSymbol(),id);
-                emit("method",id,m.getName().asString(),path,line(f,offset),parent,"","","","",
+                emitMethod(m,clean,"method",id,m.getName().asString(),path,line(f,offset),parent,"","","","",
                         m.getSymbol().getCallableId().asSingleFqName().asString());
                 bodies.add(new Body(f,path,id,m));
             }
@@ -111,7 +133,7 @@ class KotlinK2Graph {
             emit("coverage",clean?"clean":"partial","2.2.20");
             Map<FirBasedSymbol<?>,String> ids = new IdentityHashMap<>();
             List<Body> bodies = new ArrayList<>();
-            for (var entry : files.entrySet()) declarations(entry.getValue(),entry.getKey(),entry.getValue().getDeclarations(),"file:"+entry.getKey(),ids,bodies);
+            for (var entry : files.entrySet()) declarations(entry.getValue(),entry.getKey(),entry.getValue().getDeclarations(),"file:"+entry.getKey(),ids,bodies,clean);
             for (Body body : bodies) if (body.function().getBody()!=null) {
                 Set<Integer> offsets = new HashSet<>();
                 body.function().getBody().accept(new FirVisitor<Void,Void>() {
