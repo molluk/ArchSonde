@@ -58,13 +58,21 @@ class KotlinK2Graph {
         return text.isEmpty() || text.length() > 4096 || text.codePoints().anyMatch(c -> c < 32 || c == 127) ? null : text;
     }
     static void emitMethod(FirSimpleFunction m, boolean clean, String... base) {
-        if (!clean || m.getValueParameters().size() + m.getContextParameters().size() + (m.getReceiverParameter() == null ? 0 : 1) > 255) { emit(base); return; }
+        if (!clean || m.getTypeParameters().size() + m.getValueParameters().size() + m.getContextParameters().size() + (m.getReceiverParameter() == null ? 0 : 1) > 255) { emit(base); return; }
         String result = typeText(m.getSymbol());
         if (result == null) { emit(base); return; }
         var fields = new ArrayList<>(Arrays.asList(base));
         fields.add(result);
         fields.add(m.getStatus().isSuspend() ? "suspend" : "regular");
         fields.add("function_kind");
+        for (var parameter : m.getTypeParameters()) {
+            String name = parameter.getName().asString();
+            if (name.length() > 255 || !name.matches("[A-Za-z_][A-Za-z0-9_]*")) { emit(base); return; }
+            var bounds = parameter.getSymbol().getResolvedBounds();
+            String bound = !parameter.isReified() && bounds.size() == 1 ? typeText(bounds.get(0)) : null;
+            fields.add(bound == null ? "" : bound);
+            fields.add("type_parameter:" + name);
+        }
         if (m.getReceiverParameter() != null) {
             String type = typeText(m.getReceiverParameter().getTypeRef());
             if (type == null) { emit(base); return; }
@@ -96,10 +104,16 @@ class KotlinK2Graph {
                 var classId = c.getSymbol().getClassId();
                 String qualified = classId.asSingleFqName().asString();
                 if (clean) {
+                    int arity = c.getTypeParameters().size();
                     boolean reference = !classId.isLocal() && !c.getStatus().isInline() && !c.getStatus().isValue()
-                            && !c.getStatus().isExpect() && c.getTypeParameters().isEmpty();
-                    emit("class",id,c.getName().asString(),path,line(f,offset),parent,"",qualified,
-                            classId.asString(),reference ? "reference" : "unsupported");
+                            && !c.getStatus().isExpect();
+                    String shape = !reference || arity > 255 || (arity > 0 && c.getStatus().isInner())
+                            ? "unsupported" : arity == 0 ? "reference" : "generic_reference";
+                    if (arity <= 255)
+                        emit("class",id,c.getName().asString(),path,line(f,offset),parent,"",qualified,
+                                classId.asString(),shape,Integer.toString(arity));
+                    else emit("class",id,c.getName().asString(),path,line(f,offset),parent,"",qualified,
+                            classId.asString(),"unsupported");
                 } else emit("class",id,c.getName().asString(),path,line(f,offset),parent,"",qualified);
                 declarations(f,path,c.getDeclarations(),id,ids,bodies,clean);
             } else if (d instanceof FirSimpleFunction m && !m.getName().isSpecial()) {
