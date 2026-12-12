@@ -212,11 +212,6 @@
     "studio_cross_language_links": "Java ↔ Kotlin links",
     "studio_cross_language_matched": "matched",
     "studio_cross_language_ambiguous": "ambiguous",
-    "studio_cross_language_unmatched": "unmatched",
-    "studio_source_set": "Gradle source set",
-    "studio_source_root_kind": "Source-root kind",
-    "studio_module_id": "Owning module",
-    "studio_language": "Language",
-    "studio_source_sets": "source sets"
+    "studio_cross_language_unmatched": "unmatched"
   }
 }

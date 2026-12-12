@@ -212,11 +212,6 @@
     "studio_cross_language_links": "Связи Java ↔ Kotlin",
     "studio_cross_language_matched": "сопоставлено",
     "studio_cross_language_ambiguous": "неоднозначно",
-    "studio_cross_language_unmatched": "не сопоставлено",
-    "studio_source_set": "Gradle source set",
-    "studio_source_root_kind": "Тип корня исходников",
-    "studio_module_id": "Модуль-владелец",
-    "studio_language": "Язык",
-    "studio_source_sets": "source sets"
+    "studio_cross_language_unmatched": "не сопоставлено"
   }
 }
