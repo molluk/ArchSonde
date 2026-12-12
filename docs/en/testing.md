@@ -115,3 +115,6 @@ Linux, Python 3.13, JDK 21: 13/13 isolated analyzer tests (5 new, 8 previous). R
 
 ### BIN-01 / LOG-01 / GUI-01 — name mapping
 Isolated Linux, Python 3.13.5, Tk under Xvfb: 19/19 passed (6 mapping, 13 GUI). Exact signatures, arrays, input preservation, hashes, ranges/inline ambiguity, R8 metadata, duplicates, limit, log candidates, mapping.txt picker and all registered operations tested. GUI external handlers mocked. Real R8 files, build correspondence, full Retrace, full CLI, browser and MCP remain unverified. No GitHub Actions.
+
+### JVM-01 / GUI-01 — initial Kotlin semantic analysis
+Linux, Python 3.13.5, Kotlin 1.9.0, JDK 21.0.12.1: 19/19 isolated test_kotlin and test_desktop tests passed (xvfb-run -a python -m unittest discover -s tests -v in isolated suite). Five analyzer tests: invalid distribution, real Int/Long overloads, extensions, cross-file calls, .kts/build exclusion, no generated classes/string literals in graph, unresolved reference, trusted Java class directory, budget without process invocation. 14 GUI tests: previous forms/buttons and new Kotlin directory picker, shared parser roundtrip. GUI external handlers mocked. Clone blocked by DNS; full suite, end-to-end CLI, browser/MCP, Android, K2 and other OS unverified. No GitHub Actions.

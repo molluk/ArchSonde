@@ -348,3 +348,37 @@ class DesktopTests(unittest.TestCase):
                 launch(str, 'en', 'ru')
         finally:
             root.destroy()
+
+    def test_kotlin_home_picker(self):
+        """Выбор локальной дистрибуции Kotlin в обеих формах."""
+        try:
+            import tkinter as tk
+            from tkinter import ttk
+            root = tk.Tk()
+        except Exception:
+            self.skipTest('Tk display unavailable')
+        try:
+            def children(w):
+                for c in w.winfo_children():
+                    yield c
+                    yield from children(c)
+            def inspect():
+                root.update()
+                tree = next(w for w in children(root) if isinstance(w, ttk.Treeview))
+                for opid in ('kotlin', 'build'):
+                    tree.selection_set(opid); root.update()
+                    entry = next(w for w in children(root) if w.winfo_name() == 'arg_kotlin_home')
+                    browse = next(w for w in entry.master.grid_slaves(row=entry.grid_info()['row']) if isinstance(w, ttk.Button))
+                    with patch('tkinter.filedialog.askdirectory', side_effect=['/Kotlin 1.9.0', '']):
+                        browse.invoke(); browse.invoke()
+                    self.assertEqual(entry.get(), '/Kotlin 1.9.0')
+                    op = next(c for c in operations() if c[0] == opid)
+                    values = {'path':'fixture', '--kotlin-home':entry.get(), '--class-dir':['/classes one']}
+                    if opid == 'build': values['--analyzer']='kotlin'
+                    args = parse_args(build_parser(str, 'test'), argv_for(op, values))
+                    self.assertEqual(args.kotlin_home, Path('/Kotlin 1.9.0'))
+                    self.assertEqual(args.class_dir, [Path('/classes one')])
+            with patch('tkinter.Tk', return_value=root), patch.object(root, 'mainloop', side_effect=inspect):
+                launch(str, 'en', 'ru')
+        finally:
+            root.destroy()

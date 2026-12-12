@@ -243,3 +243,9 @@ archsonde graph studio mapped.json --output mapped.html
 archsonde logs studio mapped.json logcat.txt --output errors.html
 ```
 Choose name mapping in the desktop Graph menu, select graph, mapping.txt and new output file. Use the mapping from the analyzed build; pair verification is not implemented yet. Original names are candidates; residual names remain.
+
+```sh
+archsonde graph kotlin /path/to/src --kotlin-home /path/to/kotlinc --output kotlin.json
+archsonde graph studio kotlin.json --output kotlin.html
+```
+Requires JDK 17+ and a trusted installed Kotlin 1.9.0 distribution; tested with JDK 21. Without explicit path, discover kotlinc on PATH and infer distribution root. Optional --java-executable and repeatable --class-dir. Desktop Kotlin operation includes compiler directory picker and class directories; select kotlin in generic builder. No compiler installation or project Gradle/Kotlin changes. Direct JAR/AAR not supported yet; K2 and real mixed projects unverified.

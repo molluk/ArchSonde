@@ -243,3 +243,9 @@ archsonde graph studio mapped.json --output mapped.html
 archsonde logs studio mapped.json logcat.txt --output errors.html
 ```
 В настольном меню «Графы» выберите сопоставление имён, укажите граф, mapping.txt и новый выходной файл. Используйте файл именно от анализируемой сборки: проверка пары пока не реализована. Оригинальные имена отмечаются как кандидаты; исходные обфусцированные имена сохраняются.
+
+```sh
+archsonde graph kotlin /path/to/src --kotlin-home /path/to/kotlinc --output kotlin.json
+archsonde graph studio kotlin.json --output kotlin.html
+```
+Нужны JDK 17+ и установленная доверенная дистрибуция Kotlin 1.9.0; проверено на JDK 21. Если путь не указан, ищется kotlinc в PATH и определяется корень дистрибуции. Можно явно указать --java-executable и повторять --class-dir. В настольной панели доступны операция анализа Kotlin, выбор каталога компилятора и дополнительные каталоги классов; в общем построителе выберите kotlin. Анализатор не устанавливает компилятор и не меняет Gradle/Kotlin проекта. JAR/AAR напрямую пока не принимаются; совместимость с K2 и реальными смешанными проектами открыта.

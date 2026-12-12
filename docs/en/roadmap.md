@@ -72,3 +72,5 @@ JAR/AAR Java signature resolution and standalone JVM bytecode graph implemented.
 Initial DEX instruction call graph implemented; static links exposed in Studio and MCP contract. Next: debug_info source lines, control-flow graph, R8 mapping, native links and Kotlin analysis.
 
 JVM and DEX call debug positions added. Next: separate R8/ProGuard mapping with artifact identity verification, preservation of obfuscated names and ambiguity, then Kotlin and JNI analysis.
+
+JVM-01: initial Kotlin 1.9.0 semantic analysis added. Next: K2 Analysis API adapter, exact JVM identities and unified Java/Kotlin/Gradle with module/variant scopes and coverage diagnostics. Do not require projects to downgrade Kotlin.

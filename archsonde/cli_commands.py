@@ -13,6 +13,7 @@ COMMANDS = (
     ('build', 'graph', 'build', 'cli_build'),
     ('gradle', 'graph', 'gradle', 'cli_gradle'),
     ('java', 'graph', 'java', 'cli_java'),
+    ('kotlin', 'graph', 'kotlin', 'cli_kotlin'),
     ('binary', 'graph', 'binary', 'cli_binary'),
     ('jvm', 'graph', 'jvm', 'cli_jvm'),
     ('mapping', 'graph', 'mapping', 'cli_mapping'),
@@ -68,18 +69,21 @@ class HintParser(argparse.ArgumentParser):
 def arguments(parser, command, tr):
     """Аргументы регистрируются один раз логически и доступны во всех алиасах."""
     add = parser.add_argument
-    if command in {'scan', 'gradle', 'java', 'binary', 'jvm', 'build', 'remote-tree', 'compare', 'neighbors', 'hierarchy', 'studio', 'workspace-view', 'workspace-studio', 'logs-analyze', 'logs-studio', 'logs-report', 'mapping'}:
+    if command in {'scan', 'gradle', 'java', 'binary', 'jvm', 'build', 'remote-tree', 'compare', 'neighbors', 'hierarchy', 'studio', 'workspace-view', 'workspace-studio', 'logs-analyze', 'logs-studio', 'logs-report', 'mapping', 'kotlin'}:
         add('--output', type=Path, help=tr('cli_output_file'))
-    if command in {'scan', 'gradle', 'binary', 'jvm', 'java', 'build'}:
+    if command in {'scan', 'gradle', 'binary', 'jvm', 'java', 'kotlin', 'build'}:
         add('path', type=Path, help=tr('cli_path'))
     if command in {'binary', 'build'}:
         add('--calls', action='store_true', help=tr('cli_dex_calls'))
-    if command in {'java', 'build'}:
+    if command in {'java', 'kotlin', 'build'}:
         add('--java-executable', type=Path, help=tr('cli_java_executable'))
         add('--class-dir', action='append', type=Path, help=tr('cli_class_dir'))
+    if command in {'java', 'build'}:
         add('--library', action='append', type=Path, help=tr('cli_library'))
+    if command in {'kotlin', 'build'}:
+        add('--kotlin-home', type=Path, help=tr('cli_kotlin_home'))
     if command == 'build':
-        add('--analyzer', choices=['inventory', 'gradle', 'java', 'binary', 'jvm'], default='inventory', help=tr('cli_analyzer'))
+        add('--analyzer', choices=['inventory', 'gradle', 'java', 'binary', 'jvm', 'kotlin'], default='inventory', help=tr('cli_analyzer'))
     if command in {'clone', 'remote-tree'}:
         add('url', help=tr('cli_url'))
     if command == 'clone':

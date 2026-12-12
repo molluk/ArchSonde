@@ -1,0 +1,127 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Адаптер K1: читаем PSI и BindingContext, не вызываем генерацию байткода.
+import com.intellij.openapi.util.Disposer;
+import com.intellij.psi.PsiElement;
+import com.intellij.psi.PsiErrorElement;
+import com.intellij.psi.util.PsiTreeUtil;
+import org.jetbrains.kotlin.cli.common.CLIConfigurationKeys;
+import org.jetbrains.kotlin.cli.common.config.ContentRootsKt;
+import org.jetbrains.kotlin.cli.common.messages.MessageCollector;
+import org.jetbrains.kotlin.cli.jvm.compiler.*;
+import org.jetbrains.kotlin.cli.jvm.config.JvmContentRootsKt;
+import org.jetbrains.kotlin.config.*;
+import org.jetbrains.kotlin.descriptors.*;
+import org.jetbrains.kotlin.diagnostics.Severity;
+import org.jetbrains.kotlin.psi.*;
+import org.jetbrains.kotlin.resolve.BindingContext;
+import org.jetbrains.kotlin.resolve.DescriptorToSourceUtils;
+import org.jetbrains.kotlin.resolve.DescriptorUtils;
+import org.jetbrains.kotlin.resolve.calls.callUtil.CallUtilKt;
+import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.*;
+import java.util.*;
+
+class KotlinGraph {
+    static int count = 0;
+    static long bytes = 0;
+    static void emit(String... values) {
+        var line = new StringJoiner("\t");
+        for (String s : values) line.add(Base64.getEncoder().encodeToString(s.getBytes(StandardCharsets.UTF_8)));
+        String record = line.toString();
+        bytes += record.length() + 1L;
+        if (++count > 100000 || bytes > 16 * 1024 * 1024) throw new IllegalStateException("Kotlin output budget exceeded");
+        System.out.println(record);
+    }
+    static String relative(Path root, KtFile file) {
+        return root.relativize(Path.of(file.getVirtualFilePath())).toString().replace(File.separatorChar, '/');
+    }
+    static String line(KtFile file, PsiElement e) {
+        var document = file.getViewProvider().getDocument();
+        return document == null ? "0" : Integer.toString(document.getLineNumber(e.getTextOffset()) + 1);
+    }
+    static String key(Path root, KtFile file, PsiElement e) {
+        return "kt:" + relative(root,file) + ":" + e.getTextOffset();
+    }
+    static boolean supported(PsiElement e) {
+        return e.getParent() instanceof KtFile || e.getParent() instanceof KtClassBody;
+    }
+    public static void main(String[] args) throws Exception {
+        String version = KotlinCompilerVersion.getVersion();
+        if (!"1.9.0".equals(version)) throw new IllegalArgumentException("Kotlin compiler 1.9.0 required");
+        Path root = Path.of(args[0]);
+        var config = new CompilerConfiguration();
+        config.put(CommonConfigurationKeys.MODULE_NAME, "archsonde_snapshot");
+        config.put(CLIConfigurationKeys.MESSAGE_COLLECTOR_KEY, MessageCollector.Companion.getNONE());
+        config.put(JVMConfigurationKeys.JDK_HOME, new File(System.getProperty("java.home")));
+        JvmContentRootsKt.configureJdkClasspathRoots(config);
+        for (String path : Files.readAllLines(Path.of(args[1]), StandardCharsets.UTF_8))
+            ContentRootsKt.addKotlinSourceRoot(config, root.resolve(path).toString());
+        for (String path : Files.readAllLines(Path.of(args[2]), StandardCharsets.UTF_8))
+            JvmContentRootsKt.addJvmClasspathRoot(config, new File(path));
+        var disposable = Disposer.newDisposable();
+        try {
+            var env = KotlinCoreEnvironment.createForProduction(disposable, config, EnvironmentConfigFiles.JVM_CONFIG_FILES);
+            var analysis = KotlinToJVMBytecodeCompiler.INSTANCE.analyze(env);
+            if (analysis != null && analysis.isError()) analysis.throwIfError();
+            BindingContext context = analysis == null ? BindingContext.EMPTY : analysis.getBindingContext();
+            boolean clean = analysis != null;
+            for (var diagnostic : context.getDiagnostics().all()) {
+                if (diagnostic.getSeverity() == Severity.ERROR && diagnostic.getPsiFile() instanceof KtFile f) {
+                    clean = false;
+                    emit("diagnostic", relative(root,f),line(f,diagnostic.getPsiElement()),diagnostic.getFactoryName());
+                }
+            }
+            for (KtFile f : env.getSourceFiles()) for (var error : PsiTreeUtil.collectElementsOfType(f, PsiErrorElement.class)) {
+                clean = false;
+                emit("diagnostic",relative(root,f),line(f,error),"SYNTAX_ERROR");
+            }
+            emit("coverage",clean ? "clean" : "partial",version);
+            final boolean resolved = clean;
+            Map<PsiElement,String> ids = new IdentityHashMap<>();
+            // Первый проход: только именованные объявления верхнего уровня и членов.
+            for (KtFile f : env.getSourceFiles()) f.accept(new KtTreeVisitorVoid() {
+                void declaration(KtNamedDeclaration e, String kind) {
+                    if (!supported(e) || e.getName() == null) return;
+                    PsiElement parent = e.getParent();
+                    String parentId = parent instanceof KtFile ? "file:" + relative(root,f) : ids.get(parent.getParent());
+                    if (parentId == null) return;
+                    String id = key(root,f,e);
+                    ids.put(e,id);
+                    emit(kind,id,e.getName(),relative(root,f),line(f,e),parentId);
+                }
+                @Override public void visitClassOrObject(KtClassOrObject e) {
+                    declaration(e,"class"); super.visitClassOrObject(e);
+                }
+                @Override public void visitNamedFunction(KtNamedFunction e) {
+                    declaration(e,"method"); super.visitNamedFunction(e);
+                }
+            });
+            // Второй проход: компилятор выбирает декларацию, а не совпадение имени.
+            for (KtFile f : env.getSourceFiles()) f.accept(new KtTreeVisitorVoid() {
+                @Override public void visitCallExpression(KtCallExpression e) {
+                    PsiElement parent=e.getParent();
+                    while (parent != null && !(parent instanceof KtNamedFunction) && !(parent instanceof KtLambdaExpression) && !(parent instanceof KtClassOrObject) && !(parent instanceof KtProperty) && !(parent instanceof KtConstructor<?>) && !(parent instanceof KtParameter) && !(parent instanceof KtAnnotationEntry)) parent=parent.getParent();
+                    String source=ids.get(parent);
+                    if (source != null) {
+                        var call=CallUtilKt.getResolvedCall(e, context);
+                        String target="", label="", status="unresolved";
+                        if (call != null && call.getStatus().isSuccess()) {
+                            var d=call.getResultingDescriptor().getOriginal();
+                            PsiElement psi=DescriptorToSourceUtils.descriptorToDeclaration(d);
+                            if (psi != null && ids.containsKey(psi) && psi instanceof KtNamedFunction) {
+                                target=ids.get(psi); status=resolved?"resolved":"inferred";
+                            } else {
+                                label=DescriptorUtils.getFqName(d).asString(); status="unindexed_target";
+                            }
+                        }
+                        // Не экспортируем выражения, аргументы или строковые литералы.
+                        if (label.length()>4096) label="";
+                        emit("call",source,target,relative(root,f),line(f,e),Integer.toString(e.getTextOffset()),status,label);
+                    }
+                    super.visitCallExpression(e);
+                }
+            });
+        } finally { Disposer.dispose(disposable); }
+    }
+}

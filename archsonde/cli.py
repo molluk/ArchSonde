@@ -16,6 +16,7 @@ from .mapping import annotate_mapping
 from .remote import remote_tree
 from .compare import compare, load_graph, render_html
 from .java import java_graph
+from .kotlin import kotlin_graph
 from .callgraph import hierarchy
 from .studio import render_studio
 from .workspace import read_json, make_session, workspace_graph, save_session, default_sessions_dir
@@ -57,14 +58,20 @@ def main(argv=None) -> int:
         elif args.command == "doctor":
             result = doctor()
         elif args.command == "build":
-            if (args.java_executable is not None or args.class_dir or args.library) and args.analyzer != "java":
-                args.active_parser.error(tr("cli_java_only"))
+            if (args.java_executable is not None or args.class_dir) and args.analyzer not in {"java", "kotlin"}:
+                args.active_parser.error(tr("cli_jvm_source_only"))
+            if args.library and args.analyzer != "java":
+                args.active_parser.error(tr("cli_java_library_only"))
+            if args.kotlin_home is not None and args.analyzer != "kotlin":
+                args.active_parser.error(tr("cli_kotlin_only"))
             if args.calls and args.analyzer != "binary":
                 args.active_parser.error(tr("cli_dex_calls_only"))
             if args.analyzer == "binary":
                 result = binary_graph(args.path, args.calls)
             elif args.analyzer == "java":
                 result = java_graph(args.path, args.java_executable, args.class_dir, args.library)
+            elif args.analyzer == "kotlin":
+                result = kotlin_graph(args.path, args.kotlin_home, args.java_executable, args.class_dir)
             else:
                 result = {"inventory": scan, "gradle": gradle_graph, "binary": binary_graph, "jvm": jvm_binary_graph}[args.analyzer](args.path)
         elif args.command == "scan":
@@ -88,6 +95,8 @@ def main(argv=None) -> int:
                 else:
                     emit_result(page, args.output, html=True)
                 return 0
+        elif args.command == "kotlin":
+            result = kotlin_graph(args.path, args.kotlin_home, args.java_executable, args.class_dir)
         elif args.command == "java":
             result = java_graph(args.path, args.java_executable, args.class_dir, args.library)
         elif args.command == "hierarchy":

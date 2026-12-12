@@ -121,7 +121,7 @@
     "cli_url": "URL репозитория",
     "cli_graph_file": "Файл графа JSON",
     "cli_node": "Идентификатор узла",
-    "cli_analyzer": "Анализатор: inventory, gradle, java, binary или jvm",
+    "cli_analyzer": "Анализатор: inventory, gradle, java, kotlin, binary или jvm",
     "cli_did_you_mean": "Возможно, вы имели в виду:",
     "cli_help_hint": "Справка:",
     "cli_java_only": "Параметры --java-executable, --class-dir и --library допустимы только с --analyzer java",
@@ -174,7 +174,7 @@
     "gui_invalid": "Проверьте параметры",
     "gui_truncated": "Предпросмотр сокращён. Используйте файл результата.",
     "gui_html_extension": "Выберите имя файла с расширением .html или .htm.",
-    "cli_class_dir": "Каталог скомпилированных JVM-классов (можно повторять; только Java)",
+    "cli_class_dir": "Каталог скомпилированных JVM-классов (можно повторять; Java/Kotlin)",
     "cli_link_calls": "Сопоставить внешние JVM-вызовы между объявленными зависимостями проектов",
     "cli_library": "Локальная библиотека JAR/AAR (можно повторять; только Java)",
     "cli_jvm": "Построить граф JVM-байткода CLASS, JAR или AAR",
@@ -186,6 +186,11 @@
     "studio_original_name": "Исходное имя (кандидат)",
     "studio_original_signature": "Исходная сигнатура (кандидат)",
     "studio_original_descriptor": "Исходный дескриптор (кандидат)",
-    "studio_mapping_evidence": "Доказательство сопоставления"
+    "studio_mapping_evidence": "Доказательство сопоставления",
+    "cli_kotlin": "Семантический анализ Kotlin (локальный K1 1.9.0)",
+    "cli_kotlin_home": "Каталог доверенной дистрибуции Kotlin 1.9.0",
+    "cli_jvm_source_only": "--java-executable и --class-dir допустимы только для java или kotlin",
+    "cli_java_library_only": "--library пока допустим только для java",
+    "cli_kotlin_only": "--kotlin-home допустим только для kotlin"
   }
 }

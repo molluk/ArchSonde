@@ -52,3 +52,5 @@ For trusted APK/AAB/DEX, `archsonde graph binary ARTIFACT --calls` adds bounded 
 Binary call edges can expose source_line, source_file and line_evidence from JVM line tables or DEX debug info. These are artifact metadata, not proof of matching local sources; never open source_file as an arbitrary filesystem path. Missing or conflicting positions remain unknown. REA and other open projects are technical references, not required engines.
 
 `archsonde graph mapping GRAPH MAPPING --output NEW_GRAPH` annotates supported binary symbols with candidate original names. Keep residual IDs and signatures; build_verified is false. Never infer original lines or call chains solely from a mapping alias. Recreate error reports for the new graph hash.
+
+`archsonde graph kotlin PATH [--kotlin-home DIR] [--class-dir DIR ...]` uses trusted Kotlin 1.9.0 K1 semantics, not project compilation. Use source IDs and evidence, distinguish unresolved and unindexed per-site targets. No JVM identity, K2 or mixed-source matching yet. Do not downgrade the project or auto-install a compiler.
