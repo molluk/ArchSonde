@@ -44,13 +44,15 @@ def generic_descriptor(outer, args, generic_classes, resolve_argument):
 
 
 def parameter_descriptor(name, bounds, resolve_bound):
-    """Один разрешённый upper bound, boxing; составные/циклические bounds исключены."""
+    """Один ссылочный upper bound; составные/циклические bounds исключены."""
     if not bounds or name not in bounds:
         return None
     bound = bounds[name]
     if not isinstance(bound, str) or not bound or len(bound) > 4096:
         return None
-    # A bound may not refer to another type variable in this initial projection.
+    # Bare names can refer to another type variable, even if a default-package class exists.
+    if '/' not in bound or not CLASS_ID.fullmatch(bound.removesuffix('?')):
+        return None
     if bound.rstrip("?") in {"kotlin/Boolean", "kotlin/Byte", "kotlin/Char", "kotlin/Short",
                             "kotlin/Int", "kotlin/Long", "kotlin/Float", "kotlin/Double", "kotlin/Unit"}:
         return None
