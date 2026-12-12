@@ -99,6 +99,7 @@ def link_language_calls(graph):
     owners = defaultdict(set)       # method -> class
     class_files = defaultdict(set) # class -> file
     module_files = defaultdict(set)# file -> Gradle module candidate
+    source_sets_by_file = defaultdict(set) # file -> inferred Gradle source set
     gradle_modules = defaultdict(set) # module candidate -> Gradle project path
     dependencies = set()
     for e in graph['edges']:
@@ -108,6 +109,8 @@ def link_language_calls(graph):
                 owners[b['id']].add(a['id'])
             elif a.get('kind') == 'file' and b.get('kind') == 'class':
                 class_files[b['id']].add(a['id'])
+            elif a.get('kind') == 'gradle_source_set' and b.get('kind') == 'file':
+                source_sets_by_file[b['id']].add(a.get('source_set'))
             elif a.get('kind') in {'module_candidate', 'module'} and b.get('kind') == 'file':
                 module_files[b['id']].add(a['id'])
         elif e.get('kind') == 'maps_to_candidate':
@@ -132,14 +135,18 @@ def link_language_calls(graph):
             result.update(module_files.get(file_id, ()))
         return result
 
-    def source_set(path):
+    def infer_source_set(path):
         if not isinstance(path, str):
             return None
-        parts = path.replace('\\', '/').split('/')
+        parts = path.replace(chr(92), '/').split('/')
         for index, part in enumerate(parts[:-2]):
             if part == 'src' and parts[index + 2] in {'java', 'kotlin'}:
                 return parts[index + 1]
         return None
+
+    def source_set_for_file(file_id):
+        explicit = {value for value in source_sets_by_file.get(file_id, ()) if isinstance(value, str)}
+        return explicit if explicit else {infer_source_set(nodes[file_id].get('path'))}
 
     def source_sets_compatible(caller_sets, target_sets):
         if not caller_sets and not target_sets:
@@ -155,8 +162,10 @@ def link_language_calls(graph):
         return caller_set not in {None, 'main'} and target_set == 'main'
 
     def source_sets_allowed(caller_id, target_id):
-        caller_sets = {source_set(nodes[f].get('path')) for f in files_for_method(caller_id)}
-        target_sets = {source_set(nodes[f].get('path')) for f in files_for_method(target_id)}
+        caller_files = files_for_method(caller_id)
+        target_files = files_for_method(target_id)
+        caller_sets = set().union(*(source_set_for_file(f) for f in caller_files)) if caller_files else set()
+        target_sets = set().union(*(source_set_for_file(f) for f in target_files)) if target_files else set()
         return source_sets_compatible(caller_sets, target_sets)
 
     def modules_allowed(caller_id, target_modules):
@@ -182,8 +191,10 @@ def link_language_calls(graph):
         target_modules = set()
         for file_id in class_files.get(class_id, ()):
             target_modules.update(module_files.get(file_id, ()))
-        caller_sets = {source_set(nodes[f].get('path')) for f in files_for_method(caller_id)}
-        target_sets = {source_set(nodes[f].get('path')) for f in class_files.get(class_id, ())}
+        caller_files = files_for_method(caller_id)
+        target_files = class_files.get(class_id, ())
+        caller_sets = set().union(*(source_set_for_file(f) for f in caller_files)) if caller_files else set()
+        target_sets = set().union(*(source_set_for_file(f) for f in target_files)) if target_files else set()
         return source_sets_compatible(caller_sets, target_sets) and modules_allowed(caller_id, target_modules)
 
     class_index = defaultdict(set)
