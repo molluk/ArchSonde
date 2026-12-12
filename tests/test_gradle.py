@@ -45,6 +45,28 @@ class GradleTests(unittest.TestCase):
             self.assertTrue(any(n['id'] == 'gradle::missing' and n['evidence'] == 'unresolved' for n in graph['nodes']))
             self.assertEqual(graph, gradle_graph(root))
 
+
+    def test_source_set_hierarchy(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            (root/'settings.gradle.kts').write_text('include(":app")',encoding='utf-8')
+            (root/'app/build.gradle.kts').parent.mkdir(parents=True)
+            (root/'app/build.gradle.kts').write_text('',encoding='utf-8')
+            sources={
+                'app/src/main/java/demo/App.java':'package demo; class App {}',
+                'app/src/main/kotlin/demo/Feature.kt':'package demo\nclass Feature',
+                'app/src/test/java/demo/AppTest.java':'package demo; class AppTest {}',
+                'app/src/main/resources/config.xml':'<config/>',
+            }
+            for rel,content in sources.items():
+                path=root/rel;path.parent.mkdir(parents=True,exist_ok=True);path.write_text(content,encoding='utf-8')
+            graph=gradle_graph(root)
+            sets={(n['source_set'],n['source_root_kind']):n for n in graph['nodes'] if n['kind']=='gradle_source_set'}
+            self.assertEqual(set(sets),{('main','java'),('main','kotlin'),('test','java')})
+            self.assertEqual(graph['source_set_count'],3)
+            self.assertTrue(any(e['source']=='module:app' and e['target']==sets[('main','java')]['id'] and e['kind']=='contains_source_set' for e in graph['edges']))
+            self.assertTrue(any(e['source']==sets[('main','kotlin')]['id'] and e['target']=='file:app/src/main/kotlin/demo/Feature.kt' and e['kind']=='contains' for e in graph['edges']))
+
     def test_nonstandard_mapping(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

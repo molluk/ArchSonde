@@ -5,6 +5,7 @@ from pathlib import Path
 import re
 
 from .graph import scan
+from .gradle_source_sets import attach_source_sets
 
 MAX_SCRIPT = 1024 * 1024
 PROJECT_PATH = re.compile(r":[A-Za-z0-9_.-]+(?::[A-Za-z0-9_.-]+)*\Z")
@@ -227,4 +228,4 @@ def gradle_graph(root: Path) -> dict:
             edge("file:" + rel, target, "declares_dependency", "declared", rel, line, configuration=config)
             if source:
                 edge(source, target, "candidate_depends_on", "inferred", rel, line, configuration=config)
-    return graph
+    return attach_source_sets(graph)
