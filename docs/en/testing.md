@@ -85,3 +85,6 @@ LOG-01: added browser regression for single/all error selection, clearing highli
 
 ### LOG-01 — batch import and reopening
 Six of six isolated unit tests in test_log_batch.py passed on Linux with mocked parser calls: independent sources, legacy single-log ID, limit, filters, reordered-edge rejection and JSON key order. Actual multi-log parsing, CLI, browser, session selection persistence and other OS acceptance remain open. Direct clone blocked by DNS.
+
+### AGENT-01 — local MCP server
+2026-12-12, Linux, Python 3.13.5: `python -m unittest discover -s tests -v` (isolated mcp_server.py/test_mcp_server.py), 7/7 unit tests passed. Handshake, tool listing/calls, pagination, cycles/evidence, exclusion of arbitrary fields/raw log messages, hash mismatch, arbitrary file access rejection, malformed JSON and message budget tested. CLI subprocess regression added, not executed. Full real-client acceptance, modern protocols and complete suite remain open. Direct clone blocked by DNS.

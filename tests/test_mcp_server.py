@@ -1,0 +1,71 @@
+# SPDX-License-Identifier: GPL-3.0-only
+"""Контракт MCP, изоляция снимка и ограничение выдачи."""
+import io
+import json
+import unittest
+from archsonde.mcp_server import SnapshotTools, serve, PROTOCOL, MAX_MESSAGE
+
+
+def fixture():
+    g = dict(schema_version=1, analysis='java_source', complete=False, nodes=[dict(id='a', name='play', kind='method', secret='hidden'), dict(id='b', name='run', kind='method')], edges=[dict(source='a', target='b', kind='calls', evidence='resolved'), dict(source='b', target='a', kind='candidate_call', evidence='inferred')])
+    report = dict(schema_version=1, analysis='log_inspection', graph_sha256=SnapshotTools(g).hash, errors=[dict(id='error:1', category='player', node_ids=['a'], candidate_ids=[], ancestor_ids=[], edge_indices=[0], excerpts=[dict(text='SECRET')])])
+    return g, report
+
+
+def req(id, method, params=None):
+    return dict(jsonrpc='2.0', id=id, method=method, params=params or {})
+
+
+def exchange(snapshot, requests):
+    incoming = io.BytesIO(b'\n'.join(json.dumps(r).encode() for r in requests)+b'\n')
+    outgoing = io.BytesIO()
+    serve(snapshot, incoming, outgoing, 'test')
+    return [json.loads(line) for line in outgoing.getvalue().splitlines()]
+
+
+class McpTests(unittest.TestCase):
+    def setUp(self):
+        g,r = fixture()
+        self.snapshot = SnapshotTools(g,r)
+
+    def test_search_and_pagination(self):
+        r = self.snapshot.invoke('find_nodes', {'query':'method','limit':1})
+        self.assertEqual(r['next_offset'],1)
+        self.assertNotIn('secret', str(r))
+        self.assertEqual(self.snapshot.invoke('find_nodes', {'query':'method','offset':1})['items'][0]['id'],'b')
+
+    def test_calls_and_cycle(self):
+        r = self.snapshot.invoke('call_hierarchy', {'node':'a','depth':10})
+        self.assertEqual(len(r['nodes']),2)
+        self.assertEqual(len(r['edges']),2)
+        self.assertEqual(r['edges'][1]['evidence'],'inferred')
+        self.assertTrue(self.snapshot.invoke('call_hierarchy', {'node':'a','limit':1})['truncated'])
+
+    def test_report_and_no_raw_messages(self):
+        r = self.snapshot.invoke('get_error', {'error':'error:1'})
+        self.assertNotIn('SECRET',str(r))
+        self.assertEqual(r['related_edges'][0]['source'],'a')
+        self.assertEqual(self.snapshot.invoke('list_errors', {'category':'network'})['total'],0)
+
+    def test_report_mismatch(self):
+        g,r = fixture()
+        g['edges'].reverse()
+        with self.assertRaises(ValueError): SnapshotTools(g,r)
+
+    def test_reject_arbitrary_paths_and_bool(self):
+        for name,args in [('read_file',{'path':'/etc/passwd'}),('find_nodes',{'query':'a','path':'/etc/passwd'}),('find_nodes',{'query':'a','limit':True})]:
+            with self.assertRaises(ValueError): self.snapshot.invoke(name,args)
+
+    def test_handshake_and_calls(self):
+        r = exchange(self.snapshot,[req(0,'tools/list'),req(1,'initialize',{'protocolVersion':PROTOCOL}),dict(jsonrpc='2.0',method='notifications/initialized'),req(2,'tools/list'),req(3,'tools/call',{'name':'graph_summary'}),req(4,'tools/call',{'name':'read_file'}),req(5,'ping')])
+        self.assertEqual([x['id'] for x in r],list(range(6)))
+        self.assertEqual(r[0]['error']['code'],-32002)
+        self.assertEqual(r[1]['result']['protocolVersion'],PROTOCOL)
+        self.assertEqual(len(r[2]['result']['tools']),6)
+        self.assertEqual(json.loads(r[3]['result']['content'][0]['text'])['nodes'],2)
+        self.assertTrue(r[4]['result']['isError'])
+
+    def test_parse_and_message_limit(self):
+        out = io.BytesIO()
+        serve(self.snapshot,io.BytesIO(b'not-json\n'+b'x'*(MAX_MESSAGE+1)+b'\n'),out,'test')
+        self.assertEqual([json.loads(l)['error']['code'] for l in out.getvalue().splitlines()],[-32700,-32600])

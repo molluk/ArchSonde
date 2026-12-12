@@ -22,6 +22,7 @@ from .i18n import Catalog, config_dir, read_preferences, save_preferences
 from .cli_commands import build_parser, parse_args
 from .cli_output import emit_result
 from .log_batch import inspect_batch, select_report
+from .mcp_server import SnapshotTools, serve
 
 
 def main(argv=None) -> int:
@@ -123,6 +124,10 @@ def main(argv=None) -> int:
             if args.html:
                 emit_result(render_studio(graph, tr, language, log_report=result), args.output, html=True)
                 return 0
+        elif args.command == "mcp-serve":
+            snapshot = SnapshotTools(load_graph(args.graph), read_json(args.report) if args.report else None)
+            serve(snapshot, sys.stdin.buffer, sys.stdout.buffer, __version__)
+            return 0
         elif args.command == "neighbors":
             result = neighbors(json.loads(args.graph.read_text(encoding="utf-8")), args.node)
         elif args.command == "clone":

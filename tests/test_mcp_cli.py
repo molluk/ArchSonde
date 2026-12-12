@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: GPL-3.0-only
+"""Сквозная проверка stdio через публичный CLI; без сети и реальных данных."""
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+from test_mcp_server import fixture, req, PROTOCOL
+
+
+class McpCliTests(unittest.TestCase):
+    def test_stdio_subprocess(self):
+        graph, report = fixture()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            g, r = root / 'graph.json', root / 'report.json'
+            g.write_text(json.dumps(graph), encoding='utf-8')
+            r.write_text(json.dumps(report), encoding='utf-8')
+            requests = [req(1, 'initialize', {'protocolVersion': PROTOCOL, 'capabilities': {}, 'clientInfo': {'name':'fixture','version':'1'}}), dict(jsonrpc='2.0', method='notifications/initialized'), req(2, 'tools/list'), req(3, 'tools/call', {'name':'get_error','arguments':{'error':'error:1'}})]
+            payload = '\n'.join(json.dumps(x) for x in requests) + '\n'
+            result = subprocess.run([sys.executable, '-m', 'archsonde', 'mcp', 'serve', str(g), '--report', str(r)], input=payload, text=True, capture_output=True, timeout=20, env={**os.environ, 'ARCHSONDE_CONFIG_DIR':tmp})
+            self.assertEqual(result.returncode, 0, result.stderr)
+            responses = [json.loads(x) for x in result.stdout.splitlines()]
+            self.assertEqual([x['id'] for x in responses], [1,2,3])
+            self.assertEqual(len(responses[1]['result']['tools']), 6)
+            self.assertNotIn('SECRET', result.stdout)
+            self.assertFalse(responses[2]['result']['isError'])

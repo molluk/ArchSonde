@@ -1,0 +1,196 @@
+# SPDX-License-Identifier: GPL-3.0-only
+"""Локальный MCP-сервер: только явно выбранные снимки, без доступа к путям от агента."""
+import hashlib
+import json
+from collections import Counter, defaultdict, deque
+
+PROTOCOL = '2025-06-18'
+MAX_MESSAGE = 256 * 1024
+MAX_RESULT = 256 * 1024
+NODE_FIELDS = ('id', 'kind', 'name', 'path', 'line', 'evidence', 'project_id', 'jvm_descriptor', 'jvm_name', 'jvm_signature', 'descriptor', 'signature')
+EDGE_FIELDS = ('source', 'target', 'kind', 'evidence', 'path', 'line', 'resolution')
+CALLS = {'calls', 'candidate_call', 'unresolved_call', 'observed_call'}
+STR = {'type': 'string', 'minLength': 1, 'maxLength': 4096}
+LIMIT = {'type': 'integer', 'minimum': 1, 'maximum': 100, 'default': 30}
+OFFSET = {'type': 'integer', 'minimum': 0, 'maximum': 200000, 'default': 0}
+
+
+def tool(name, description, properties, required=()):
+    """Схемы одновременно описывают инструменты и ограничивают аргументы."""
+    return dict(name=name, description=description, inputSchema=dict(type='object', properties=properties, required=list(required), additionalProperties=False), annotations=dict(readOnlyHint=True, destructiveHint=False, openWorldHint=False))
+
+
+TOOLS = [
+    tool('graph_summary', 'Summarize the selected graph and its analysis coverage.', {}),
+    tool('find_nodes', 'Search graph identifiers, names, kinds and source locations.', {'query': STR, 'limit': LIMIT, 'offset': OFFSET}, ('query',)),
+    tool('get_neighbors', 'Read direct incoming and outgoing graph edges.', {'node': STR, 'limit': LIMIT, 'offset': OFFSET}, ('node',)),
+    tool('call_hierarchy', 'Traverse call edges, preserving static/candidate/observed evidence.', {'node': STR, 'direction': {'type': 'string', 'enum': ['incoming', 'outgoing'], 'default': 'outgoing'}, 'depth': {'type': 'integer', 'minimum': 0, 'maximum': 10, 'default': 3}, 'limit': LIMIT}, ('node',)),
+    tool('list_errors', 'List saved error summaries without raw messages. Matches are not causal proof.', {'category': {'type': 'string', 'enum': ['system', 'player', 'network', 'other']}, 'limit': LIMIT, 'offset': OFFSET}),
+    tool('get_error', 'Read matched symbols and existing edges for one error; no raw log messages.', {'error': STR}, ('error',)),
+]
+
+
+def fields(value, keys):
+    return {k: value[k] for k in keys if k in value and (value[k] is None or type(value[k]) in (str, int, bool))}
+
+
+def page(items, offset=0, limit=30):
+    return dict(items=items[offset:offset+limit], total=len(items), next_offset=offset+limit if offset+limit < len(items) else None)
+
+
+class SnapshotTools:
+    """Индекс одного снимка. Ни один инструмент не принимает файловый путь для чтения."""
+    def __init__(self, graph, report=None):
+        if graph.get('schema_version') != 1 or len(graph['nodes']) > 100000 or len(graph['edges']) > 200000:
+            raise ValueError('Invalid graph')
+        self.nodes = {n['id']: fields(n, NODE_FIELDS) for n in graph['nodes']}
+        if len(self.nodes) != len(graph['nodes']) or any(not isinstance(k, str) or not k for k in self.nodes):
+            raise ValueError('Invalid node IDs')
+        self.edges = [fields(e, EDGE_FIELDS) for e in graph['edges']]
+        self.inc, self.out = defaultdict(list), defaultdict(list)
+        for e in self.edges:
+            if e['source'] not in self.nodes or e['target'] not in self.nodes:
+                raise ValueError('Dangling edge')
+            self.inc[e['target']].append(e)
+            self.out[e['source']].append(e)
+        self.hash = hashlib.sha256(json.dumps(graph, sort_keys=True, ensure_ascii=True, separators=(',', ':')).encode('ascii')).hexdigest()
+        self.meta = dict(analysis=graph.get('analysis'), complete=graph.get('complete'), graph_sha256=self.hash, nodes=len(self.nodes), edges=len(self.edges), kinds=dict(Counter(n.get('kind', 'unknown') for n in self.nodes.values())), diagnostics_count=len(graph.get('diagnostics', [])))
+        self.errors = None
+        if report is not None:
+            if report.get('schema_version') != 1 or report.get('analysis') != 'log_inspection' or report.get('graph_sha256') != self.hash or len(report['errors']) > 500:
+                raise ValueError('Report does not match graph')
+            self.errors = {}
+            for e in report['errors']:
+                item = fields(e, ('id', 'source_id', 'line', 'category', 'exception', 'evidence'))
+                if not isinstance(item.get('id'), str) or item['id'] in self.errors:
+                    raise ValueError('Invalid error ID')
+                for key in ('node_ids', 'candidate_ids', 'ancestor_ids'):
+                    values = e[key]
+                    if not isinstance(values, list) or any(n not in self.nodes for n in values):
+                        raise ValueError('Unknown report node')
+                    item[key] = values[:2000]
+                indices = e['edge_indices']
+                if not isinstance(indices, list) or any(type(i) is not int or not 0 <= i < len(self.edges) for i in indices):
+                    raise ValueError('Unknown report edge')
+                item['edge_indices'] = indices[:2000]
+                item['truncated'] = bool(report.get('truncated')) or any(len(e[k]) > 2000 for k in ('node_ids', 'candidate_ids', 'ancestor_ids', 'edge_indices'))
+                self.errors[item['id']] = item
+
+    def invoke(self, name, args):
+        """Проверяем схему до обращения к индексу; неизвестные поля запрещены."""
+        spec = next((t for t in TOOLS if t['name'] == name), None)
+        if spec is None or not isinstance(args, dict):
+            raise ValueError('Unknown tool or invalid arguments')
+        schema = spec['inputSchema']
+        props = schema['properties']
+        if not set(args) <= props.keys() or not set(schema['required']) <= args.keys():
+            raise ValueError('Invalid argument names')
+        for key, v in args.items():
+            p = props[key]
+            if p['type'] == 'integer' and (type(v) is not int or not p['minimum'] <= v <= p['maximum']):
+                raise ValueError('Invalid integer argument')
+            if p['type'] == 'string' and (not isinstance(v, str) or not 1 <= len(v) <= p.get('maxLength', 4096) or ('enum' in p and v not in p['enum'])):
+                raise ValueError('Invalid string argument')
+        limit, offset = args.get('limit', 30), args.get('offset', 0)
+        if name == 'graph_summary':
+            return dict(self.meta, report_loaded=self.errors is not None)
+        if name == 'find_nodes':
+            q = args['query'].casefold()
+            return page([n for n in self.nodes.values() if q in ' '.join(str(n.get(k, '')) for k in ('id', 'name', 'kind', 'path', 'jvm_descriptor', 'jvm_signature')).casefold()], offset, limit)
+        if name in ('get_neighbors', 'call_hierarchy'):
+            node = args['node']
+            if node not in self.nodes:
+                raise ValueError('Unknown node ID')
+            if name == 'get_neighbors':
+                return dict(node=self.nodes[node], incoming=page(self.inc[node], offset, limit), outgoing=page(self.out[node], offset, limit))
+            incoming = args.get('direction') == 'incoming'
+            index = self.inc if incoming else self.out
+            depth = args.get('depth', 3)
+            distances, todo, edges = {node: 0}, deque([node]), []
+            truncated = False
+            while todo and not truncated:
+                current = todo.popleft()
+                if distances[current] >= depth:
+                    continue
+                for edge in index[current]:
+                    if edge['kind'] not in CALLS:
+                        continue
+                    other = edge['source' if incoming else 'target']
+                    if len(edges) >= limit or (other not in distances and len(distances) >= limit):
+                        truncated = True
+                        break
+                    edges.append(edge)
+                    if other not in distances:
+                        distances[other] = distances[current] + 1
+                        todo.append(other)
+            return dict(nodes=[dict(self.nodes[n], distance=d) for n,d in distances.items()], edges=edges, truncated=truncated, source_complete=self.meta['complete'])
+        if self.errors is None:
+            raise ValueError('No error report selected at startup')
+        if name == 'list_errors':
+            return page([dict(fields(e, ('id', 'source_id', 'line', 'category', 'exception', 'evidence', 'truncated')), matches=len(e['node_ids']), candidates=len(e['candidate_ids'])) for e in self.errors.values() if not args.get('category') or e.get('category') == args['category']], offset, limit)
+        if args['error'] not in self.errors:
+            raise ValueError('Unknown error ID')
+        e = self.errors[args['error']]
+        return dict(e, related_edges=[self.edges[i] for i in e['edge_indices'][:100]], truncated=e['truncated'] or len(e['edge_indices']) > 100, limitation='Unverified build; symbol matches are not causal proof')
+
+
+def serve(snapshot, reader, writer, version):
+    """Подмножество MCP 2025-06-18 по stdio; stdout исключительно JSON-RPC."""
+    state = 'new'
+
+    def send(payload):
+        data = json.dumps(dict(jsonrpc='2.0', **payload), ensure_ascii=True, separators=(',', ':')).encode('ascii')
+        writer.write(data + b'\n')
+        writer.flush()
+
+    def error(id, code, message):
+        send(dict(id=id, error=dict(code=code, message=message)))
+
+    while True:
+        line = reader.readline(MAX_MESSAGE+1)
+        if not line:
+            return
+        if len(line) > MAX_MESSAGE:
+            error(None, -32600, 'Message size limit exceeded')
+            return  # Не читаем остаток чрезмерно длинной строки как новое сообщение.
+        try:
+            request = json.loads(line)
+        except (ValueError, UnicodeError, RecursionError):
+            error(None, -32700, 'Parse error')
+            continue
+        if not isinstance(request, dict) or request.get('jsonrpc') != '2.0' or not isinstance(request.get('method'), str):
+            error(None, -32600, 'Invalid request')
+            continue
+        method, id, params = request['method'], request.get('id'), request.get('params', {})
+        if 'id' not in request:
+            if method == 'notifications/initialized' and state == 'initializing':
+                state = 'ready'
+            continue
+        if type(id) not in (int, str):
+            error(None, -32600, 'Invalid request ID')
+            continue
+        if not isinstance(params, dict):
+            error(id, -32602, 'Invalid parameters')
+            continue
+        if method == 'initialize' and state == 'new' and isinstance(params.get('protocolVersion'), str):
+            state = 'initializing'
+            send(dict(id=id, result=dict(protocolVersion=PROTOCOL, capabilities=dict(tools=dict(listChanged=False)), serverInfo=dict(name='archsonde', version=version))))
+        elif method == 'ping':
+            send(dict(id=id, result={}))
+        elif state != 'ready':
+            error(id, -32002, 'Server not initialized')
+        elif method == 'tools/list':
+            send(dict(id=id, result=dict(tools=TOOLS)))
+        elif method == 'tools/call':
+            try:
+                result = snapshot.invoke(params.get('name'), params.get('arguments', {}))
+                text = json.dumps(result, ensure_ascii=True, separators=(',', ':'))
+                # Учитываем повторное экранирование текста в JSON-RPC.
+                if len(json.dumps(text, ensure_ascii=True)) > MAX_RESULT:
+                    raise ValueError('Result too large; narrow the query or lower limit')
+                response = dict(content=[dict(type='text', text=text)], isError=False)
+            except (ValueError, KeyError, TypeError, RecursionError) as exc:
+                response = dict(content=[dict(type='text', text=str(exc) if isinstance(exc, ValueError) else 'Invalid tool request')], isError=True)
+            send(dict(id=id, result=response))
+        else:
+            error(id, -32601, 'Method not found')

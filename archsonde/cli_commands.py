@@ -30,6 +30,7 @@ COMMANDS = (
     ('logs-analyze', 'logs', 'analyze', 'cli_logs_analyze'),
     ('logs-studio', 'logs', 'studio', 'cli_logs_studio'),
     ('logs-report', 'logs', 'report', 'cli_logs_report'),
+    ('mcp-serve', 'mcp', 'serve', 'cli_mcp_serve'),
 )
 ALIASES = {'tree': {'build': 'build', 'show': 'neighbors', 'hierarchy': 'hierarchy', 'studio': 'studio'}}
 
@@ -118,6 +119,9 @@ def arguments(parser, command, tr):
         add('--error', action='append', help=tr('cli_log_error_id'))
         add('--category', action='append', choices=['system', 'player', 'network', 'other'], help=tr('cli_log_category'))
         add('--html', action='store_true', help=tr('cli_logs_studio'))
+    if command == 'mcp-serve':
+        add('graph', type=Path, help=tr('cli_graph_file'))
+        add('--report', type=Path, help=tr('cli_log_report_file'))
     if command == 'locales':
         add('--save', action='store_true', help=tr('cli_save'))
 

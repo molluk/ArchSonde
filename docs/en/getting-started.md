@@ -176,3 +176,27 @@ archsonde logs report graph.json errors.json --category network
 archsonde --lang ru logs report graph.json errors.json --error log:2/error:1 --html --output selected.html
 ```
 Reopen without original logs. If the graph changes, reanalyze. Source IDs follow input order; get exact error IDs from JSON. ID and category filters combine with AND; repeated values within a filter use OR. Excerpts may contain private data; do not pass to an agent without authorization.
+
+## Connect an AI agent through MCP
+```sh
+archsonde mcp --help
+archsonde mcp serve /absolute/path/graph.json --report /absolute/path/errors.json
+```
+The MCP client launches the command, not an interactive shell. Set the archsonde executable and separate argument array (no shell); --report is optional. Example for clients using the common mcpServers format:
+```json
+{
+  "mcpServers": {
+    "archsonde": {
+      "command": "archsonde",
+      "args": [
+        "mcp",
+        "serve",
+        "/absolute/path/graph.json",
+        "--report",
+        "/absolute/path/errors.json"
+      ]
+    }
+  }
+}
+```
+Configuration varies by client; OpenCode, Pi, Codex and DreamTeam are not yet tested. This is a read-only snapshot interface; restart with a new file to switch projects. Use trusted local snapshots only. Do not connect private corporate data to external models without authorization. Protocol 2025-06-18; client must support this version.

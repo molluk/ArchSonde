@@ -151,6 +151,8 @@
     "cli_log_category": "Error category (repeatable)",
     "studio_error_search": "Search errors and excerpts",
     "studio_error_source": "Source",
-    "studio_error_nodes": "Affected nodes"
+    "studio_error_nodes": "Affected nodes",
+    "cli_group_mcp": "AI agent tool interface",
+    "cli_mcp_serve": "Serve the selected snapshot through local MCP"
   }
 }

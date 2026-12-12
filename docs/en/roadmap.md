@@ -60,3 +60,5 @@ LOG-01 started: text log import, error list and symbol matching. Studio panels, 
 LOG-01: offline error map and excerpts via logs studio; acceptance, GUI import, saved selection, search, agent tools and build verification remain open.
 
 LOG-01: batch import, graph-hash-checked report reopening, error selection and search added. Next: full log, GUI import, build linkage, session persistence and agent tools.
+
+AGENT-01: initial stdio MCP server for a selected graph and report, six read-only tools. Real clients, newer protocol versions, shared CLI traversal engine, snapshot switching and expanded permissions pending.
