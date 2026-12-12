@@ -12,7 +12,7 @@ from archsonde.jvm.classpath import prepare_classpath
 from archsonde.jvm.source_scope import prepare_source_scope, source_walk, check_classpath_scope
 from archsonde.jvm.kotlin_toolchain import K1_JARS as JARS, require_k1, require_k2
 from archsonde.jvm.kotlin_protocol import helper_records, fir_type_metadata
-from archsonde.jvm.kotlin_type_mapper import signature_candidate
+from archsonde.jvm.kotlin_type_mapper import signature_candidate, source_class_index
 from archsonde.jvm.kotlin_runner import run_k2_helper
 
 MAX_FILES = 1500
@@ -141,8 +141,10 @@ def kotlin_graph(root, kotlin_home=None, java_executable=None, class_dirs=(), *,
                         _,key,name,path,line,parent,jvm_descriptor=values[:7]
                         if path not in allowed: raise ValueError('Unknown Kotlin source path')
                         extra = {'line':int(line),'language':'kotlin'}
-                        if len(values) == 8:
+                        if len(values) >= 8:
                             extra.update(kotlin_symbol_name=values[7], kotlin_symbol_evidence='fir_qualified_name')
+                        if len(values) == 10:
+                            extra.update(kotlin_class_id=values[8], kotlin_class_shape=values[9])
                         if jvm_descriptor: extra.update(jvm_descriptor=jvm_descriptor,jvm_identity_evidence='k1_conservative')
                         add(key,kind,name,path,**extra)
                         edge(parent,key,'contains',path,line=int(line))
@@ -154,11 +156,6 @@ def kotlin_graph(root, kotlin_home=None, java_executable=None, class_dirs=(), *,
                             extra.update(kotlin_symbol_name=values[10], kotlin_symbol_evidence='fir_qualified_name')
                         if len(values) >= 12:
                             extra.update(fir_type_metadata(values, version))
-                            if not diagnostics:
-                                candidate = signature_candidate(extra)
-                                if candidate is not None:
-                                    extra.update(jvm_signature_candidate=candidate,
-                                                 jvm_signature_candidate_evidence='fir_builtin_projection')
                         if jvm_descriptor: extra['jvm_descriptor'] = jvm_descriptor
                         if jvm_name: extra['jvm_name'] = jvm_name
                         if jvm_signature: extra.update(jvm_signature=jvm_signature,jvm_identity_evidence='k1_conservative')
@@ -179,4 +176,16 @@ def kotlin_graph(root, kotlin_home=None, java_executable=None, class_dirs=(), *,
                         edge(source,target,'calls' if evidence=='resolved' else 'candidate_call' if evidence=='inferred' else 'unresolved_call',path,evidence,line=int(line),offset=int(offset),offset_unit='utf16_source',resolution=status)
                     else:
                         raise ValueError('Unknown Kotlin helper record')
-    return dict(schema_version=1,analysis='kotlin_source',nodes=nodes,edges=edges,diagnostics=diagnostics,complete=False,compiler_clean=clean and not diagnostics,compiler_version=version,compiler_frontend=frontend,explicit_class_dirs=dir_count,libraries=library_records,classpath_snapshot=classpath_meta, source_scope=source_scope,java_source_roots=len(java_roots),java_source_roots_skipped=java_roots_skipped,limitations=[('Kotlin 2.2.20 K2 preview; language/API 2.2, runtime acceptance pending; no project build or code generation' if k2_preview else 'Experimental FIR in Kotlin 1.9.0; language 2.0 preview, API 1.9; no project build or code generation' if experimental_fir else 'Kotlin K1 1.9.0 only; no project build or code generation'), 'Named top-level/member declarations and explicit calls; no lambda/local/constructor/initializer/accessor bodies', 'Compiler-selected targets, not runtime dispatch; manual or imported compile classpath, compiler stdlib first; optional static variant source selection', ('FIR preview emits no JVM identities; builtin signature projections are candidates only, not links; compiler-rendered value parameter/return types are display metadata only, extension/context types and suspend flag when present; language feature settings not inferred; local declaration initializers, non-regular calls and generated symbols are omitted' if (experimental_fir or k2_preview) else 'JVM identities are conservative: member functions only; suspend, value-class and @JvmName cases are excluded'), 'Java source roots are inferred from package/path; mismatches are skipped. Java-to-Kotlin needs explicit compiled Kotlin classes', ('Only pinned Kotlin 2.2.20 preview; project language settings not applied' if k2_preview else 'Kotlin 2.x not analyzed')])
+    if clean and not diagnostics and (experimental_fir or k2_preview):
+        classes = source_class_index(nodes)
+        for node in nodes:
+            if node['kind'] != 'method':
+                continue
+            candidate = signature_candidate(node)
+            evidence = 'fir_builtin_projection'
+            if candidate is None:
+                candidate = signature_candidate(node, classes=classes)
+                evidence = 'fir_source_class_projection'
+            if candidate is not None:
+                node.update(jvm_signature_candidate=candidate, jvm_signature_candidate_evidence=evidence)
+    return dict(schema_version=1,analysis='kotlin_source',nodes=nodes,edges=edges,diagnostics=diagnostics,complete=False,compiler_clean=clean and not diagnostics,compiler_version=version,compiler_frontend=frontend,explicit_class_dirs=dir_count,libraries=library_records,classpath_snapshot=classpath_meta, source_scope=source_scope,java_source_roots=len(java_roots),java_source_roots_skipped=java_roots_skipped,limitations=[('Kotlin 2.2.20 K2 preview; language/API 2.2, runtime acceptance pending; no project build or code generation' if k2_preview else 'Experimental FIR in Kotlin 1.9.0; language 2.0 preview, API 1.9; no project build or code generation' if experimental_fir else 'Kotlin K1 1.9.0 only; no project build or code generation'), 'Named top-level/member declarations and explicit calls; no lambda/local/constructor/initializer/accessor bodies', 'Compiler-selected targets, not runtime dispatch; manual or imported compile classpath, compiler stdlib first; optional static variant source selection', ('FIR preview emits no JVM identities; builtin and unique nongeneric source class signature projections are candidates only, not links; compiler-rendered value parameter/return types are display metadata only, extension/context types and suspend flag when present; language feature settings not inferred; local declaration initializers, non-regular calls and generated symbols are omitted' if (experimental_fir or k2_preview) else 'JVM identities are conservative: member functions only; suspend, value-class and @JvmName cases are excluded'), 'Java source roots are inferred from package/path; mismatches are skipped. Java-to-Kotlin needs explicit compiled Kotlin classes', ('Only pinned Kotlin 2.2.20 preview; project language settings not applied' if k2_preview else 'Kotlin 2.x not analyzed')])
