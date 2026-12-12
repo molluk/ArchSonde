@@ -11,6 +11,7 @@ from archsonde.integrations.adapters import clone_repo, devices, doctor, mirror
 from archsonde.core.graph import neighbors, scan
 from archsonde.gradle import gradle_graph
 from archsonde.gradle.classpath import classpath_graph
+from archsonde.gradle.collect_classpath import collect_classpath
 from archsonde.bytecode.binary import binary_graph
 from archsonde.bytecode.jvm_binary import jvm_binary_graph
 from archsonde.bytecode.mapping import annotate_mapping
@@ -81,6 +82,11 @@ def main(argv=None) -> int:
             result = scan(args.path)
         elif args.command == "gradle":
             result = gradle_graph(args.path)
+        elif args.command == "collect-classpath":
+            result = collect_classpath(args.path, args.gradle_executable, args.module, args.configuration,
+                                       args.output, trust_build=args.trust_build)
+            emit_result(result)
+            return 0
         elif args.command == "classpath":
             result = classpath_graph(args.manifest, args.path, args.allow_root)
         elif args.command == "merge":

@@ -430,3 +430,13 @@ class KotlinPreflightGuiTests(unittest.TestCase):
         self.assertEqual(args.command,'classpath')
         self.assertEqual(args.allow_root,[Path('cache one'),Path('cache two')])
         self.assertEqual(args.manifest,Path('snapshot.json'))
+
+    def test_collect_classpath_form_roundtrip(self):
+        op = next(c for c in operations() if c[0]=='collect-classpath')
+        values = {'path':'project root','module':':app','configuration':'debugCompileClasspath',
+                  '--gradle-executable':'local gradle/bin/gradle','--output':'snapshot.json','--trust-build':True}
+        args = parse_args(build_parser(str,'test'),argv_for(op,values))
+        self.assertEqual(args.command,'collect-classpath')
+        self.assertEqual(args.module,':app')
+        self.assertTrue(args.trust_build)
+        self.assertEqual(args.gradle_executable,Path('local gradle/bin/gradle'))

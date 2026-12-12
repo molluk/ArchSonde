@@ -243,6 +243,13 @@
     "studio_configuration": "Конфигурация",
     "studio_classpath_entry_kind": "Тип элемента classpath",
     "studio_classpath_index": "Позиция в classpath",
-    "studio_classpath_entries": "Элементы classpath"
+    "studio_classpath_entries": "Элементы classpath",
+    "cli_collect_classpath": "Экспорт classpath через локальный Gradle",
+    "cli_collect_module": "Путь модуля Gradle (например, :app)",
+    "cli_collect_configuration": "Разрешаемая конфигурация",
+    "cli_collect_executable": "Исполняемый файл установленного Gradle (не wrapper)",
+    "cli_collect_output": "Новый приватный JSON-снимок",
+    "cli_collect_trust": "Доверять и разрешить выполнение конфигурации сборки и плагинов (offline не является песочницей)",
+    "gui_collect_confirm": "Выполнить конфигурацию доверенной сборки и плагины? Offline ограничивает загрузку зависимостей, но не произвольный код сборки. Будет записан локальный приватный снимок."
   }
 }

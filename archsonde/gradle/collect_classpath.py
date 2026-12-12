@@ -1,0 +1,118 @@
+# SPDX-License-Identifier: GPL-3.0-only
+"""Явный экспорт локальной конфигурации через установленный Gradle."""
+import json
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+
+from .classpath import CONFIG, MODULE, MAX_ENTRIES, MAX_MANIFEST, _object, _path
+
+TASK = 'archsondeExportClasspath'
+TIMEOUT = 180
+INIT = '''import groovy.json.JsonOutput
+
+gradle.projectsEvaluated { g ->
+    if (g.parent != null) return
+    def module = System.getenv('ARCHSONDE_EXPORT_MODULE')
+    def config = System.getenv('ARCHSONDE_EXPORT_CONFIG')
+    def target = g.rootProject.findProject(module)
+    if (target == null) throw new GradleException('Unknown export module')
+    def taskName = 'archsondeExportClasspath'
+    if (target.tasks.names.contains(taskName)) throw new GradleException('Export task collision')
+    def taskPath = (module == ':' ? '' : module) + ':' + taskName
+    target.tasks.register(taskName) {
+        doLast {
+            def cfg = target.configurations.findByName(config)
+            if (cfg == null || !cfg.canBeResolved) throw new GradleException('Configuration is not resolvable')
+            def entries = []
+            cfg.files.each { file ->
+                if (entries.size() >= 4096) throw new GradleException('Entry budget exceeded')
+                def kind = file.isDirectory() ? 'class_dir' : file.name.toLowerCase(java.util.Locale.ROOT).endsWith('.jar') ? 'jar' : file.name.toLowerCase(java.util.Locale.ROOT).endsWith('.aar') ? 'aar' : null
+                if (kind == null || !file.exists()) throw new GradleException('Unsupported or missing classpath entry')
+                entries.add([kind: kind, path: file.canonicalPath])
+            }
+            def bytes = JsonOutput.toJson([schema_version: 1, module: module, configuration: config, entries: entries]).getBytes('UTF-8')
+            if (bytes.length > 1048576) throw new GradleException('Manifest budget exceeded')
+            new File(System.getenv('ARCHSONDE_EXPORT_FILE')).bytes = bytes
+        }
+    }
+    g.taskGraph.whenReady { graph ->
+        if (graph.allTasks.any { it.path != taskPath }) throw new GradleException('Unexpected additional project task')
+    }
+}
+'''
+
+
+def _validated_result(path, module, configuration):
+    with path.open('rb') as stream:
+        raw = stream.read(MAX_MANIFEST + 1)
+    if len(raw) > MAX_MANIFEST:
+        raise ValueError('Export manifest budget exceeded')
+    data = json.loads(raw.decode('utf-8'), object_pairs_hook=_object)
+    if (not isinstance(data, dict) or set(data) != {'schema_version', 'module', 'configuration', 'entries'}
+            or type(data['schema_version']) is not int or data['schema_version'] != 1
+            or data['module'] != module or data['configuration'] != configuration):
+        raise ValueError('Export manifest identity mismatch')
+    items = data['entries']
+    if not isinstance(items, list) or len(items) > MAX_ENTRIES:
+        raise ValueError('Invalid export entries')
+    seen = set()
+    for item in items:
+        if not isinstance(item, dict) or set(item) != {'path', 'kind'} or item['kind'] not in ('jar', 'aar', 'class_dir'):
+            raise ValueError('Invalid export entry')
+        p = _path(item['path'])
+        if not p.is_absolute() or p in seen:
+            raise ValueError('Invalid or duplicate exported path')
+        seen.add(p)
+        if item['kind'] != 'class_dir' and p.suffix.lower() != '.' + item['kind']:
+            raise ValueError('Invalid exported archive type')
+    return raw, len(items)
+
+
+def collect_classpath(root, gradle, module, configuration, output, *, trust_build=False):
+    """Запускаем только явно доверенную сборку; offline не является песочницей."""
+    if trust_build is not True:
+        raise ValueError('Classpath export requires --trust-build')
+    if not isinstance(module, str) or len(module) > 512 or not MODULE.fullmatch(module) or not isinstance(configuration, str) or not CONFIG.fullmatch(configuration):
+        raise ValueError('Invalid module or configuration')
+    root = Path(root).resolve(strict=True)
+    executable = Path(gradle).resolve(strict=True)
+    output = Path(output).absolute()
+    if not root.is_dir() or not any((root / n).is_file() for n in ('settings.gradle', 'settings.gradle.kts')):
+        raise ValueError('Expected Gradle root project with settings file')
+    if not executable.is_file() or not os.access(executable, os.X_OK) or executable.name.lower() in ('gradlew', 'gradlew.bat', 'gradlew.cmd') or executable.suffix.lower() in ('.bat', '.cmd'):
+        raise ValueError('Select a locally installed Gradle executable, not a wrapper')
+    if output.exists() or output.is_symlink() or not output.parent.is_dir():
+        raise ValueError('Export output must be a new file in an existing directory')
+    with tempfile.TemporaryDirectory(prefix='archsonde-gradle-') as tmp:
+        work = Path(tmp)
+        init = work / 'export.gradle'
+        manifest = work / 'snapshot.json'
+        init.write_text(INIT, encoding='utf-8')
+        env = {**os.environ, 'ARCHSONDE_EXPORT_MODULE': module, 'ARCHSONDE_EXPORT_CONFIG': configuration,
+               'ARCHSONDE_EXPORT_FILE': str(manifest)}
+        task = ('' if module == ':' else module) + ':' + TASK
+        argv = [str(executable), '--offline', '--no-daemon', '--no-configuration-cache', '--no-build-cache',
+                '--no-configure-on-demand', '--console=plain', '--project-dir', str(root), '--project-cache-dir',
+                str(work / 'cache'), '--init-script', str(init), task]
+        try:
+            subprocess.run(argv, cwd=root, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                           stderr=subprocess.DEVNULL, shell=False, timeout=TIMEOUT, check=True)
+        except subprocess.TimeoutExpired:
+            raise ValueError('Gradle classpath export timed out') from None
+        except subprocess.CalledProcessError:
+            raise ValueError('Gradle classpath export failed; check local installation and offline cache') from None
+        if not manifest.is_file() or manifest.is_symlink():
+            raise ValueError('Gradle did not produce an export manifest')
+        raw, count = _validated_result(manifest, module, configuration)
+        # Публикуем готовый приватный файл без перезаписи и частичного результата.
+        with tempfile.NamedTemporaryFile(dir=output.parent, prefix='.archsonde-', delete=False) as stream:
+            staging = Path(stream.name)
+            try:
+                stream.write(raw)
+                stream.close()
+                os.link(staging, output)
+            finally:
+                staging.unlink(missing_ok=True)
+    return dict(saved=str(output), module=module, configuration=configuration, entry_count=count, offline=True)

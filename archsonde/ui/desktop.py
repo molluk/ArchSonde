@@ -242,7 +242,7 @@ def launch(tr, language, fallback, locale_dir=None, languages=()):
                             except ValueError:
                                 messagebox.showerror('ArchSonde', tr('gui_invalid') + ': ' + name)
                                 return
-                        elif name == 'path' and current[0] == 'classpath':
+                        elif name == 'path' and current[0] in ('classpath', 'collect-classpath'):
                             value = filedialog.askdirectory()
                         elif name == 'path' and current[0] == 'jvm':
                             value = filedialog.askopenfilename(filetypes=[('JVM', '*.class *.jar *.aar')])
@@ -291,7 +291,7 @@ def launch(tr, language, fallback, locale_dir=None, languages=()):
             if not help_only and current[0] == 'mcp-serve':
                 show(json.dumps({'command': sys.executable, 'args': ['-m', 'archsonde', *globals_(), *args]}, ensure_ascii=False, indent=2))
                 return
-            if not help_only and not messagebox.askyesno('ArchSonde', tr('gui_confirm')):
+            if not help_only and not messagebox.askyesno('ArchSonde', tr('gui_collect_confirm' if current[0] == 'collect-classpath' else 'gui_confirm')):
                 return
             report = None
             open_button.configure(state='disabled')

@@ -304,3 +304,11 @@ Provide a JSON manifest, replacing these illustrative paths with existing local 
 archsonde graph classpath /local/project snapshot.json --allow-root /local/gradle-cache --output classpath-graph.json
 archsonde graph studio classpath-graph.json --output classpath.html
 ```
+
+### Export with installed Gradle
+Select a trusted project and locally installed Gradle matching the project, with required dependencies already cached. The new desktop form contains the same arguments and an explicit trust checkbox. Build configuration and plugins execute even offline. Keep the exported manifest private, and adjust the allowed roots for the import to match local caches and SDK outputs. The output snapshot must not already exist. Example paths are illustrative.
+
+```sh
+archsonde graph collect-classpath /local/project :app debugCompileClasspath --gradle-executable /opt/gradle/bin/gradle --output snapshot.json --trust-build
+archsonde graph classpath /local/project snapshot.json --allow-root /local/gradle-cache --output classpath-graph.json
+```

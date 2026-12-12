@@ -243,6 +243,13 @@
     "studio_configuration": "Configuration",
     "studio_classpath_entry_kind": "Classpath entry type",
     "studio_classpath_index": "Classpath index",
-    "studio_classpath_entries": "Classpath entries"
+    "studio_classpath_entries": "Classpath entries",
+    "cli_collect_classpath": "Export classpath using local Gradle",
+    "cli_collect_module": "Gradle module path (e.g. :app)",
+    "cli_collect_configuration": "Resolvable configuration",
+    "cli_collect_executable": "Installed Gradle executable (not wrapper)",
+    "cli_collect_output": "New private snapshot JSON",
+    "cli_collect_trust": "Trust and execute build configuration and plugins (offline is not a sandbox)",
+    "gui_collect_confirm": "Run trusted Gradle configuration and plugins? Offline limits dependency downloads, not arbitrary build code. A private local snapshot will be written."
   }
 }

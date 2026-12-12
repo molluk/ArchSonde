@@ -13,6 +13,7 @@ COMMANDS = (
     ('build', 'graph', 'build', 'cli_build'),
     ('gradle', 'graph', 'gradle', 'cli_gradle'),
     ('classpath', 'graph', 'classpath', 'cli_classpath'),
+    ('collect-classpath', 'graph', 'collect-classpath', 'cli_collect_classpath'),
     ('java', 'graph', 'java', 'cli_java'),
     ('kotlin', 'graph', 'kotlin', 'cli_kotlin'),
     ('binary', 'graph', 'binary', 'cli_binary'),
@@ -75,6 +76,13 @@ def arguments(parser, command, tr):
         add('--output', type=Path, help=tr('cli_output_file'))
     if command in {'scan', 'gradle', 'binary', 'jvm', 'java', 'kotlin', 'build'}:
         add('path', type=Path, help=tr('cli_path'))
+    if command == 'collect-classpath':
+        add('path', type=Path, help=tr('cli_path'))
+        add('module', help=tr('cli_collect_module'))
+        add('configuration', help=tr('cli_collect_configuration'))
+        add('--gradle-executable', type=Path, required=True, help=tr('cli_collect_executable'))
+        add('--output', type=Path, required=True, help=tr('cli_collect_output'))
+        add('--trust-build', action='store_true', help=tr('cli_collect_trust'))
     if command == 'classpath':
         add('path', type=Path, help=tr('cli_classpath_root'))
         add('manifest', type=Path, help=tr('cli_classpath_manifest'))

@@ -57,3 +57,19 @@ class GroupedCliTests(unittest.TestCase):
             self.assertEqual(result['classpath_entry_count'],1)
             self.assertEqual(result['analysis'],'classpath_manifest')
             self.assertNotIn(temp,json.dumps(result))
+
+    @patch('archsonde.cli.dispatch.collect_classpath')
+    def test_collect_classpath_dispatch_does_not_overwrite_snapshot(self, collect):
+        with tempfile.TemporaryDirectory() as temp:
+            output = Path(temp)/'snapshot.json'
+            def fake(root, executable, module, config, destination, *, trust_build):
+                self.assertTrue(trust_build)
+                self.assertEqual((module,config),(':app','debugCompileClasspath'))
+                destination.write_text('{"fixture":true}',encoding='utf-8')
+                return {'saved':str(destination),'entry_count':0}
+            collect.side_effect = fake
+            with patch.dict(os.environ, {'ARCHSONDE_CONFIG_DIR': temp}), contextlib.redirect_stdout(io.StringIO()) as stdout:
+                self.assertEqual(main(['graph','collect-classpath',temp,':app','debugCompileClasspath',
+                    '--gradle-executable','/fixture/gradle','--output',str(output),'--trust-build']),0)
+            self.assertEqual(json.loads(output.read_text()),{'fixture':True})
+            self.assertEqual(json.loads(stdout.getvalue())['entry_count'],0)

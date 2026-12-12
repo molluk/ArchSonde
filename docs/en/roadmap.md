@@ -98,3 +98,5 @@ JVM-01: variant-scoped static dependency requests implemented; actual configurat
 JVM-01: literal source-root replacement and ordered additions now modeled; dynamic/evaluated roots, source-set filtering of semantic analysis and resolved classpath remain OPEN.
 
 JVM-01: local classpath manifest import and inspection implemented. Opt-in Gradle collection, artifact/component correspondence, actual compiler consumption and live Gradle acceptance remain OPEN.
+
+JVM-01: explicit offline Gradle classpath export adapter implemented; real Gradle/AGP acceptance, component mapping and consumption by source analyzers remain OPEN.
