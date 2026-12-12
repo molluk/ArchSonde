@@ -11,6 +11,8 @@ import org.jetbrains.kotlin.cli.jvm.compiler.*;
 import org.jetbrains.kotlin.cli.jvm.config.JvmContentRootsKt;
 import org.jetbrains.kotlin.config.*;
 import org.jetbrains.kotlin.descriptors.*;
+import org.jetbrains.kotlin.load.kotlin.MethodSignatureMappingKt;
+import org.jetbrains.kotlin.name.FqName;
 import org.jetbrains.kotlin.diagnostics.Severity;
 import org.jetbrains.kotlin.psi.*;
 import org.jetbrains.kotlin.resolve.BindingContext;
@@ -46,6 +48,47 @@ class KotlinGraph {
     static boolean supported(PsiElement e) {
         return e.getParent() instanceof KtFile || e.getParent() instanceof KtClassBody;
     }
+    /** Возвращаем только консервативную JVM-идентичность обычного метода класса. */
+    static String[] jvmIdentity(CallableDescriptor callable, PsiElement source) {
+        if (!(callable instanceof FunctionDescriptor function)
+                || function instanceof ConstructorDescriptor || function.isSuspend()) return new String[]{"", "", ""};
+        if (!(function.getContainingDeclaration() instanceof ClassDescriptor owner)) return new String[]{"", "", ""};
+        if (function.getVisibility() != DescriptorVisibilities.PUBLIC
+                && function.getVisibility() != DescriptorVisibilities.PROTECTED) return new String[]{"", "", ""};
+        if (owner.getVisibility() != DescriptorVisibilities.PUBLIC
+                && owner.getVisibility() != DescriptorVisibilities.PROTECTED) return new String[]{"", "", ""};
+        if (owner.isValue() || hasValueClassType(function)) return new String[]{"", "", ""};
+        if (function.getAnnotations().hasAnnotation(new FqName("kotlin.jvm.JvmName")))
+            return new String[]{"", "", ""};
+        if (source instanceof KtNamedFunction kt && hasJvmName(kt)) return new String[]{"", "", ""};
+        try {
+            String method = MethodSignatureMappingKt.computeJvmDescriptor(function, true, true);
+            int split = method.indexOf('(');
+            String internal = MethodSignatureMappingKt.getInternalName(owner);
+            if (split <= 0 || internal == null || internal.isEmpty()) return new String[]{"", "", ""};
+            return new String[]{"L" + internal + ";", method.substring(0, split), method.substring(split)};
+        } catch (RuntimeException ex) {
+            return new String[]{"", "", ""};
+        }
+    }
+    static boolean hasValueClassType(FunctionDescriptor function) {
+        if (isValueClass(function.getReturnType())) return true;
+        if (function.getExtensionReceiverParameter() != null && isValueClass(function.getExtensionReceiverParameter().getType())) return true;
+        for (ValueParameterDescriptor parameter : function.getValueParameters())
+            if (isValueClass(parameter.getType())) return true;
+        return false;
+    }
+    static boolean isValueClass(org.jetbrains.kotlin.types.KotlinType type) {
+        if (type == null) return false;
+        DeclarationDescriptor descriptor = type.getConstructor().getDeclarationDescriptor();
+        return descriptor instanceof ClassDescriptor klass && klass.isValue();
+    }
+    static boolean hasJvmName(KtNamedFunction function) {
+        for (KtAnnotationEntry annotation : function.getAnnotationEntries()) {
+            if (annotation.getShortName() != null && annotation.getShortName().asString().equals("JvmName")) return true;
+        }
+        return false;
+    }
     public static void main(String[] args) throws Exception {
         String version = KotlinCompilerVersion.getVersion();
         if (!"1.9.0".equals(version)) throw new IllegalArgumentException("Kotlin compiler 1.9.0 required");
@@ -57,6 +100,8 @@ class KotlinGraph {
         JvmContentRootsKt.configureJdkClasspathRoots(config);
         for (String path : Files.readAllLines(Path.of(args[1]), StandardCharsets.UTF_8))
             ContentRootsKt.addKotlinSourceRoot(config, root.resolve(path).toString());
+        for (String path : Files.readAllLines(Path.of(args[3]), StandardCharsets.UTF_8))
+            JvmContentRootsKt.addJavaSourceRoot(config, root.resolve(path).toFile());
         for (String path : Files.readAllLines(Path.of(args[2]), StandardCharsets.UTF_8))
             JvmContentRootsKt.addJvmClasspathRoot(config, new File(path));
         var disposable = Disposer.newDisposable();
@@ -88,7 +133,16 @@ class KotlinGraph {
                     if (parentId == null) return;
                     String id = key(root,f,e);
                     ids.put(e,id);
-                    emit(kind,id,e.getName(),relative(root,f),line(f,e),parentId);
+                    if (e instanceof KtClassOrObject) {
+                        var descriptor = context.get(BindingContext.DECLARATION_TO_DESCRIPTOR, e);
+                        String jvm = descriptor instanceof ClassDescriptor c
+                            ? "L" + MethodSignatureMappingKt.getInternalName(c) + ";" : "";
+                        emit(kind,id,e.getName(),relative(root,f),line(f,e),parentId,jvm);
+                    } else {
+                        var descriptor = context.get(BindingContext.DECLARATION_TO_DESCRIPTOR, e);
+                        String[] identity = descriptor instanceof CallableDescriptor c ? jvmIdentity(c,e) : new String[]{"","",""};
+                        emit(kind,id,e.getName(),relative(root,f),line(f,e),parentId,identity[0],identity[1],identity[2]);
+                    }
                 }
                 @Override public void visitClassOrObject(KtClassOrObject e) {
                     declaration(e,"class"); super.visitClassOrObject(e);
@@ -106,18 +160,21 @@ class KotlinGraph {
                     if (source != null) {
                         var call=CallUtilKt.getResolvedCall(e, context);
                         String target="", label="", status="unresolved";
+                        String[] identity = {"", "", ""};
                         if (call != null && call.getStatus().isSuccess()) {
                             var d=call.getResultingDescriptor().getOriginal();
                             PsiElement psi=DescriptorToSourceUtils.descriptorToDeclaration(d);
                             if (psi != null && ids.containsKey(psi) && psi instanceof KtNamedFunction) {
                                 target=ids.get(psi); status=resolved?"resolved":"inferred";
                             } else {
-                                label=DescriptorUtils.getFqName(d).asString(); status="unindexed_target";
+                                label=DescriptorUtils.getFqName(d).asString();
+                                identity=jvmIdentity(d,psi);
+                                status=identity[0].isEmpty()?"unindexed_target":resolved?"resolved_external":"inferred_external";
                             }
                         }
                         // Не экспортируем выражения, аргументы или строковые литералы.
                         if (label.length()>4096) label="";
-                        emit("call",source,target,relative(root,f),line(f,e),Integer.toString(e.getTextOffset()),status,label);
+                        emit("call",source,target,relative(root,f),line(f,e),Integer.toString(e.getTextOffset()),status,label,identity[0],identity[1],identity[2]);
                     }
                     super.visitCallExpression(e);
                 }

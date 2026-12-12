@@ -1,8 +1,9 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""Семантический анализ Kotlin 1.9.0 через локальный K1, без сборки проекта."""
+"""Семантический анализ Kotlin 1.9.0 K1 с Java source roots для разрешения символов."""
 import base64
 import hashlib
 import os
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -55,7 +56,8 @@ def kotlin_graph(root, kotlin_home=None, java_executable=None, class_dirs=()):
         raise ValueError('JDK 17+ required')
     helper = Path(__file__).parent / 'jvm' / 'KotlinGraph.java'
     nodes = [dict(id='project', kind='project', name=root.name, path='.', evidence='declared')]
-    edges, diagnostics, paths = [], [], []
+    edges, diagnostics, paths, java_paths, java_roots = [], [], [], [], set()
+    java_roots_skipped = 0
     seen = {'project'}
     total = visited = 0
     clean = False
@@ -84,10 +86,10 @@ def kotlin_graph(root, kotlin_home=None, java_executable=None, class_dirs=()):
             dirs[:] = sorted(d for d in dirs if not d.startswith('.') and d not in IGNORED and not (here/d).is_symlink() and not getattr(here/d,'is_junction',lambda:False)())
             for name in sorted(names):
                 path = here/name
-                if not name.endswith('.kt') or path.is_symlink() or not path.is_file() or not path.resolve().is_relative_to(root):
+                if path.suffix not in {'.kt', '.java'} or path.is_symlink() or not path.is_file() or not path.resolve().is_relative_to(root):
                     continue
                 rel = path.relative_to(root).as_posix()
-                if any(ord(c)<32 for c in rel) or len(paths)>=MAX_FILES:
+                if any(ord(c)<32 for c in rel) or len(paths)+len(java_paths)>=MAX_FILES:
                     diagnostics.append(dict(kind='source_skipped', path=rel))
                     continue
                 with path.open('rb') as stream:
@@ -95,17 +97,34 @@ def kotlin_graph(root, kotlin_home=None, java_executable=None, class_dirs=()):
                 if len(data)>MAX_FILE or total+len(data)>MAX_TOTAL:
                     diagnostics.append(dict(kind='source_budget_exceeded', path=rel))
                     continue
-                total+=len(data); paths.append(rel)
+                total+=len(data)
                 dest=sources/rel;dest.parent.mkdir(parents=True,exist_ok=True);dest.write_bytes(data)
-                add('file:'+rel,'file',name,rel,sha256=hashlib.sha256(data).hexdigest())
-                edge('project','file:'+rel,'contains',rel)
+                if path.suffix == '.kt':
+                    paths.append(rel)
+                    add('file:'+rel,'file',name,rel,sha256=hashlib.sha256(data).hexdigest())
+                    edge('project','file:'+rel,'contains',rel)
+                else:
+                    java_paths.append(rel)
+                    # Выводим source root из package declaration и фактического пути файла.
+                    source_text = data.decode('utf-8', errors='replace')
+                    package = re.search(r'(?m)^\s*package\s+([A-Za-z_$][A-Za-z0-9_$]*(?:\.[A-Za-z_$][A-Za-z0-9_$]*)*)\s*;', source_text)
+                    parent_parts = Path(rel).parent.parts
+                    package_parts = tuple(package.group(1).split('.')) if package else ()
+                    if package_parts and len(parent_parts) >= len(package_parts) and parent_parts[-len(package_parts):] == package_parts:
+                        root_parts = parent_parts[:-len(package_parts)]
+                        java_roots.add(Path(*root_parts).as_posix() if root_parts else '.')
+                    elif not package:
+                        java_roots.add(Path(rel).parent.as_posix())
+                    else:
+                        java_roots_skipped += 1
         if paths:
             manifest=work/'files.txt';manifest.write_text('\n'.join(paths),encoding='utf-8')
             cp=work/'classpath.txt';cp.write_text('\n'.join(map(str,[jars[1],*deps])),encoding='utf-8')
+            java_manifest=work/'java-roots.txt';java_manifest.write_text('\n'.join(sorted(java_roots)),encoding='utf-8')
             output=work/'output.txt'
             env={k:v for k,v in os.environ.items() if k not in {'JDK_JAVA_OPTIONS','JDK_JAVAC_OPTIONS','JAVA_TOOL_OPTIONS','_JAVA_OPTIONS','CLASSPATH','KOTLIN_HOME'}}
             with output.open('wb') as stream:
-                subprocess.run([java,'-Xmx512m','--class-path',os.pathsep.join(map(str,jars)),str(helper),str(sources),str(manifest),str(cp)],cwd=work,env=env,stdin=subprocess.DEVNULL,stdout=stream,stderr=subprocess.DEVNULL,timeout=120,check=True)
+                subprocess.run([java,'-Xmx512m','--class-path',os.pathsep.join(map(str,jars)),str(helper),str(sources),str(manifest),str(cp),str(java_manifest)],cwd=work,env=env,stdin=subprocess.DEVNULL,stdout=stream,stderr=subprocess.DEVNULL,timeout=120,check=True)
             if output.stat().st_size>MAX_OUTPUT:
                 raise ValueError('Kotlin output budget exceeded')
             allowed=set(paths)
@@ -120,19 +139,34 @@ def kotlin_graph(root, kotlin_home=None, java_executable=None, class_dirs=()):
                         _,path,line,code=values
                         if path not in allowed: raise ValueError('Unknown Kotlin source path')
                         diagnostics.append(dict(kind='compiler_error',path=path,line=int(line),code=code))
-                    elif kind in {'class','method'}:
-                        _,key,name,path,line,parent=values
+                    elif kind == 'class':
+                        _,key,name,path,line,parent,jvm_descriptor=values
                         if path not in allowed: raise ValueError('Unknown Kotlin source path')
-                        add(key,kind,name,path,line=int(line),language='kotlin')
+                        extra = {'line':int(line),'language':'kotlin'}
+                        if jvm_descriptor: extra.update(jvm_descriptor=jvm_descriptor,jvm_identity_evidence='k1_conservative')
+                        add(key,kind,name,path,**extra)
+                        edge(parent,key,'contains',path,line=int(line))
+                    elif kind == 'method':
+                        _,key,name,path,line,parent,jvm_descriptor,jvm_name,jvm_signature=values
+                        if path not in allowed: raise ValueError('Unknown Kotlin source path')
+                        extra = {'line':int(line),'language':'kotlin'}
+                        if jvm_descriptor: extra['jvm_descriptor'] = jvm_descriptor
+                        if jvm_name: extra['jvm_name'] = jvm_name
+                        if jvm_signature: extra.update(jvm_signature=jvm_signature,jvm_identity_evidence='k1_conservative')
+                        add(key,kind,name,path,**extra)
                         edge(parent,key,'contains',path,line=int(line))
                     elif kind=='call':
-                        _,source,target,path,line,offset,status,label=values
+                        _,source,target,path,line,offset,status,label,jvm_descriptor,jvm_name,jvm_signature=values
                         if path not in allowed: raise ValueError('Unknown Kotlin source path')
                         if not target:
                             target=f'kt-ref:{path}:{offset}'
-                            add(target,'method_reference',label or 'Unresolved call',path,'inferred' if label else 'unresolved')
+                            extra = {}
+                            if jvm_descriptor and jvm_name and jvm_signature:
+                                extra.update(jvm_descriptor=jvm_descriptor,jvm_name=jvm_name,jvm_signature=jvm_signature,
+                                             external_identity=f'{jvm_descriptor}->{jvm_name}{jvm_signature}',jvm_identity_evidence='k1_conservative')
+                            add(target,'method_reference',label or 'Unresolved call',path,'inferred' if label else 'unresolved',**extra)
                         evidence='resolved' if status=='resolved' and not diagnostics else 'unresolved' if status=='unresolved' else 'inferred'
                         edge(source,target,'calls' if evidence=='resolved' else 'candidate_call' if evidence=='inferred' else 'unresolved_call',path,evidence,line=int(line),offset=int(offset),offset_unit='utf16_source',resolution=status)
                     else:
                         raise ValueError('Unknown Kotlin helper record')
-    return dict(schema_version=1,analysis='kotlin_source',nodes=nodes,edges=edges,diagnostics=diagnostics,complete=False,compiler_clean=clean and not diagnostics,compiler_version=version,explicit_class_dirs=len(deps),limitations=['Kotlin K1 1.9.0 only; no project build or code generation', 'Named top-level/member declarations and explicit calls; no lambda/local/constructor/initializer/accessor bodies', 'Compiler-selected targets, not runtime dispatch; no JVM identities or automatic Gradle classpath', 'Unindexed targets are per-site candidates; Java source and Kotlin 2.x not analyzed'])
+    return dict(schema_version=1,analysis='kotlin_source',nodes=nodes,edges=edges,diagnostics=diagnostics,complete=False,compiler_clean=clean and not diagnostics,compiler_version=version,explicit_class_dirs=len(deps),java_source_roots=len(java_roots),java_source_roots_skipped=java_roots_skipped,limitations=['Kotlin K1 1.9.0 only; no project build or code generation', 'Named top-level/member declarations and explicit calls; no lambda/local/constructor/initializer/accessor bodies', 'Compiler-selected targets, not runtime dispatch; no automatic Gradle classpath', 'JVM identities are conservative: member functions only; suspend, value-class and @JvmName cases are excluded', 'Java source roots are inferred from package/path; mismatches are skipped. Java-to-Kotlin needs explicit compiled Kotlin classes', 'Kotlin 2.x not analyzed'])
