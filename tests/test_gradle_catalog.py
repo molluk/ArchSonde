@@ -70,3 +70,16 @@ plugins = "a:b:1"
                      'api(libs.foo + x)', 'api(libs.foo) { exclude() }',
                      'if (flag) api(libs.foo)'):
             self.assertEqual(artifact_dependencies(tokens('dependencies { '+expr+' }'), CONFIG, catalog=True), [])
+
+    def test_bundle_and_plugin_requests(self):
+        from archsonde.gradle_artifacts import plugin_requests
+        self.assertEqual(artifact_dependencies(tokens('dependencies { implementation(libs.bundles.ui) }'), CONFIG, catalog=True, namespace='bundles'),
+                         [('implementation','libs.bundles.ui',1)])
+        text = 'plugins {\n alias(libs.plugins.android.app) apply false\n alias(libs.plugins.kotlin) \n alias(libs.plugins.other) apply true\n}'
+        self.assertEqual(plugin_requests(tokens(text)), [('false','libs.plugins.android.app',2), ('default','libs.plugins.kotlin',3), ('true','libs.plugins.other',4)])
+        for text in ('plugins { alias(libs.plugins.foo) version "1" }',
+                     'plugins { alias(libs.plugins.foo) apply variable }',
+                     'plugins { alias(libs.plugins.foo).apply(false) }',
+                     'subprojects { plugins { alias(libs.plugins.foo) } }',
+                     'plugins { alias(libs.plugins.foo)\n apply false }'):
+            self.assertEqual(plugin_requests(tokens(text)), [])

@@ -6,7 +6,8 @@ import re
 
 from .graph import scan
 from .gradle_source_sets import attach_source_sets
-from .gradle_artifacts import artifact_dependencies
+from .gradle_artifacts import artifact_dependencies, plugin_requests
+from .gradle_catalog_extras import parse_extras
 from .gradle_catalog import CATALOG_PATH, parse_catalog
 from .gradle_versions import attach_version_groups
 
@@ -175,7 +176,7 @@ def gradle_graph(root: Path) -> dict:
         "Scripts with ambiguous slash syntax may be skipped",
         "Conventional folder mapping is inferred, not the evaluated Gradle model",
         "External artifacts are literal fixed GAV requests; no resolved versions, classpath or transitives",
-        "Default version catalog references are candidates, not evaluated accessors; no bundles, plugins or rich versions",
+        "Default version catalog references are candidates, not evaluated accessors; simple bundles and plugin requests only; no rich versions",
     ])
 
     def read(rel):
@@ -209,6 +210,8 @@ def gradle_graph(root: Path) -> dict:
     conventional = False
     catalog_allowed = False
     catalog = {}
+    bundles, plugins = {}, {}
+    bundle_budget = 100000
     if len(settings) == 1 and (text := read(settings[0])) is not None:
         settings_tokens = tokens(text)
         conventional = not any(t.kind == "identifier" and t.value in {"projectDir", "includeBuild", "buildFileName"} for t in settings_tokens)
@@ -233,6 +236,21 @@ def gradle_graph(root: Path) -> dict:
             nodes[key] = node
         return key
 
+    def plugin(identity):
+        plugin_id, version = identity
+        key = f'gradle_plugin:{plugin_id}:{version}'
+        if key not in nodes:
+            node = dict(id=key, kind='gradle_plugin', name=f'{plugin_id}:{version}', plugin_id=plugin_id,
+                        requested_version=version, evidence='declared', analyzer='gradle_literals')
+            nodes[key] = node
+            graph['nodes'].append(node)
+        return key
+
+    def catalog_edge(source, target, kind, accessor, alias):
+        edges.append(dict(source=source, target=target, kind=kind, evidence='declared',
+                          analyzer='gradle_literals', path=CATALOG_PATH, catalog_path=CATALOG_PATH,
+                          catalog_alias=accessor, catalog_key=alias))
+
     if CATALOG_PATH in files:
         if not catalog_allowed:
             graph["diagnostics"].append(dict(kind="catalog_scope_unverified", path=CATALOG_PATH))
@@ -249,6 +267,25 @@ def gradle_graph(root: Path) -> dict:
                     edges.append(dict(source="file:" + CATALOG_PATH, target=artifact(coordinate),
                                       kind="catalog_declares_artifact", evidence="declared", analyzer="gradle_literals",
                                       path=CATALOG_PATH, catalog_path=CATALOG_PATH, catalog_alias=accessor, catalog_key=alias))
+
+                try:
+                    bundles, plugins, extra_stats = parse_extras(catalog_text, catalog)
+                except ValueError:
+                    graph['diagnostics'].append(dict(kind='catalog_extras_invalid', path=CATALOG_PATH))
+                else:
+                    if any(extra_stats.values()):
+                        graph['diagnostics'].append(dict(kind='catalog_extras_partial', path=CATALOG_PATH, **extra_stats))
+                    for accessor, (alias, members) in bundles.items():
+                        key = 'gradle_bundle:' + accessor
+                        node = dict(id=key, kind='gradle_bundle', name=accessor, path=CATALOG_PATH,
+                                    evidence='declared', analyzer='gradle_literals')
+                        nodes[key] = node
+                        graph['nodes'].append(node)
+                        catalog_edge('file:' + CATALOG_PATH, key, 'catalog_declares_bundle', accessor, alias)
+                        for member_alias, member_accessor, coordinate in members:
+                            catalog_edge(key, artifact(coordinate), 'bundle_contains_artifact', member_accessor, member_alias)
+                    for accessor, (alias, identity) in plugins.items():
+                        catalog_edge('file:' + CATALOG_PATH, plugin(identity), 'catalog_declares_plugin', accessor, alias)
 
     for rel in sorted(files):
         path = Path(rel)
@@ -283,4 +320,33 @@ def gradle_graph(root: Path) -> dict:
             extra = dict(configuration=config, catalog_path=CATALOG_PATH, catalog_alias=accessor, catalog_key=alias)
             edge("file:" + rel, key, "candidate_catalog_artifact", "inferred", rel, line, **extra)
             edge(source, key, "candidate_uses_artifact", "inferred", rel, line, **extra)
+        for config, accessor, line in artifact_dependencies(script_tokens, CONFIG, catalog=True, namespace='bundles'):
+            if not source or accessor not in bundles:
+                graph['diagnostics'].append(dict(kind='catalog_bundle_unresolved', path=rel, line=line, catalog_alias=accessor))
+                continue
+            alias, members = bundles[accessor]
+            cost = 2 + 2 * len(members)
+            if cost > bundle_budget:
+                graph['diagnostics'].append(dict(kind='catalog_bundle_budget_exceeded', path=rel, line=line))
+                continue
+            bundle_budget -= cost
+            key = 'gradle_bundle:' + accessor
+            extra = dict(configuration=config, catalog_path=CATALOG_PATH, catalog_alias=accessor, catalog_key=alias)
+            edge('file:' + rel, key, 'candidate_catalog_bundle', 'inferred', rel, line, **extra)
+            edge(source, key, 'candidate_uses_bundle', 'inferred', rel, line, **extra)
+            for member_alias, member_accessor, coordinate in members:
+                extra = dict(configuration=config, catalog_path=CATALOG_PATH, catalog_alias=member_accessor,
+                             catalog_key=member_alias, catalog_bundle=accessor)
+                key = artifact(coordinate)
+                edge('file:' + rel, key, 'candidate_catalog_artifact', 'inferred', rel, line, **extra)
+                edge(source, key, 'candidate_uses_artifact', 'inferred', rel, line, **extra)
+        for apply_mode, accessor, line in plugin_requests(script_tokens):
+            if not source or accessor not in plugins:
+                graph['diagnostics'].append(dict(kind='catalog_plugin_unresolved', path=rel, line=line, catalog_alias=accessor))
+                continue
+            alias, identity = plugins[accessor]
+            extra = dict(catalog_path=CATALOG_PATH, catalog_alias=accessor, catalog_key=alias, plugin_apply=apply_mode)
+            key = plugin(identity)
+            edge('file:' + rel, key, 'candidate_catalog_plugin', 'inferred', rel, line, **extra)
+            edge(source, key, 'candidate_requests_plugin', 'inferred', rel, line, **extra)
     return attach_version_groups(attach_source_sets(graph))

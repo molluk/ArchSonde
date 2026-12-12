@@ -16,7 +16,7 @@ def fixed_coordinate(value):
             and not parts[2].lower().startswith('latest.'))
 
 
-def artifact_dependencies(ts, config, *, catalog=False):
+def artifact_dependencies(ts, config, *, catalog=False, namespace=None):
     """Только отдельные прямые вызовы dependencies; не вычисляем выражения.
 
     Не принимаем classifier, BOM, диапазоны, динамические версии, вложенные
@@ -24,6 +24,10 @@ def artifact_dependencies(ts, config, *, catalog=False):
     """
     if any(t.kind == 'symbol' and t.value == '/' for t in ts):
         return []
+    if namespace not in {None, 'bundles', 'plugins'} or (namespace and not catalog):
+        raise ValueError('Invalid catalog namespace')
+    plugin_mode = namespace == 'plugins'
+    block_name = 'plugins' if plugin_mode else 'dependencies'
     result = []
     stack = []
     statement_start = True
@@ -54,7 +58,7 @@ def artifact_dependencies(ts, config, *, catalog=False):
             pending_block = False
             statement_start = parens == 0
         else:
-            pending_block = not stack and parens == 0 and statement_start and tok.kind == 'identifier' and tok.value == 'dependencies'
+            pending_block = not stack and parens == 0 and statement_start and tok.kind == 'identifier' and tok.value == block_name
             if len(stack) == 1 and stack[0] and tok.kind == 'identifier' and tok.value in {'if', 'else', 'for', 'while', 'when', 'switch', 'try', 'catch', 'finally', 'do'}:
                 # Даже условие на отдельной строке может управлять следующим вызовом.
                 unsafe_block = True
@@ -81,7 +85,8 @@ def artifact_dependencies(ts, config, *, catalog=False):
                     while j + 1 < len(ts) and ts[j].kind == 'symbol' and ts[j].value == '.' and ts[j+1].kind == 'identifier':
                         parts.append(ts[j+1].value)
                         j += 2
-                    if 2 <= len(parts) <= 32 and parts[1] not in {'versions', 'plugins', 'bundles'}:
+                    matches = (len(parts) >= 3 and parts[1] == namespace) if namespace else (len(parts) >= 2 and parts[1] not in {'versions', 'plugins', 'bundles'})
+                    if matches and len(parts) <= 32 and (not plugin_mode or paren):
                         coordinate = '.'.join(parts)
                 if coordinate:
                     if paren:
@@ -91,14 +96,28 @@ def artifact_dependencies(ts, config, *, catalog=False):
                             coordinate = ''
                         else:
                             j += 1
+                    apply_mode = 'default'
+                    if plugin_mode and j < len(ts) and ts[j].kind == 'identifier' and ts[j].value == 'apply':
+                        if j + 1 < len(ts) and ts[j+1].kind == 'identifier' and ts[j+1].value in {'true', 'false'}:
+                            apply_mode = ts[j+1].value
+                            j += 2
+                        else:
+                            coordinate = ''
                     valid_end = j == len(ts) or ts[j].kind == 'newline' or (ts[j].kind == 'symbol' and ts[j].value in {';', '}'})
                     while j < len(ts) and ts[j].kind == 'newline':
                         j += 1
                     if j < len(ts) and ts[j].kind == 'symbol' and ts[j].value in {'.', '+', '-', '*', '/', '{', '(', '[', '?', ':', ',', '='}:
                         valid_end = False
-                    if valid_end and ((catalog and len(coordinate) <= 256) or (not catalog and fixed_coordinate(coordinate))):
-                        result.append((tok.value, coordinate, tok.line))
+                    if plugin_mode and j < len(ts) and ts[j].kind == 'identifier' and ts[j].value in {'apply', 'version'}:
+                        valid_end = False
+                    if coordinate and valid_end and ((catalog and len(coordinate) <= 270) or (not catalog and fixed_coordinate(coordinate))):
+                        result.append((apply_mode if plugin_mode else tok.value, coordinate, tok.line))
             statement_start = False
     if any(stack):
         del result[block_start:]
     return result
+
+
+def plugin_requests(ts):
+    """Только alias(libs.plugins.X) и буквальный apply true/false в верхнем plugins."""
+    return artifact_dependencies(ts, re.compile('alias'), catalog=True, namespace='plugins')

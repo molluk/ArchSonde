@@ -224,6 +224,9 @@
     "studio_requested_version_count": "Количество запрошенных версий",
     "studio_request_count": "Количество запросов",
     "studio_artifact_version_groups": "Библиотеки с разными запрошенными версиями",
+    "studio_plugin_id": "Идентификатор плагина",
+    "studio_plugin_apply": "Запрошенный режим применения",
+    "studio_catalog_bundle": "Набор каталога",
     "studio_source_sets": "source sets"
   }
 }

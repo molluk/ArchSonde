@@ -146,3 +146,6 @@ Added Studio serialization and MCP search/neighbor regressions for external arti
 
 ### JVM-01 — requested version groups
 2026-12-12, Linux / Python 3.13.5: 26/26 tests passed in an isolated directory (`test_gradle.py`, `test_gradle_artifacts.py`, `test_gradle_catalog.py`, `test_gradle_versions.py`, unittest discovery). Includes five new graph regressions for literal/catalog requests, unused entries, separate coordinates, multiple declarations on one line and deterministic grouping. Studio/MCP regressions added; not executed here. Full acceptance and resolved dependency validation remain OPEN.
+
+### JVM-01 — catalog bundles and plugin requests
+2026-12-12: 5/5 isolated `test_gradle_catalog_extras.py` tests passed on Linux / Python 3.13.5 with synthetic library indexes. Covers bundles, plugin versions, missing members, collisions and budgets. Script/graph regressions added, not executed in this commit. Studio/MCP and full acceptance remain OPEN.

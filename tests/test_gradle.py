@@ -122,6 +122,27 @@ class GradleTests(unittest.TestCase):
             (root/'settings.gradle.kts').write_text('include(":app")\ndependencyResolutionManagement { defaultLibrariesExtensionName = "deps" }')
             self.assertFalse(any(e['kind']=='candidate_catalog_artifact' for e in gradle_graph(root)['edges']))
 
+    def test_catalog_bundles_and_plugins(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root/'gradle').mkdir()
+            (root/'gradle/libs.versions.toml').write_text('[libraries]\na="demo:ui:1"\nb="demo:ui:2"\n[bundles]\nui=["a","b"]\n[plugins]\nandroid="com.android.application:8.5.2"')
+            (root/'settings.gradle.kts').write_text('include(":app")')
+            (root/'build.gradle.kts').write_text('plugins { alias(libs.plugins.android) apply false }')
+            (root/'app').mkdir()
+            (root/'app/build.gradle.kts').write_text('plugins { alias(libs.plugins.android) }\ndependencies { implementation(libs.bundles.ui) }')
+            graph = gradle_graph(root)
+            self.assertEqual(sum(n['kind']=='gradle_bundle' for n in graph['nodes']),1)
+            self.assertEqual(sum(n['kind']=='gradle_plugin' for n in graph['nodes']),1)
+            self.assertEqual(graph['artifact_version_group_count'],1)
+            members = [e for e in graph['edges'] if e['kind']=='candidate_catalog_artifact']
+            self.assertEqual(len(members),2)
+            self.assertTrue(all(e['catalog_bundle']=='libs.bundles.ui' for e in members))
+            requests = [e for e in graph['edges'] if e['kind']=='candidate_catalog_plugin']
+            self.assertEqual({(e['path'],e['plugin_apply']) for e in requests}, {('build.gradle.kts','false'),('app/build.gradle.kts','default')})
+            self.assertTrue(all(e['evidence']=='inferred' for e in requests))
+            self.assertEqual(graph,gradle_graph(root))
+
 
 if __name__ == '__main__':
     unittest.main()

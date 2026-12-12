@@ -274,3 +274,5 @@ The existing `archsonde graph gradle PATH --output graph.json` command includes 
 The same Gradle operation reads the default version catalog and links simple `implementation(libs.okhttp)` requests as inferred candidates. Catalog and build-script provenance is available on edges in Studio and MCP. Recognized but unresolved simple library references and unsupported catalog entries appear in graph diagnostics. Other DSL forms may be skipped. No Gradle execution is needed.
 
 Search for `gradle_artifact_family` in Studio or MCP to inspect libraries with multiple requested versions. Follow each version to its incoming declaration/reference edges for script locations. The coverage bar shows the number of such groups; this is not a Gradle conflict report.
+
+The Gradle operation also indexes simple `libs.bundles.*` and `alias(libs.plugins.*)` requests. Search for `gradle_bundle` or `gradle_plugin` in Studio or MCP; inspect incoming and outgoing edges for members and the requested apply mode. No plugin execution is performed.

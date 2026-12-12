@@ -224,6 +224,9 @@
     "studio_requested_version_count": "Requested versions",
     "studio_request_count": "Requests",
     "studio_artifact_version_groups": "Libraries with multiple requested versions",
+    "studio_plugin_id": "Plugin ID",
+    "studio_plugin_apply": "Requested apply mode",
+    "studio_catalog_bundle": "Catalog bundle",
     "studio_source_sets": "source sets"
   }
 }
