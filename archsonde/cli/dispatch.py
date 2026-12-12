@@ -61,6 +61,12 @@ def main(argv=None) -> int:
                 if args.classpath_manifest is None or args.class_dir or getattr(args, 'library', None):
                     args.active_parser.error(tr('cli_source_classpath_exclusive'))
                 source_cp = dict(manifest=args.classpath_manifest, manifest_root=args.classpath_root, allowed_roots=args.allow_root)
+        if args.command in {'build', 'java', 'kotlin'} and (args.source_module is not None or args.source_variant is not None):
+            if args.command == 'build' and args.analyzer not in {'java', 'kotlin'}:
+                args.active_parser.error(tr('cli_jvm_source_only'))
+            if not args.source_module or not args.source_variant:
+                args.active_parser.error(tr('cli_source_scope_pair'))
+            source_cp.update(source_module=args.source_module, source_variant=args.source_variant)
         if args.command == "locales":
             if args.save:
                 if language not in catalog.catalogs or fallback not in catalog.catalogs:

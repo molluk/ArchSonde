@@ -329,3 +329,11 @@ Use the new fields in the existing Java/Kotlin/build forms, or the corresponding
 archsonde graph java /local/project/app/src/main --classpath-manifest snapshot.json --classpath-root /local/project --allow-root /local/gradle-cache --output java.json
 archsonde graph kotlin /local/project/app/src/main --classpath-manifest snapshot.json --classpath-root /local/project --allow-root /local/gradle-cache --output kotlin.json
 ```
+
+### Select Android variant sources
+The Java/Kotlin/build forms expose source module and source variant fields. Supply the project root, not a source subdirectory, and an explicitly indexed variant. Both fields are required together. The classpath snapshot is optional; when supplied it must describe the matching variant compile configuration. The examples use placeholder paths and a `freeDebug` candidate. Output retains project-relative source paths.
+
+```sh
+archsonde graph java /local/project --source-module :app --source-variant freeDebug --classpath-manifest snapshot.json --allow-root /local/gradle-cache --output java.json
+archsonde graph kotlin /local/project --source-module :app --source-variant freeDebug --classpath-manifest snapshot.json --allow-root /local/gradle-cache --output kotlin.json
+```

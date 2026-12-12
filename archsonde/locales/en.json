@@ -260,6 +260,9 @@
     "studio_classpath_unmatched_entries": "Entries without match",
     "cli_source_classpath_manifest": "Selected compile classpath manifest (instead of manual libraries)",
     "cli_source_classpath_root": "Project root for manifest paths (defaults to source directory)",
-    "cli_source_classpath_exclusive": "Select a classpath manifest without manual class directories or libraries"
+    "cli_source_classpath_exclusive": "Select a classpath manifest without manual class directories or libraries",
+    "cli_source_module": "Gradle source module (e.g. :app)",
+    "cli_source_variant": "Explicit Android variant candidate (e.g. demoDebug)",
+    "cli_source_scope_pair": "Select both the source module and source variant"
   }
 }

@@ -104,3 +104,14 @@ class GroupedCliTests(unittest.TestCase):
             self.assertEqual(handler.call_args.kwargs,dict(manifest=Path('cp.json'),manifest_root=Path('project'),allowed_roots=[Path('cache')]))
         with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
             main(['graph','java','src','--classpath-manifest','cp.json','--class-dir','manual'])
+
+    @patch('archsonde.cli.dispatch.java_graph')
+    def test_source_variant_dispatch(self, java):
+        java.return_value={'fixture':True}
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(main(['graph','java','project','--source-module',':app','--source-variant','demoDebug']),0)
+        self.assertEqual(java.call_args.kwargs,dict(source_module=':app',source_variant='demoDebug'))
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            main(['graph','java','project','--source-module',':app'])
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            main(['graph','build','project','--analyzer','gradle','--source-module',':app','--source-variant','demoDebug'])

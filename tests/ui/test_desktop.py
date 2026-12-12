@@ -451,3 +451,11 @@ class KotlinPreflightGuiTests(unittest.TestCase):
             self.assertEqual(args.classpath_manifest,Path('cp file.json'))
             self.assertEqual(args.classpath_root,Path('project root'))
             self.assertEqual(args.allow_root,[Path('cache one'),Path('cache two')])
+
+    def test_source_variant_form_roundtrip(self):
+        for name in ('java','kotlin','build'):
+            op=next(c for c in operations() if c[0]==name)
+            values={'path':'project root','--source-module':':app','--source-variant':'freeDebug'}
+            if name=='build': values['--analyzer']='java'
+            args=parse_args(build_parser(str,'test'),argv_for(op,values))
+            self.assertEqual((args.source_module,args.source_variant),(':app','freeDebug'))

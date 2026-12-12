@@ -40,3 +40,17 @@ class JavaGraphTests(unittest.TestCase):
         self.assertTrue(g['compiler_clean'], g['diagnostics'])
         self.assertTrue(any(n.get('jvm_signature') == '(Ljava/util/List;)Ljava/lang/Object;' for n in g['nodes']))
         self.assertTrue(any(e.get('resolution') == 'resolved_external' for e in g['edges']))
+
+    def test_variant_source_selection(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp)
+            (root/'settings.gradle').write_text("include ':app', ':other'")
+            for module in ('app','other'):
+                (root/module).mkdir()
+                (root/module/'build.gradle').write_text('android { buildTypes { debug {}; release {} } }')
+            for rel,code in [('app/src/main/java/A.java','class A { void run() { new B().f(); } }'),('app/src/debug/java/B.java','class B { void f() {} }'),('app/src/release/java/B.java','class B { broken }'),('app/src/test/java/Test.java','broken'),('other/src/main/java/C.java','broken')]:
+                path=root/rel;path.parent.mkdir(parents=True,exist_ok=True);path.write_text(code)
+            g=java_graph(root,source_module=':app',source_variant='debug')
+            self.assertTrue(g['compiler_clean'],g['diagnostics'])
+            self.assertEqual({n['path'] for n in g['nodes'] if n['kind']=='file'}, {'app/src/main/java/A.java','app/src/debug/java/B.java'})
+            self.assertEqual(g['source_scope']['variant'],'debug')

@@ -10,6 +10,7 @@ import subprocess
 import tempfile
 
 from archsonde.jvm.classpath import prepare_classpath
+from archsonde.jvm.source_scope import prepare_source_scope, source_walk, check_classpath_scope
 from archsonde.jvm.kotlin_toolchain import K1_JARS as JARS, require_k1
 
 MAX_FILES = 1500
@@ -25,11 +26,12 @@ def compiler_jars(home=None):
     return require_k1(home)
 
 
-def kotlin_graph(root, kotlin_home=None, java_executable=None, class_dirs=(), *, manifest=None, manifest_root=None, allowed_roots=()):
+def kotlin_graph(root, kotlin_home=None, java_executable=None, class_dirs=(), *, manifest=None, manifest_root=None, allowed_roots=(), source_module=None, source_variant=None):
     """Читаем только .kt из ограниченного снимка; без скриптов, Gradle и генерации классов."""
     root = Path(root).resolve(strict=True)
     if not root.is_dir():
         raise ValueError('Expected a project directory')
+    selected, source_scope = prepare_source_scope(root, source_module, source_variant)
     jars = compiler_jars(kotlin_home)
     if java_executable is not None:
         java_executable = Path(java_executable)
@@ -62,8 +64,9 @@ def kotlin_graph(root, kotlin_home=None, java_executable=None, class_dirs=(), *,
         work = Path(tmp)
         deps, dir_count, library_records, classpath_meta = prepare_classpath(root, work / 'libraries', class_dirs,
             manifest=manifest, manifest_root=manifest_root, allowed_roots=allowed_roots)
+        check_classpath_scope(source_scope, classpath_meta)
         sources = work / 'sources'; sources.mkdir()
-        for folder, dirs, names in os.walk(root, followlinks=False):
+        for folder, dirs, names in source_walk(root, selected):
             here = Path(folder)
             visited += len(dirs) + len(names)
             if visited > MAX_VISITED:
@@ -156,4 +159,4 @@ def kotlin_graph(root, kotlin_home=None, java_executable=None, class_dirs=(), *,
                         edge(source,target,'calls' if evidence=='resolved' else 'candidate_call' if evidence=='inferred' else 'unresolved_call',path,evidence,line=int(line),offset=int(offset),offset_unit='utf16_source',resolution=status)
                     else:
                         raise ValueError('Unknown Kotlin helper record')
-    return dict(schema_version=1,analysis='kotlin_source',nodes=nodes,edges=edges,diagnostics=diagnostics,complete=False,compiler_clean=clean and not diagnostics,compiler_version=version,explicit_class_dirs=dir_count,libraries=library_records,classpath_snapshot=classpath_meta,java_source_roots=len(java_roots),java_source_roots_skipped=java_roots_skipped,limitations=['Kotlin K1 1.9.0 only; no project build or code generation', 'Named top-level/member declarations and explicit calls; no lambda/local/constructor/initializer/accessor bodies', 'Compiler-selected targets, not runtime dispatch; manual or imported compile classpath, compiler stdlib first; source walk not filtered by Gradle variant', 'JVM identities are conservative: member functions only; suspend, value-class and @JvmName cases are excluded', 'Java source roots are inferred from package/path; mismatches are skipped. Java-to-Kotlin needs explicit compiled Kotlin classes', 'Kotlin 2.x not analyzed'])
+    return dict(schema_version=1,analysis='kotlin_source',nodes=nodes,edges=edges,diagnostics=diagnostics,complete=False,compiler_clean=clean and not diagnostics,compiler_version=version,explicit_class_dirs=dir_count,libraries=library_records,classpath_snapshot=classpath_meta, source_scope=source_scope,java_source_roots=len(java_roots),java_source_roots_skipped=java_roots_skipped,limitations=['Kotlin K1 1.9.0 only; no project build or code generation', 'Named top-level/member declarations and explicit calls; no lambda/local/constructor/initializer/accessor bodies', 'Compiler-selected targets, not runtime dispatch; manual or imported compile classpath, compiler stdlib first; optional static variant source selection', 'JVM identities are conservative: member functions only; suspend, value-class and @JvmName cases are excluded', 'Java source roots are inferred from package/path; mismatches are skipped. Java-to-Kotlin needs explicit compiled Kotlin classes', 'Kotlin 2.x not analyzed'])

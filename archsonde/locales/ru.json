@@ -260,6 +260,9 @@
     "studio_classpath_unmatched_entries": "Элементы без совпадения",
     "cli_source_classpath_manifest": "Выбранный снимок classpath компиляции (вместо ручных библиотек)",
     "cli_source_classpath_root": "Корень проекта для путей снимка (по умолчанию каталог исходников)",
-    "cli_source_classpath_exclusive": "Выберите снимок classpath без ручных каталогов классов и библиотек"
+    "cli_source_classpath_exclusive": "Выберите снимок classpath без ручных каталогов классов и библиотек",
+    "cli_source_module": "Модуль исходников Gradle (например, :app)",
+    "cli_source_variant": "Явный кандидат варианта Android (например, demoDebug)",
+    "cli_source_scope_pair": "Укажите одновременно модуль исходников и вариант"
   }
 }

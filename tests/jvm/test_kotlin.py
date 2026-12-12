@@ -111,3 +111,17 @@ class KotlinTests(unittest.TestCase):
             self.assertTrue(g['compiler_clean'],g['diagnostics'])
             self.assertTrue(any(n['name']=='demo.SDK.play' for n in g['nodes']))
             self.assertEqual(g['classpath_snapshot']['entry_count'],1)
+
+    @unittest.skipUnless(ready(), 'Kotlin 1.9.0 and JDK required')
+    def test_variant_source_selection(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp)
+            (root/'settings.gradle').write_text("include ':app'")
+            (root/'app').mkdir()
+            (root/'app/build.gradle').write_text('android { buildTypes { debug {}; release {} } }')
+            for rel,code in [('app/src/main/java/A.kt','fun run() { target() }'),('app/src/debug/kotlin/B.kt','fun target() {}'),('app/src/release/kotlin/B.kt','fun target() { missing() }'),('app/src/test/kotlin/T.kt','broken')]:
+                path=root/rel;path.parent.mkdir(parents=True,exist_ok=True);path.write_text(code)
+            g=kotlin_graph(root,source_module=':app',source_variant='debug')
+            self.assertTrue(g['compiler_clean'],g['diagnostics'])
+            self.assertEqual({n['path'] for n in g['nodes'] if n['kind']=='file'}, {'app/src/main/java/A.kt','app/src/debug/kotlin/B.kt'})
+            self.assertEqual(g['source_scope']['selected_file_count'],2)

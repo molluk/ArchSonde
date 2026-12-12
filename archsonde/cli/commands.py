@@ -93,6 +93,8 @@ def arguments(parser, command, tr):
     if command in {'java', 'kotlin', 'build'}:
         add('--java-executable', type=Path, help=tr('cli_java_executable'))
         add('--class-dir', action='append', type=Path, help=tr('cli_class_dir'))
+        add('--source-module', help=tr('cli_source_module'))
+        add('--source-variant', help=tr('cli_source_variant'))
         add('--classpath-manifest', type=Path, help=tr('cli_source_classpath_manifest'))
         add('--classpath-root', type=Path, help=tr('cli_source_classpath_root'))
         add('--allow-root', action='append', type=Path, help=tr('cli_classpath_extra_root'))

@@ -104,3 +104,5 @@ JVM-01: explicit offline Gradle classpath export adapter implemented; real Gradl
 JVM-01: external artifact identity export/import and candidate comparison within explicit Android variants implemented. Project component identities (including composite builds), full dependency-resolution graph, plain JVM configuration reconciliation, compiler consumption and real Gradle/AGP acceptance remain OPEN.
 
 JVM-01: source adapter consumption of selected compile classpath manifests implemented for Java and Kotlin K1. Variant-aware source selection, Kotlin library module metadata, full resolution graph and real compiler/Gradle acceptance remain OPEN.
+
+JVM-01: static variant-aware selection implemented for Java/Kotlin K1, including active root filtering and classpath identity checking. Evaluated AGP model, generated source selection, dynamic roots and real compiler acceptance remain OPEN.

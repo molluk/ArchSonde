@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import tempfile
 from archsonde.jvm.classpath import prepare_classpath
+from archsonde.jvm.source_scope import prepare_source_scope, source_walk, check_classpath_scope
 
 MAX_FILES = 1500
 MAX_FILE = 1024 * 1024
@@ -15,11 +16,12 @@ MAX_OUTPUT = 32 * 1024 * 1024
 IGNORED = {'.git', '.gradle', '.idea', 'build', 'target', 'node_modules', 'dist', 'venv', '__pycache__'}
 
 
-def java_graph(root: Path, java_executable: Path | None = None, class_dirs=(), libraries=(), *, manifest=None, manifest_root=None, allowed_roots=()) -> dict:
+def java_graph(root: Path, java_executable: Path | None = None, class_dirs=(), libraries=(), *, manifest=None, manifest_root=None, allowed_roots=(), source_module=None, source_variant=None) -> dict:
     """Копируем ограниченный набор исходников во временную область и анализируем его."""
     root = root.resolve(strict=True)
     if not root.is_dir():
         raise ValueError('Expected a project directory')
+    selected, source_scope = prepare_source_scope(root, source_module, source_variant)
     if java_executable is not None and (not java_executable.is_absolute() or not java_executable.is_file()):
         raise ValueError('JDK executable must be an absolute file path')
     java = str(java_executable) if java_executable is not None else shutil.which('java')
@@ -43,9 +45,10 @@ def java_graph(root: Path, java_executable: Path | None = None, class_dirs=(), l
         work = Path(tmp)
         deps, dir_count, library_records, classpath_meta = prepare_classpath(root, work / 'libraries', class_dirs, libraries,
             manifest=manifest, manifest_root=manifest_root, allowed_roots=allowed_roots)
+        check_classpath_scope(source_scope, classpath_meta)
         sources = work / 'sources'
         sources.mkdir()
-        for folder, dirs, names in os.walk(root, followlinks=False):
+        for folder, dirs, names in source_walk(root, selected):
             here = Path(folder)
             dirs[:] = sorted(d for d in dirs if not d.startswith('.') and d not in IGNORED and not (here / d).is_symlink() and not getattr(here / d, 'is_junction', lambda: False)())
             for name in sorted(names):
@@ -119,8 +122,8 @@ def java_graph(root: Path, java_executable: Path | None = None, class_dirs=(), l
         else:
             clean = False
     return dict(schema_version=1, analysis='java_source', nodes=nodes, edges=edges, diagnostics=diagnostics,
-                complete=False, compiler_clean=clean and not diagnostics, explicit_class_dirs=dir_count, libraries=library_records, classpath_snapshot=classpath_meta,
-                limitations=['Java only; manual or imported compile classpath; source walk is not filtered by Gradle variant; no Kotlin analysis',
+                complete=False, compiler_clean=clean and not diagnostics, explicit_class_dirs=dir_count, libraries=library_records, classpath_snapshot=classpath_meta, source_scope=source_scope,
+                limitations=['Java only; manual or imported compile classpath; optional static variant source selection; no Kotlin analysis',
                              'Compiler-selected static targets, not runtime dispatch; lambdas, initializers and implicit constructors omitted',
                              'No project execution; incomplete compiler context may yield candidate calls',
                              'JVM identities exclude constructors; coverage is partial'])
