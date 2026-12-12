@@ -15,4 +15,4 @@ Android-клиент обязан поддерживать автономный 
 
 Источники: [ADB](https://developer.android.com/tools/adb), [Android USB Host](https://developer.android.com/develop/connectivity/usb/host), [scrcpy](https://github.com/Genymobile/scrcpy).
 
-Реализация: [экспериментальный Android-код](../../mobile/android/README.ru.md). Только TCP/USB прототип; APK и оборудование не проверены. До публикации pairing нужен аудит ограничений времени/отмены I/O upstream. Далее сборка, аппаратная проверка, pairing, streaming и scrcpy.
+Реализация: [экспериментальный Android-код](../../mobile/android/Руководство.md). Только TCP/USB прототип; APK и оборудование не проверены. До публикации pairing нужен аудит ограничений времени/отмены I/O upstream. Далее сборка, аппаратная проверка, pairing, streaming и scrcpy.

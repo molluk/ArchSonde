@@ -1,6 +1,6 @@
 # ArchSonde Mobile — direct ADB prototype
 
-[Русский](README.ru.md)
+[Русский](Руководство.md)
 
 Experimental, not yet an installable release. No APK has been built or device tested. Native Android application, GPL-3.0-only, Android host minSdk 23 (target compatibility still unverified). Uses [Kadb](https://github.com/flyfishxu/Kadb) 2.1.5 (Apache-2.0) as a direct transport; no desktop ADB server required. The dependency's published artifact, transitive licenses and Android toolchain resolution still require verification. scrcpy remains the selected screen protocol, not implemented in this prototype.
 
