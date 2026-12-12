@@ -249,3 +249,12 @@ archsonde graph kotlin /path/to/src --kotlin-home /path/to/kotlinc --output kotl
 archsonde graph studio kotlin.json --output kotlin.html
 ```
 Requires JDK 17+ and a trusted installed Kotlin 1.9.0 distribution; tested with JDK 21. Without explicit path, discover kotlinc on PATH and infer distribution root. Optional --java-executable and repeatable --class-dir. Desktop Kotlin operation includes compiler directory picker and class directories; select kotlin in generic builder. No compiler installation or project Gradle/Kotlin changes. Direct JAR/AAR not supported yet; K2 and real mixed projects unverified.
+
+```sh
+archsonde graph gradle PROJECT --output gradle.json
+archsonde graph java PROJECT --output java.json
+archsonde graph kotlin PROJECT --output kotlin.json
+archsonde graph merge gradle.json java.json kotlin.json --output unified.json
+archsonde graph studio unified.json --output unified.html
+```
+Use the same project root and revision for all analyzers. If one language is absent, one semantic graph is enough. The desktop merge operation selects structure JSON and one or two semantic JSONs and saves the result. Inputs are unchanged, source paths are not opened. Kotlin K1 1.9.0 limitation remains. Cross-language call resolution is not implemented.

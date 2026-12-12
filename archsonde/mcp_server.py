@@ -7,8 +7,8 @@ from collections import Counter, defaultdict, deque
 PROTOCOL = '2025-06-18'
 MAX_MESSAGE = 256 * 1024
 MAX_RESULT = 256 * 1024
-NODE_FIELDS = ('id', 'kind', 'name', 'path', 'line', 'evidence', 'project_id', 'jvm_descriptor', 'jvm_name', 'jvm_signature', 'descriptor', 'signature', 'sha256', 'class_major', 'class_minor', 'original_name', 'original_signature', 'original_descriptor', 'mapping_evidence')
-EDGE_FIELDS = ('source', 'target', 'kind', 'evidence', 'path', 'line', 'resolution', 'link_status', 'offset', 'offset_unit', 'dex_offset', 'opcode', 'reference_index', 'source_line', 'source_file', 'line_evidence')
+NODE_FIELDS = ('id', 'kind', 'name', 'path', 'line', 'evidence', 'project_id', 'jvm_descriptor', 'jvm_name', 'jvm_signature', 'descriptor', 'signature', 'sha256', 'class_major', 'class_minor', 'original_name', 'original_signature', 'original_descriptor', 'mapping_evidence', 'source_analysis', 'source_node_id', 'semantic_analysis', 'semantic_node_id', 'semantic_sha256', 'file_match')
+EDGE_FIELDS = ('source', 'target', 'kind', 'evidence', 'path', 'line', 'resolution', 'link_status', 'offset', 'offset_unit', 'dex_offset', 'opcode', 'reference_index', 'source_line', 'source_file', 'line_evidence', 'source_analysis', 'source_edge_index')
 CALLS = {'calls', 'candidate_call', 'unresolved_call', 'observed_call'}
 STR = {'type': 'string', 'minLength': 1, 'maxLength': 4096}
 LIMIT = {'type': 'integer', 'minimum': 1, 'maximum': 100, 'default': 30}

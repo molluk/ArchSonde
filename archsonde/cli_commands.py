@@ -17,6 +17,7 @@ COMMANDS = (
     ('binary', 'graph', 'binary', 'cli_binary'),
     ('jvm', 'graph', 'jvm', 'cli_jvm'),
     ('mapping', 'graph', 'mapping', 'cli_mapping'),
+    ('merge', 'graph', 'merge', 'cli_merge'),
     ('compare', 'graph', 'compare', 'cli_compare'),
     ('neighbors', 'graph', 'neighbors', 'cli_neighbors'),
     ('hierarchy', 'graph', 'hierarchy', 'cli_hierarchy'),
@@ -69,7 +70,7 @@ class HintParser(argparse.ArgumentParser):
 def arguments(parser, command, tr):
     """Аргументы регистрируются один раз логически и доступны во всех алиасах."""
     add = parser.add_argument
-    if command in {'scan', 'gradle', 'java', 'binary', 'jvm', 'build', 'remote-tree', 'compare', 'neighbors', 'hierarchy', 'studio', 'workspace-view', 'workspace-studio', 'logs-analyze', 'logs-studio', 'logs-report', 'mapping', 'kotlin'}:
+    if command in {'scan', 'gradle', 'java', 'binary', 'jvm', 'build', 'remote-tree', 'compare', 'neighbors', 'hierarchy', 'studio', 'workspace-view', 'workspace-studio', 'logs-analyze', 'logs-studio', 'logs-report', 'mapping', 'kotlin', 'merge'}:
         add('--output', type=Path, help=tr('cli_output_file'))
     if command in {'scan', 'gradle', 'binary', 'jvm', 'java', 'kotlin', 'build'}:
         add('path', type=Path, help=tr('cli_path'))
@@ -97,6 +98,9 @@ def arguments(parser, command, tr):
         add('left', type=Path)
         add('right', type=Path)
         add('--html', action='store_true', help=tr('cli_html'))
+    if command == 'merge':
+        add('structure', type=Path, help=tr('cli_merge_structure'))
+        add('sources', type=Path, nargs='+', help=tr('cli_merge_sources'))
     if command == 'mapping':
         add('graph', type=Path, help=tr('cli_graph_file'))
         add('mapping', type=Path, help=tr('cli_mapping_file'))

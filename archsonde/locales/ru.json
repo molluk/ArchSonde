@@ -191,6 +191,16 @@
     "cli_kotlin_home": "Каталог доверенной дистрибуции Kotlin 1.9.0",
     "cli_jvm_source_only": "--java-executable и --class-dir допустимы только для java или kotlin",
     "cli_java_library_only": "--library пока допустим только для java",
-    "cli_kotlin_only": "--kotlin-home допустим только для kotlin"
+    "cli_kotlin_only": "--kotlin-home допустим только для kotlin",
+    "cli_merge": "Объединить графы структуры, Java и Kotlin",
+    "cli_merge_structure": "Граф структуры Gradle или инвентаризации (JSON)",
+    "cli_merge_sources": "Один или два графа исходников Java/Kotlin (JSON)",
+    "studio_source_analysis": "Анализатор снимка",
+    "studio_source_node_id": "Исходный идентификатор узла",
+    "studio_semantic_analysis": "Семантический анализатор",
+    "studio_semantic_node_id": "Идентификатор семантического файла",
+    "studio_semantic_sha256": "SHA-256 семантического файла",
+    "studio_file_match": "Сопоставление файла",
+    "studio_source_edge_index": "Индекс ребра в исходном снимке"
   }
 }

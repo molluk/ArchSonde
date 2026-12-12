@@ -46,7 +46,7 @@ def link_calls(graph):
             continue
         if a.get('kind') != 'method' or b.get('kind') != 'method_reference' or a['project_id'] != b['project_id']:
             continue
-        ref = b.get('original_id', '')
+        ref = b.get('source_node_id', '') if b.get('source_analysis') == 'java_source' else b.get('original_id', '')
         if not ref.startswith('external:') or '->' not in ref:
             continue
         identity = ref.removeprefix('external:')

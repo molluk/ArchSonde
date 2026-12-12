@@ -191,6 +191,16 @@
     "cli_kotlin_home": "Trusted Kotlin 1.9.0 distribution directory",
     "cli_jvm_source_only": "--java-executable and --class-dir require java or kotlin",
     "cli_java_library_only": "--library currently requires java",
-    "cli_kotlin_only": "--kotlin-home requires kotlin"
+    "cli_kotlin_only": "--kotlin-home requires kotlin",
+    "cli_merge": "Merge structure, Java and Kotlin graphs",
+    "cli_merge_structure": "Gradle or inventory structure graph (JSON)",
+    "cli_merge_sources": "One or two Java/Kotlin source graphs (JSON)",
+    "studio_source_analysis": "Snapshot analyzer",
+    "studio_source_node_id": "Original node ID",
+    "studio_semantic_analysis": "Semantic analyzer",
+    "studio_semantic_node_id": "Semantic file ID",
+    "studio_semantic_sha256": "Semantic file SHA-256",
+    "studio_file_match": "File match",
+    "studio_source_edge_index": "Edge index in source snapshot"
   }
 }

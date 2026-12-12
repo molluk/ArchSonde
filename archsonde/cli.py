@@ -17,6 +17,7 @@ from .remote import remote_tree
 from .compare import compare, load_graph, render_html
 from .java import java_graph
 from .kotlin import kotlin_graph
+from .unified import merge_files
 from .callgraph import hierarchy
 from .studio import render_studio
 from .workspace import read_json, make_session, workspace_graph, save_session, default_sessions_dir
@@ -78,6 +79,8 @@ def main(argv=None) -> int:
             result = scan(args.path)
         elif args.command == "gradle":
             result = gradle_graph(args.path)
+        elif args.command == "merge":
+            result = merge_files(args.structure, args.sources)
         elif args.command == "mapping":
             result = annotate_mapping(load_graph(args.graph), args.mapping)
         elif args.command == "jvm":

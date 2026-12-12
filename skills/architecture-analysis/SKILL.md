@@ -54,3 +54,5 @@ Binary call edges can expose source_line, source_file and line_evidence from JVM
 `archsonde graph mapping GRAPH MAPPING --output NEW_GRAPH` annotates supported binary symbols with candidate original names. Keep residual IDs and signatures; build_verified is false. Never infer original lines or call chains solely from a mapping alias. Recreate error reports for the new graph hash.
 
 `archsonde graph kotlin PATH [--kotlin-home DIR] [--class-dir DIR ...]` uses trusted Kotlin 1.9.0 K1 semantics, not project compilation. Use source IDs and evidence, distinguish unresolved and unindexed per-site targets. No JVM identity, K2 or mixed-source matching yet. Do not downgrade the project or auto-install a compiler.
+
+`archsonde graph merge STRUCTURE JAVA_JSON [KOTLIN_JSON] --output UNIFIED` combines explicitly selected snapshots from the same scope. One Java or Kotlin graph is sufficient. Preserve source_analysis, source_node_id and source_edge_index, distinguish path candidates and hash matches. No new cross-language call edges; check component coverage and do not infer revision identity.

@@ -249,3 +249,12 @@ archsonde graph kotlin /path/to/src --kotlin-home /path/to/kotlinc --output kotl
 archsonde graph studio kotlin.json --output kotlin.html
 ```
 Нужны JDK 17+ и установленная доверенная дистрибуция Kotlin 1.9.0; проверено на JDK 21. Если путь не указан, ищется kotlinc в PATH и определяется корень дистрибуции. Можно явно указать --java-executable и повторять --class-dir. В настольной панели доступны операция анализа Kotlin, выбор каталога компилятора и дополнительные каталоги классов; в общем построителе выберите kotlin. Анализатор не устанавливает компилятор и не меняет Gradle/Kotlin проекта. JAR/AAR напрямую пока не принимаются; совместимость с K2 и реальными смешанными проектами открыта.
+
+```sh
+archsonde graph gradle PROJECT --output gradle.json
+archsonde graph java PROJECT --output java.json
+archsonde graph kotlin PROJECT --output kotlin.json
+archsonde graph merge gradle.json java.json kotlin.json --output unified.json
+archsonde graph studio unified.json --output unified.html
+```
+Используйте один корень проекта и одну ревизию для всех трёх анализаторов. Если один язык отсутствует, достаточно одного семантического графа. В настольной панели операция объединения предлагает выбрать структурный JSON и один или два семантических JSON, затем сохранить результат. Снимки не изменяются, исходные файлы не открываются. Для Kotlin действует ограничение K1 1.9.0. Межъязыковое разрешение вызовов пока не выполняется.
