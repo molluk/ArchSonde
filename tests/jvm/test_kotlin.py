@@ -138,3 +138,19 @@ class KotlinTests(unittest.TestCase):
             call=next(e for e in graph['edges'] if e['kind']=='calls')
             self.assertEqual(nodes[call['target']]['line'],1)
             self.assertFalse(any(n.get('jvm_identity_evidence') for n in graph['nodes']))
+
+    @unittest.skipUnless(ready(), 'Kotlin 1.9.0 and JDK required')
+    def test_fir_qualified_declarations_preserve_overloads(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root/'A.kt').write_text('package demo\nclass Outer { class Inner { fun play(x: Int) {}; fun play(x: Long) {}; fun run() { play(1) } } }\nfun top() {}\n', encoding='utf-8')
+            graph = kotlin_graph(root, experimental_fir=True)
+            self.assertTrue(graph['compiler_clean'], graph['diagnostics'])
+            declarations = [n for n in graph['nodes'] if n['kind'] in {'class', 'method'}]
+            self.assertEqual({n['kotlin_symbol_name'] for n in declarations},
+                             {'demo.Outer', 'demo.Outer.Inner', 'demo.Outer.Inner.play',
+                              'demo.Outer.Inner.run', 'demo.top'})
+            overloads = [n for n in declarations if n['name'] == 'play']
+            self.assertEqual(len({n['id'] for n in overloads}), 2)
+            self.assertTrue(all(n['kotlin_symbol_evidence'] == 'fir_qualified_name' for n in declarations))
+            self.assertFalse(any(n.get('jvm_identity_evidence') for n in declarations))
