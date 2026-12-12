@@ -49,11 +49,13 @@ class KotlinK2Graph {
             int offset = d.getSource().getStartOffset();
             String id = "kt:"+path+":"+offset;
             if (d instanceof FirRegularClass c && !c.getName().isSpecial()) {
-                emit("class",id,c.getName().asString(),path,line(f,offset),parent,"");
+                emit("class",id,c.getName().asString(),path,line(f,offset),parent,"",
+                        c.getSymbol().getClassId().asSingleFqName().asString());
                 declarations(f,path,c.getDeclarations(),id,ids,bodies);
             } else if (d instanceof FirSimpleFunction m && !m.getName().isSpecial()) {
                 ids.put(m.getSymbol(),id);
-                emit("method",id,m.getName().asString(),path,line(f,offset),parent,"","","","");
+                emit("method",id,m.getName().asString(),path,line(f,offset),parent,"","","","",
+                        m.getSymbol().getCallableId().asSingleFqName().asString());
                 bodies.add(new Body(f,path,id,m));
             }
         }
