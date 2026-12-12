@@ -3,6 +3,7 @@
 
 import re
 from collections import Counter
+from archsonde.jvm.kotlin_generic import generic_descriptor, parameter_descriptor
 
 PRIMITIVES = {
     'Boolean': ('Z', 'java/lang/Boolean'), 'Byte': ('B', 'java/lang/Byte'),
@@ -71,12 +72,15 @@ def source_class_index(nodes):
             if shape == 'reference' and counts[key] == 1}
 
 
-def type_descriptor(text, *, returns=False, boxed=False, classes=None, _depth=0):
+def type_descriptor(text, *, returns=False, boxed=False, classes=None, generic_classes=None, bounds=None, _depth=0):
     """Только известные встроенные типы и уникальные классы снимка. None означает отсутствие кандидата."""
     if not isinstance(text, str) or not text or len(text) > 4096 or _depth > 16:
         return None
     nullable = text.endswith('?')
     name = text[:-1] if nullable else text
+    if bounds and name in bounds:
+        return parameter_descriptor(name, bounds, lambda bound: type_descriptor(
+            bound, classes=classes, generic_classes=generic_classes, _depth=_depth+1))
     if name.startswith('kotlin/'):
         short = name.removeprefix('kotlin/')
         if short in PRIMITIVES:
@@ -97,17 +101,18 @@ def type_descriptor(text, *, returns=False, boxed=False, classes=None, _depth=0)
     if args is None:
         return None
     if outer == 'kotlin/Array' and len(args) == 1:
-        element = type_descriptor(args[0], boxed=True, classes=classes, _depth=_depth+1)
+        element = type_descriptor(args[0], boxed=True, classes=classes, generic_classes=generic_classes, bounds=bounds, _depth=_depth+1)
         return '['+element if element else None
     if outer in COLLECTIONS:
         owner, arity = COLLECTIONS[outer]
         # Только распознанные аргументы, без проекций и свободных type parameters.
-        if len(args) == arity and all(type_descriptor(a, boxed=True, classes=classes, _depth=_depth+1) for a in args):
+        if len(args) == arity and all(type_descriptor(a, boxed=True, classes=classes, generic_classes=generic_classes, bounds=bounds, _depth=_depth+1) for a in args):
             return 'L'+owner+';'
-    return None
+    return generic_descriptor(outer, args, generic_classes, lambda a: type_descriptor(
+        a, boxed=True, classes=classes, generic_classes=generic_classes, bounds=bounds, _depth=_depth+1))
 
 
-def signature_candidate(meta, *, classes=None):
+def signature_candidate(meta, *, classes=None, generic_classes=None, use_bounds=False):
     """Проекция формы функции, НЕ идентичность метода и НЕ основание для связи.
 
     Context parameters пока исключены. Для suspend учитывается Continuation,
@@ -118,21 +123,24 @@ def signature_candidate(meta, *, classes=None):
             or meta.get('kotlin_context_types') != []
             or 'kotlin_extension_receiver' not in meta):
         return None
+    bounds = meta.get('kotlin_type_parameter_bounds') if use_bounds else None
+    if bounds is not None and (not isinstance(bounds, dict) or len(bounds) > 255):
+        return None
     args = []
     receiver = meta['kotlin_extension_receiver']
     if receiver is not None:
-        args.append(type_descriptor(receiver, classes=classes))
+        args.append(type_descriptor(receiver, classes=classes, generic_classes=generic_classes, bounds=bounds))
     parameters = meta.get('kotlin_value_parameters')
     if not isinstance(parameters, list) or len(parameters) > 255:
         return None
     for p in parameters:
         if not isinstance(p, dict) or type(p.get('vararg')) is not bool:
             return None
-        d = type_descriptor(p.get('type'), classes=classes)
+        d = type_descriptor(p.get('type'), classes=classes, generic_classes=generic_classes, bounds=bounds)
         if p['vararg'] and (not d or not d.startswith('[')):
             return None
         args.append(d)
-    result = type_descriptor(meta.get('kotlin_return_type'), returns=True, classes=classes)
+    result = type_descriptor(meta.get('kotlin_return_type'), returns=True, classes=classes, generic_classes=generic_classes, bounds=bounds)
     if result is None or any(d is None for d in args):
         return None
     if meta['kotlin_is_suspend']:
