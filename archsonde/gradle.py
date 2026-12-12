@@ -6,6 +6,7 @@ import re
 
 from .graph import scan
 from .gradle_source_sets import attach_source_sets
+from .gradle_artifacts import artifact_dependencies
 
 MAX_SCRIPT = 1024 * 1024
 PROJECT_PATH = re.compile(r":[A-Za-z0-9_.-]+(?::[A-Za-z0-9_.-]+)*\Z")
@@ -171,6 +172,7 @@ def gradle_graph(root: Path) -> dict:
         "Conditional, dynamic, composite and convention-plugin dependencies are not resolved",
         "Scripts with ambiguous slash syntax may be skipped",
         "Conventional folder mapping is inferred, not the evaluated Gradle model",
+        "External artifacts are literal fixed GAV requests; no resolved versions, classpath or transitives",
     ])
 
     def read(rel):
@@ -228,4 +230,16 @@ def gradle_graph(root: Path) -> dict:
             edge("file:" + rel, target, "declares_dependency", "declared", rel, line, configuration=config)
             if source:
                 edge(source, target, "candidate_depends_on", "inferred", rel, line, configuration=config)
+        for config, coordinate, line in artifact_dependencies(tokens(text), CONFIG):
+            key = "gradle_artifact:" + coordinate
+            if key not in nodes:
+                group, name, version = coordinate.split(":")
+                node = dict(id=key, kind="gradle_artifact", name=coordinate, evidence="declared",
+                            analyzer="gradle_literals", artifact_group=group, artifact_name=name,
+                            requested_version=version)
+                graph["nodes"].append(node)
+                nodes[key] = node
+            edge("file:" + rel, key, "declares_artifact", "declared", rel, line, configuration=config)
+            if source:
+                edge(source, key, "candidate_uses_artifact", "inferred", rel, line, configuration=config)
     return attach_source_sets(graph)

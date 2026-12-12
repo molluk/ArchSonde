@@ -80,3 +80,5 @@ Initial Java↔Kotlin candidate-call linking and inferred Gradle source-set hier
 LOG-01: Kotlin member stack matching now distinguishes adapter JVM identities from source-name candidates; ordinary top-level Kotlin file-class names are candidate-only. Multifile, synthetic and renamed functions need additional binary analysis. Live validation and build correspondence remain OPEN.
 
 JVM-01: shared Kotlin distribution preflight and toolchains form option added; unsupported Kotlin versions are reported without executing them. K2 Standalone adapter and real 2.x fixtures remain OPEN.
+
+JVM-01: literal external GAV artifact declarations added to Gradle graphs, Studio and MCP. Version catalogs, resolved dependencies and classpath capture remain OPEN; no Gradle execution.

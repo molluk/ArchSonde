@@ -218,6 +218,9 @@
     "studio_source_root_kind": "Тип корня исходников",
     "studio_module_id": "Модуль-владелец",
     "studio_language": "Язык",
+    "studio_artifact_group": "Группа артефакта",
+    "studio_artifact_name": "Имя артефакта",
+    "studio_requested_version": "Запрошенная версия",
     "studio_source_sets": "source sets"
   }
 }

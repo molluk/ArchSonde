@@ -77,6 +77,28 @@ class GradleTests(unittest.TestCase):
             self.assertTrue(any(e['kind'] == 'declares_dependency' for e in graph['edges']))
             self.assertTrue(any(d['kind'] == 'nonstandard_mapping' for d in graph['diagnostics']))
 
+    def test_external_artifact_graph(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / 'settings.gradle.kts').write_text('include(":app")')
+            (root / 'app').mkdir()
+            (root / 'app/build.gradle.kts').write_text(
+                'dependencies {\n implementation("demo:core:1.0")\n api("demo:core:1.0")\n'
+                ' testImplementation("demo:core:2.0")\n implementation("demo:bad:1.+")\n'
+                ' // api("demo:fake:1")\n}')
+            graph = gradle_graph(root)
+            artifacts = {n['name']: n for n in graph['nodes'] if n['kind'] == 'gradle_artifact'}
+            self.assertEqual(set(artifacts), {'demo:core:1.0', 'demo:core:2.0'})
+            self.assertEqual(artifacts['demo:core:1.0']['requested_version'], '1.0')
+            declared = [e for e in graph['edges'] if e['kind'] == 'declares_artifact']
+            self.assertEqual([(e['configuration'], e['line']) for e in declared],
+                             [('implementation', 2), ('api', 3), ('testImplementation', 4)])
+            self.assertTrue(all(e['evidence'] == 'declared' for e in declared))
+            candidates = [e for e in graph['edges'] if e['kind'] == 'candidate_uses_artifact']
+            self.assertEqual(len(candidates), 3)
+            self.assertTrue(all(e['source'] == 'gradle::app' and e['evidence'] == 'inferred' for e in candidates))
+            self.assertEqual(graph, gradle_graph(root))
+
 
 if __name__ == '__main__':
     unittest.main()

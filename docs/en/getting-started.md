@@ -267,3 +267,6 @@ Existing log import and Studio highlight Kotlin methods with conservative JVM id
 archsonde tools list --kotlin-home /path/to/kotlin
 ```
 The `kotlin_analysis` result reports version, family, adapter, missing JARs and status: `ready`, `missing`, `invalid_distribution`, or `unsupported_version`. `verified: false` means no compiler compatibility test was run. The selected distribution is independent of PATH and does not change the project's build settings. The existing desktop toolchains form provides the same option. Kotlin 2.x semantic analysis remains unimplemented.
+
+### External Gradle libraries
+The existing `archsonde graph gradle PATH --output graph.json` command includes simple GAV artifact declarations. Open the same graph in Studio and search by group/name/version. Edges show the declared configuration and location. Different requested versions remain separate, not a claim of a selected version or conflict. The existing desktop Gradle operation uses the same analyzer.
