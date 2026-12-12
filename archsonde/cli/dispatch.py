@@ -13,6 +13,7 @@ from archsonde.gradle import gradle_graph
 from archsonde.gradle.classpath import classpath_graph
 from archsonde.gradle.resolution import reconcile_classpath
 from archsonde.gradle.resolution_links import link_resolution
+from archsonde.jvm.attribution import attribute_classpath
 from archsonde.gradle.collect_classpath import collect_classpath
 from archsonde.bytecode.binary import binary_graph
 from archsonde.bytecode.jvm_binary import jvm_binary_graph
@@ -114,6 +115,8 @@ def main(argv=None) -> int:
                 result = reconcile_classpath(load_graph(args.structure), result)
             if args.resolution is not None:
                 result = link_resolution(result, load_graph(args.resolution))
+            if args.source_graph is not None:
+                result = attribute_classpath(result, load_graph(args.source_graph), args.manifest, args.path, args.allow_root)
         elif args.command == "merge":
             result = merge_files(args.structure, args.sources)
         elif args.command == "mapping":

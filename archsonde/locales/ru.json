@@ -276,6 +276,11 @@
     "cli_classpath_resolution": "Необязательный граф разрешения компонентов Gradle",
     "studio_resolution_artifact_matches": "Связанные элементы classpath",
     "studio_resolution_artifact_ambiguous": "Неоднозначные элементы",
-    "studio_resolution_artifact_unmatched": "Элементы без компонента"
+    "studio_resolution_artifact_unmatched": "Элементы без компонента",
+    "cli_classpath_source_graph": "Необязательный граф исходников Java/Kotlin с тем же снимком classpath",
+    "studio_symbol_artifact_matches": "Сопоставленные JVM-ссылки",
+    "studio_symbol_artifact_ambiguous": "Неоднозначные JVM-ссылки",
+    "studio_symbol_artifact_unmatched": "Несопоставленные JVM-ссылки",
+    "studio_symbol_archive_scan_partial": "Неполное сканирование архивов"
   }
 }

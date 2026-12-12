@@ -110,3 +110,5 @@ JVM-01: static variant-aware selection implemented for Java/Kotlin K1, including
 JVM-01: component-level dependency resolution graph exporter implemented, with constraints and unresolved edges. Live Gradle/AGP acceptance, selected variant details, project identities, resolution reasons and artifact/structural graph reconciliation remain OPEN.
 
 JVM-01: exact-coordinate classpath/component graph association implemented, optionally retaining static request links. External symbol attribution, same-revision proof and full integration acceptance remain OPEN.
+
+JVM-01: exact external method attribution to selected JAR/AAR entries implemented using matching manifest and ordered archive hashes. Multiple source graphs, class directory attribution, inheritance lookup, complete compiler provenance and real integration acceptance remain OPEN.

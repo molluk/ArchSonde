@@ -353,3 +353,11 @@ Use the optional resolution file field in the existing classpath form. Select a 
 archsonde graph classpath /local/project snapshot.json --allow-root /local/gradle-cache --structure static.json --resolution resolution.json --output linked.json
 archsonde graph studio linked.json --output linked.html
 ```
+
+### Follow JVM references to libraries
+In the existing classpath form select an optional Java/Kotlin source graph analyzed using the same manifest. Use `--source-graph` in CLI. The optional static and resolution graphs retain the dependency chain. Follow `candidate_symbol_artifact` from an external method reference to its archive, then incoming `candidate_component_artifact` to the resolved component. Unmatched references do not prove missing libraries. Only one source graph is supported per operation. Paths below are examples.
+
+```sh
+archsonde graph classpath /local/project snapshot.json --allow-root /local/gradle-cache --structure static.json --resolution resolution.json --source-graph java.json --output attributed.json
+archsonde graph studio attributed.json --output attributed.html
+```

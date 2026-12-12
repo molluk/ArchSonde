@@ -136,3 +136,16 @@ class GroupedCliTests(unittest.TestCase):
             graph=json.loads(result.read_text())
             self.assertEqual(graph['analysis'],'classpath_resolution')
             self.assertEqual(graph['resolution_artifact_matches'],2)
+
+    @patch('archsonde.cli.dispatch.attribute_classpath')
+    def test_symbol_attribution_dispatch(self, attribute):
+        from tests.jvm.test_attribution import fixture
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            cp, source, _, manifest=fixture(root)
+            src=root/'source.json';src.write_text(json.dumps(source))
+            output=root/'out.json'
+            attribute.return_value=cp
+            self.assertEqual(main(['graph','classpath',tmp,str(manifest),'--source-graph',str(src),'--output',str(output)]),0)
+            self.assertEqual(attribute.call_args.args[1],source)
+            self.assertEqual(attribute.call_args.args[2],manifest)

@@ -471,3 +471,8 @@ class KotlinPreflightGuiTests(unittest.TestCase):
         op=next(c for c in operations() if c[0]=='classpath')
         args=parse_args(build_parser(str,'test'),argv_for(op,{'path':'project','manifest':'cp.json','--resolution':'resolved graph.json'}))
         self.assertEqual(args.resolution,Path('resolved graph.json'))
+
+    def test_source_attribution_form(self):
+        op=next(c for c in operations() if c[0]=='classpath')
+        args=parse_args(build_parser(str,'test'),argv_for(op,{'path':'project','manifest':'cp.json','--source-graph':'java graph.json'}))
+        self.assertEqual(args.source_graph,Path('java graph.json'))

@@ -276,6 +276,11 @@
     "cli_classpath_resolution": "Optional Gradle component resolution graph",
     "studio_resolution_artifact_matches": "Linked classpath entries",
     "studio_resolution_artifact_ambiguous": "Ambiguous entries",
-    "studio_resolution_artifact_unmatched": "Entries without component match"
+    "studio_resolution_artifact_unmatched": "Entries without component match",
+    "cli_classpath_source_graph": "Optional Java/Kotlin source graph using the same classpath manifest",
+    "studio_symbol_artifact_matches": "Attributed JVM references",
+    "studio_symbol_artifact_ambiguous": "Ambiguous JVM references",
+    "studio_symbol_artifact_unmatched": "Unmatched JVM references",
+    "studio_symbol_archive_scan_partial": "Archive scan partial"
   }
 }
