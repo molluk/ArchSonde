@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Строгий протокол вывода Kotlin-адаптеров (K1 и FIR/K2)."""
 import base64
+from archsonde.jvm.kotlin_generic import parse_type_parameter_tag
 
 FIELDS = {'diagnostic': 4, 'coverage': 3, 'class': 7, 'method': 10, 'call': 11}
 CALL_STATES = {'resolved', 'inferred', 'unresolved', 'unindexed_target',
@@ -34,6 +35,15 @@ def fir_type_metadata(values, version):
     context_tag = 'context_receiver' if version == '1.9.0' else 'context_parameter'
     rank = -1
     for value, tag in pairs:
+        parameter = parse_type_parameter_tag(tag)
+        if parameter is not None:
+            if not shape or rank != -1 or (value and not _valid_type(value)):
+                raise ValueError('Invalid FIR type parameter bound or order')
+            bounds = result.setdefault('kotlin_type_parameter_bounds', {})
+            if parameter in bounds:
+                raise ValueError('Duplicate FIR type parameter')
+            bounds[parameter] = value
+            continue
         order = {'extension_receiver': 0, context_tag: 1, 'value': 2, 'vararg': 2}.get(tag, -1)
         if not _valid_type(value) or order < 0 or order < rank or (order < 2 and not shape):
             raise ValueError('Invalid FIR parameter type or order')
@@ -59,7 +69,7 @@ def helper_records(stream, version, *, fir=False):
         kind = values[0]
         extended = fir and kind in {'class', 'method'} and len(values) == FIELDS[kind] + 1
         typed = fir and kind == 'method' and 12 <= len(values) <= 12 + 2 * (MAX_FIR_PARAMETERS + 1) and len(values) % 2 == 0
-        class_shape = fir and kind == 'class' and len(values) == 10
+        class_shape = fir and kind == 'class' and len(values) in {10, 11}
         if kind not in FIELDS or (len(values) != FIELDS[kind] and not extended and not typed and not class_shape):
             raise ValueError('Invalid Kotlin helper record')
         if kind == 'diagnostic':
@@ -92,8 +102,16 @@ def helper_records(stream, version, *, fir=False):
             if not name or len(name) > 4096 or any(ord(ch) < 32 or ord(ch) == 127 for ch in name):
                 raise ValueError('Invalid FIR qualified symbol name')
         if class_shape:
-            if coverage != 'clean' or not _valid_type(values[8]) or values[9] not in {'reference', 'unsupported'}:
+            shapes = {'reference', 'unsupported'} if len(values) == 10 else {'reference', 'generic_reference', 'unsupported'}
+            if coverage != 'clean' or not _valid_type(values[8]) or values[9] not in shapes:
                 raise ValueError('Invalid FIR class shape')
+            if len(values) == 11:
+                count = values[10]
+                if (not count.isascii() or not count.isdecimal() or len(count) > 3
+                        or str(int(count)) != count or int(count) > MAX_FIR_PARAMETERS
+                        or (values[9] == 'reference' and int(count) != 0)
+                        or (values[9] == 'generic_reference' and int(count) == 0)):
+                    raise ValueError('Invalid FIR class type parameter count')
         if typed:
             if coverage != 'clean':
                 raise ValueError('Invalid FIR type coverage')
