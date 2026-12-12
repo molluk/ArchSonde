@@ -1,0 +1,94 @@
+# SPDX-License-Identifier: GPL-3.0-only
+"""Семантическая проверка K1 на реальных исходниках, без генерации классов."""
+from pathlib import Path
+import shutil
+import tempfile
+import unittest
+from unittest.mock import patch
+from archsonde.jvm.kotlin import compiler_jars, kotlin_graph
+
+
+def ready():
+    try:
+        compiler_jars()
+        return bool(shutil.which('java'))
+    except (OSError, ValueError):
+        return False
+
+
+class KotlinTests(unittest.TestCase):
+    def test_reject_distribution(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaises(ValueError): compiler_jars(tmp)
+
+    @unittest.skipUnless(ready(), 'Kotlin 1.9.0 and JDK required')
+    def test_real_overloads_extension_and_top_level(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            (root/'Player.kt').write_text('package demo\nclass Player {\n fun play(x: Int) {}\n fun play(x: Long) {}\n fun run() { play(1); "x".test(); println("secret") }\n}\nfun String.test() {}\n',encoding='utf-8')
+            (root/'Main.kt').write_text('package demo\nfun main() { Player().run() }\n',encoding='utf-8')
+            # Скрипт и каталог сборки не попадают в снимок.
+            (root/'bad.kts').write_text('error("do not execute")',encoding='utf-8')
+            (root/'build').mkdir();(root/'build/Bad.kt').write_text('broken',encoding='utf-8')
+            g=kotlin_graph(root);nodes={n['id']:n for n in g['nodes']}
+            self.assertTrue(g['compiler_clean'],g['diagnostics'])
+            calls=[e for e in g['edges'] if e['kind']=='calls']
+            self.assertEqual({(nodes[e['source']]['name'],nodes[e['target']]['name']) for e in calls},{('run','play'),('run','test'),('main','run')})
+            chosen=next(e for e in calls if nodes[e['target']]['name']=='play')
+            self.assertEqual(nodes[chosen['target']]['line'],3)
+            self.assertFalse(any(n['path'].endswith('.kts') or n['path'].startswith('build/') for n in g['nodes']))
+            self.assertNotIn('secret',str(g))
+            self.assertFalse(any(root.rglob('*.class')))
+            self.assertFalse(g['complete'])
+
+    @unittest.skipUnless(ready(), 'Kotlin 1.9.0 and JDK required')
+    def test_incomplete_context_preserves_candidates(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);(root/'A.kt').write_text('fun target() {}\nfun run() { target(); missing() }\n',encoding='utf-8')
+            g=kotlin_graph(root)
+            self.assertFalse(g['compiler_clean'])
+            self.assertTrue(any(d.get('code')=='UNRESOLVED_REFERENCE' for d in g['diagnostics']))
+            self.assertTrue(any(e['kind']=='candidate_call' for e in g['edges']))
+            self.assertTrue(any(e['kind']=='unresolved_call' for e in g['edges']))
+            self.assertFalse(any(e['kind']=='calls' for e in g['edges']))
+
+    @unittest.skipUnless(ready() and shutil.which('javac'), 'Kotlin 1.9.0 and JDK required')
+    def test_explicit_java_classes(self):
+        import subprocess
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);src=root/'src';src.mkdir();out=root/'classes';out.mkdir()
+            j=root/'SDK.java';j.write_text('package demo; public class SDK { public static void play() {} }',encoding='utf-8')
+            subprocess.run(['javac','-proc:none','-d',str(out),str(j)],check=True,timeout=20)
+            (src/'App.kt').write_text('package demo\nfun run() { SDK.play() }\n',encoding='utf-8')
+            g=kotlin_graph(src,class_dirs=[out])
+            self.assertTrue(g['compiler_clean'],g['diagnostics'])
+            self.assertTrue(any(n['name']=='demo.SDK.play' for n in g['nodes']))
+            self.assertTrue(any(e.get('resolution')=='unindexed_target' for e in g['edges']))
+
+    @unittest.skipUnless(ready(), 'Kotlin 1.9.0 and JDK required')
+    def test_empty_budget_no_execution(self):
+        with tempfile.TemporaryDirectory() as tmp, patch('archsonde.jvm.kotlin.MAX_FILES',0), patch('archsonde.jvm.kotlin.subprocess.run') as run:
+            root=Path(tmp);(root/'A.kt').write_text('fun a() {}',encoding='utf-8')
+            g=kotlin_graph(root)
+            run.assert_not_called();self.assertFalse(g['compiler_clean']);self.assertTrue(g['diagnostics'])
+
+    @unittest.skipUnless(ready(), 'Kotlin 1.9.0 and JDK required')
+    def test_log_owner_candidates(self):
+        from archsonde.runtime.logs import inspect_logs
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root/'Main.kt').write_text('package demo\nfun start() {}\nsuspend fun suspended() {}\n', encoding='utf-8')
+            (root/'Named.kt').write_text('@file:JvmName("Playback")\npackage demo\nfun run() {}\n@JvmName("renamed") fun original() {}\n', encoding='utf-8')
+            (root/'Part.kt').write_text('@file:JvmName("Shared")\n@file:JvmMultifileClass\npackage demo\nfun part() {}\n', encoding='utf-8')
+            g = kotlin_graph(root)
+            self.assertTrue(g['compiler_clean'], g['diagnostics'])
+            methods = {n['name']: n for n in g['nodes'] if n['kind'] == 'method'}
+            self.assertEqual(methods['start']['log_owner_candidate'], 'demo.MainKt')
+            self.assertEqual(methods['run']['log_owner_candidate'], 'demo.Playback')
+            for name in ('suspended', 'original', 'part'):
+                self.assertNotIn('log_owner_candidate', methods[name])
+            log = root/'log.txt'
+            log.write_text('ERROR player\n at demo.Playback.run(Named.kt:3)', encoding='utf-8')
+            e = inspect_logs(g, log)['errors'][0]
+            self.assertEqual(e['node_ids'], [])
+            self.assertEqual(e['candidate_ids'], [methods['run']['id']])

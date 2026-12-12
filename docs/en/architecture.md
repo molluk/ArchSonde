@@ -111,3 +111,10 @@ A `gradle_bundle` node retains the catalog membership of a simple fixed library 
 
 ### Additive custom source roots
 Direct `srcDir` and `srcDirs` calls with module-relative literal paths in top-level `sourceSets` or `android { sourceSets { ... } }` are recorded as `declares_source_root` edges with script line. Existing `gradle_source_set` nodes link to inventory files of the same module and language with inferred evidence; empty declarations remain visible. No traversal outside inventory, replacement semantics, evaluated classpath or dynamic DSL. Absolute, parent-relative and ignored paths are excluded; ambiguous scripts are skipped. References: [Gradle SourceDirectorySet](https://docs.gradle.org/current/dsl/org.gradle.api.file.SourceDirectorySet.html), [Android build variants](https://developer.android.com/build/build-variants). No upstream code copied.
+
+### Python package layout
+`archsonde/core` contains graph inventory, graph composition, sessions, comparison, localization and toolchain inventory. `gradle` owns static Gradle/catalog/source-set analysis; `jvm` owns Java/Kotlin source adapters and helpers; `bytecode` owns binary formats, mappings and source positions; `runtime` owns log evidence; `integrations` owns external tools, remote repositories and MCP; `ui` owns desktop, Studio and report rendering; `cli` owns the command registry and dispatch. Package-level `archsonde.cli:main`, `python -m archsonde` and grouped CLI commands remain unchanged. Internal Python imports use the new package names; no compatibility promise is made for formerly flat internal modules. Shared locales remain in `archsonde/locales`; JVM helpers and Studio web assets are colocated with their consumers.
+
+The CLI and Gradle package initializers expose their entrypoints from `cli/dispatch.py` and `gradle/analyzer.py`. Comparison computation is independent of HTML rendering in `ui/report.py`.
+
+Regression suites mirror the subsystem directories under `tests/`; `tests/contracts` contains cross-subsystem checks. Test discovery uses the repository as top-level directory to avoid collisions with installed packages.

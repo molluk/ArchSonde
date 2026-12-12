@@ -1,0 +1,175 @@
+# SPDX-License-Identifier: GPL-3.0-only
+import argparse
+import json
+from pathlib import Path
+import subprocess
+import sys
+import zipfile
+
+from .. import __version__
+from archsonde.integrations.adapters import clone_repo, devices, doctor, mirror
+from archsonde.core.graph import neighbors, scan
+from archsonde.gradle import gradle_graph
+from archsonde.bytecode.binary import binary_graph
+from archsonde.bytecode.jvm_binary import jvm_binary_graph
+from archsonde.bytecode.mapping import annotate_mapping
+from archsonde.integrations.remote import remote_tree
+from archsonde.core.compare import compare, load_graph
+from archsonde.ui.report import render_html
+from archsonde.jvm.java import java_graph
+from archsonde.jvm.kotlin import kotlin_graph
+from archsonde.core.unified import merge_files
+from archsonde.core.callgraph import hierarchy
+from archsonde.ui.studio import render_studio
+from archsonde.core.workspace import read_json, make_session, workspace_graph, save_session, default_sessions_dir
+from archsonde.core.toolchains import inventory
+from archsonde.core.i18n import Catalog, config_dir, read_preferences, save_preferences
+from archsonde.cli.commands import build_parser, parse_args
+from archsonde.cli.output import emit_result
+from archsonde.runtime.log_batch import inspect_batch, select_report
+from archsonde.integrations.mcp_server import SnapshotTools, serve
+
+
+def main(argv=None) -> int:
+    """Обрабатываем локальные команды, сохраняя стабильный машинный JSON."""
+    # Сначала определяем языковые настройки, затем строим справку.
+    pre = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
+    pre.add_argument("--lang")
+    pre.add_argument("--fallback-lang")
+    pre.add_argument("--locale-dir", type=Path)
+    preliminary, _ = pre.parse_known_args(argv)
+    settings = config_dir() / "locale.json"
+    preferences = read_preferences(settings)
+    catalog = Catalog(Path(__file__).parent.parent / "locales", preliminary.locale_dir or config_dir() / "locales")
+    language = preliminary.lang or preferences.get("language", "en")
+    fallback = preliminary.fallback_lang or preferences.get("fallback", "en")
+    tr = lambda key: catalog.text(key, language, fallback)
+    parser = build_parser(tr, __version__)
+    args = parse_args(parser, argv)
+    if args.command is None:
+        args.active_parser.print_help()
+        return 0
+    try:
+        if args.command == "locales":
+            if args.save:
+                if language not in catalog.catalogs or fallback not in catalog.catalogs:
+                    raise ValueError(tr("cli_invalid_language"))
+                save_preferences(settings, language, fallback)
+            result = {"language": language, "fallback": fallback,
+                      "languages": catalog.languages(), "diagnostics": catalog.diagnostics}
+        elif args.command == "doctor":
+            result = doctor()
+        elif args.command == "build":
+            if (args.java_executable is not None or args.class_dir) and args.analyzer not in {"java", "kotlin"}:
+                args.active_parser.error(tr("cli_jvm_source_only"))
+            if args.library and args.analyzer != "java":
+                args.active_parser.error(tr("cli_java_library_only"))
+            if args.kotlin_home is not None and args.analyzer != "kotlin":
+                args.active_parser.error(tr("cli_kotlin_only"))
+            if args.calls and args.analyzer != "binary":
+                args.active_parser.error(tr("cli_dex_calls_only"))
+            if args.analyzer == "binary":
+                result = binary_graph(args.path, args.calls)
+            elif args.analyzer == "java":
+                result = java_graph(args.path, args.java_executable, args.class_dir, args.library)
+            elif args.analyzer == "kotlin":
+                result = kotlin_graph(args.path, args.kotlin_home, args.java_executable, args.class_dir)
+            else:
+                result = {"inventory": scan, "gradle": gradle_graph, "binary": binary_graph, "jvm": jvm_binary_graph}[args.analyzer](args.path)
+        elif args.command == "scan":
+            result = scan(args.path)
+        elif args.command == "gradle":
+            result = gradle_graph(args.path)
+        elif args.command == "merge":
+            result = merge_files(args.structure, args.sources)
+        elif args.command == "mapping":
+            result = annotate_mapping(load_graph(args.graph), args.mapping)
+        elif args.command == "jvm":
+            result = jvm_binary_graph(args.path)
+        elif args.command == "binary":
+            result = binary_graph(args.path, args.calls)
+        elif args.command == "remote-tree":
+            result = remote_tree(args.url, args.provider, args.ref, args.token_env)
+        elif args.command == "compare":
+            result = compare(load_graph(args.left), load_graph(args.right))
+            if args.html:
+                page = render_html(result, catalog, language, fallback)
+                if args.output is None:
+                    print(page.encode("ascii", "xmlcharrefreplace").decode("ascii"))
+                else:
+                    emit_result(page, args.output, html=True)
+                return 0
+        elif args.command == "kotlin":
+            result = kotlin_graph(args.path, args.kotlin_home, args.java_executable, args.class_dir)
+        elif args.command == "java":
+            result = java_graph(args.path, args.java_executable, args.class_dir, args.library)
+        elif args.command == "hierarchy":
+            result = hierarchy(load_graph(args.graph), args.node, args.direction, args.depth, args.limit)
+        elif args.command == "studio":
+            page = render_studio(load_graph(args.graph), tr, language)
+            # Записываем UTF-8 без преобразований: CSP проверяет точные байты JS.
+            emit_result(page, args.output, html=True)
+            return 0
+        elif args.command == "toolchains":
+            overrides = dict(item.split("=", 1) for item in args.tool)
+            result = inventory(args.probe, overrides, args.kotlin_home)
+        elif args.command == "workspace-create":
+            session = make_session(read_json(args.manifest), args.manifest.parent)
+            destination = args.output or default_sessions_dir() / (session["name"] + ".json")
+            result = {"saved": str(save_session(session, destination))}
+        elif args.command == "workspace-view":
+            result = workspace_graph(read_json(args.session), args.projects, args.link_calls)
+        elif args.command == "workspace-update":
+            session = read_json(args.session)
+            if args.view is not None:
+                session["view"] = read_json(args.view)
+            if args.projects is not None:
+                session["view"]["projects"] = args.projects
+            save_session(session, args.session, replace=True)
+            result = {"saved": str(args.session)}
+        elif args.command == "workspace-studio":
+            session = read_json(args.session)
+            initial = workspace_graph(session)
+            full = workspace_graph(session, [p["id"] for p in session["projects"]], args.link_calls)
+            full["view"] = initial["view"]
+            emit_result(render_studio(full, tr, language), args.output, html=True)
+            return 0
+        elif args.command == "logs-studio":
+            graph = load_graph(args.graph)
+            report = inspect_batch(graph, args.log, args.include_messages)
+            emit_result(render_studio(graph, tr, language, log_report=report), args.output, html=True)
+            return 0
+        elif args.command == "logs-analyze":
+            result = inspect_batch(load_graph(args.graph), args.log, args.include_messages)
+        elif args.command == "logs-report":
+            graph = load_graph(args.graph)
+            result = select_report(graph, read_json(args.report), args.error, args.category)
+            if args.html:
+                emit_result(render_studio(graph, tr, language, log_report=result), args.output, html=True)
+                return 0
+        elif args.command == "mcp-serve":
+            snapshot = SnapshotTools(load_graph(args.graph), read_json(args.report) if args.report else None)
+            serve(snapshot, sys.stdin.buffer, sys.stdout.buffer, __version__)
+            return 0
+        elif args.command == "gui-launch":
+            from archsonde.ui.desktop import launch
+            launch(tr, language, fallback, preliminary.locale_dir, catalog.languages())
+            return 0
+        elif args.command == "neighbors":
+            result = neighbors(json.loads(args.graph.read_text(encoding="utf-8")), args.node)
+        elif args.command == "clone":
+            clone_repo(args.url, args.destination, args.branch)
+            result = {"status": "cloned"}
+        elif args.command == "devices":
+            result = devices()
+        elif args.command == "mirror":
+            mirror(args.serial, args.control)
+            result = {"status": "mirror_closed"}
+        else:
+            raise ValueError("Unknown command handler")
+        # ASCII-экранирование сохраняет корректный JSON при разных кодировках консоли.
+        emit_result(result, None if args.command == "workspace-create" else getattr(args, "output", None))
+        return 0
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, subprocess.SubprocessError, zipfile.BadZipFile, RuntimeError, NotImplementedError) as exc:
+        print(f"archsonde: {exc}", file=sys.stderr)
+        return 1

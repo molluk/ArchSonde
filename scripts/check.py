@@ -15,7 +15,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--require-kotlin", action="store_true")
     args = parser.parse_args()
-    status = subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", "tests", "-v"], cwd=ROOT).returncode
+    status = subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", "tests", "-t", ".", "-v"], cwd=ROOT).returncode
     if status:
         return status
     kotlin, java = shutil.which("kotlinc"), shutil.which("java")

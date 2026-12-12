@@ -152,3 +152,8 @@ Added Studio serialization and MCP search/neighbor regressions for external arti
 
 ### JVM-01 — additive custom source roots
 2026-12-12: 10/10 isolated tests passed in Linux / Python 3.13.5 (`test_gradle_custom_roots.py` and `test_gradle_catalog_extras.py`, unittest discovery). Five custom-root cases cover synthetic tokens, multiple paths, rejection, scope, same-module inventory attachment and idempotence. Actual Gradle lexer/graph integration regression added, not executed here; Studio/MCP and full acceptance remain OPEN.
+
+### Package organization regression
+Python modules and regression imports migrated to subsystem packages. Full local suite and installed-wheel checks remain OPEN until executed; no CI workflow added or triggered.
+
+2026-12-12: 10/10 isolated Gradle catalog-extra/custom-root tests passed after moving the two implementation modules and updating test imports (four Git blobs verified against candidate `e11d82b`). This isolated check did not import the full Gradle package initializer. The new full layout/import/resource regressions and recursive discovery were added but full checkout/wheel execution remains OPEN (GitHub DNS unavailable in local execution environment). Tests are now grouped by subsystem; use `python -m unittest discover -s tests -t . -v` or `python scripts/check.py`. Historical file paths above refer to their recorded commits.

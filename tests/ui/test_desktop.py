@@ -1,0 +1,424 @@
+# SPDX-License-Identifier: GPL-3.0-only
+"""Проверки соответствия настольных форм реальным аргументам CLI."""
+from pathlib import Path
+import unittest
+from unittest.mock import patch
+from archsonde.cli.commands import COMMANDS, build_parser, parse_args
+from archsonde.ui.desktop import operations, specs, argv_for, execute, launch
+
+
+class DesktopTests(unittest.TestCase):
+    def test_every_command_has_form_and_roundtrip(self):
+        self.assertEqual({c[0] for c in operations()}, {c[0] for c in COMMANDS} - {'gui-launch'})
+        parser = build_parser(str, 'test')
+        for op in operations():
+            with self.subTest(command=op[0]):
+                values = {}
+                for f in specs(op[0]):
+                    name = f['name']
+                    if name.startswith('--') and not f.get('required'):
+                        continue
+                    val = (f.get('choices') or ['fixture with spaces'])[0]
+                    values[name] = [val] if f.get('nargs') == '+' else val
+                self.assertEqual(parse_args(parser, argv_for(op, values)).command, op[0])
+
+    def test_lists_and_flags(self):
+        op = next(c for c in operations() if c[0]=='logs-analyze')
+        args = argv_for(op, {'graph':'a.json','log':['a b.log','c.log'],'--include-messages':True})
+        r = parse_args(build_parser(str,'test'),args)
+        self.assertEqual(r.log,[Path('a b.log'),Path('c.log')])
+        self.assertTrue(r.include_messages)
+
+    def test_empty_selection(self):
+        op = next(c for c in operations() if c[0]=='workspace-view')
+        r = parse_args(build_parser(str,'test'),argv_for(op, {'session':'s.json','--projects':[]}))
+        self.assertEqual(r.projects,[])
+
+    def test_invalid_required_and_injection(self):
+        op = next(c for c in operations() if c[0]=='mirror')
+        with self.assertRaises(ValueError): argv_for(op,{})
+        op = next(c for c in operations() if c[0]=='scan')
+        with self.assertRaises(ValueError): argv_for(op,{'path':'--control'})
+
+    @patch('archsonde.ui.desktop.subprocess.run')
+    def test_no_shell(self, run):
+        run.return_value.returncode=0
+        self.assertEqual(execute(['project','scan','a; b'])[0],0)
+        self.assertFalse(run.call_args.kwargs['shell'])
+        self.assertEqual(run.call_args.args[0][-1],'a; b')
+
+    def test_tk_window(self):
+        try:
+            import tkinter as tk
+            from tkinter import ttk
+            root=tk.Tk()
+        except Exception:
+            self.skipTest('Tk display unavailable')
+        try:
+            def children(w):
+                for c in w.winfo_children():
+                    yield c
+                    yield from children(c)
+            def inspect():
+                root.update_idletasks()
+                tree=next(w for w in children(root) if isinstance(w,ttk.Treeview))
+                for op in operations():
+                    self.assertTrue(tree.exists(op[0]))
+                tree.selection_set('mcp-serve')
+                tree.event_generate('<<TreeviewSelect>>')
+                root.update()
+                self.assertTrue(any(isinstance(w,ttk.Button) and w.cget('text')=='gui_config' for w in children(root)))
+            with patch('tkinter.Tk',return_value=root), patch.object(root,'mainloop',side_effect=inspect):
+                launch(str,'en','ru')
+        finally:
+            root.destroy()
+
+    def test_list_json_roundtrip(self):
+        from archsonde.ui.desktop import parse_list
+        self.assertEqual(parse_list('["a;b.log", " b.log"]'), ['a;b.log', ' b.log'])
+        self.assertEqual(parse_list('a; b'), ['a', 'b'])
+        self.assertEqual(parse_list('-', True), [])
+        with self.assertRaises(ValueError): parse_list('[1]')
+
+    def test_all_buttons_dispatch_and_help(self):
+        """Нажимаем реальные кнопки каждой формы; опасные обработчики заменены имитацией."""
+        import json
+        import tempfile
+        import time
+        from unittest.mock import Mock
+        try:
+            import tkinter as tk
+            from tkinter import ttk
+            root = tk.Tk()
+        except Exception:
+            self.skipTest('Tk display unavailable')
+        try:
+            def children(w):
+                for c in w.winfo_children():
+                    yield c
+                    yield from children(c)
+
+            def button(key):
+                return next(w for w in children(root) if isinstance(w, ttk.Button) and w.cget('text') == key)
+
+            def wait_enabled(b):
+                deadline = time.monotonic() + 3
+                while b.instate(['disabled']) and time.monotonic() < deadline:
+                    root.update()
+                    time.sleep(.01)
+                self.assertFalse(b.instate(['disabled']))
+
+            parser = build_parser(str, 'test')
+            with tempfile.TemporaryDirectory() as temp:
+                html = Path(temp) / 'report.html'
+                def execute_fake(argv):
+                    if '--help' not in argv:
+                        args = parse_args(parser, argv)
+                        if getattr(args, 'output', None) == html:
+                            html.write_text('<html></html>', encoding='utf-8')
+                    return (0, 'fixture', '', False)
+
+                fake = Mock(side_effect=execute_fake)
+                def inspect():
+                    root.update()
+                    tree = next(w for w in children(root) if isinstance(w, ttk.Treeview))
+                    for op in operations():
+                        with self.subTest(command=op[0]):
+                            tree.selection_set(op[0]); root.update()
+                            widgets = {w.winfo_name(): w for w in children(root) if w.winfo_name().startswith('arg_')}
+                            self.assertEqual(len(widgets), len(specs(op[0])))
+                            for field in specs(op[0]):
+                                name = field['name']
+                                if name.startswith('--') and not field.get('required'):
+                                    continue
+                                value = (field.get('choices') or ['fixture with spaces'])[0]
+                                if field.get('nargs') == '+': value = json.dumps([value])
+                                widget = widgets['arg_' + name.lstrip('-').replace('-', '_')]
+                                root.setvar(widget.cget('textvariable'), value)
+                            b = button('gui_help'); b.invoke(); wait_enabled(b)
+                            self.assertEqual(fake.call_args.args[0][-3:], [op[1], op[2], '--help'])
+                            calls = fake.call_count
+                            b = button('gui_config' if op[0] == 'mcp-serve' else 'gui_run')
+                            b.invoke(); wait_enabled(b)
+                            if op[0] == 'mcp-serve':
+                                self.assertEqual(fake.call_count, calls)
+                                result = next(w for w in children(root) if isinstance(w, tk.Text))
+                                self.assertEqual(json.loads(result.get('1.0', 'end'))['args'][-3:-1], ['mcp', 'serve'])
+                            else:
+                                self.assertEqual(fake.call_count, calls+1)
+                                self.assertEqual(parse_args(parser, fake.call_args.args[0]).command, op[0])
+                                if op[0] in {'studio', 'workspace-studio', 'logs-studio'}:
+                                    self.assertFalse(button('gui_open_report').instate(['disabled']))
+                    # Проверяем HTML-варианты сравнения и отчёта об ошибках.
+                    for opid in ('compare', 'logs-report'):
+                        tree.selection_set(opid); root.update()
+                        widgets = {w.winfo_name(): w for w in children(root) if w.winfo_name().startswith('arg_')}
+                        for field in specs(opid):
+                            if not field['name'].startswith('--'):
+                                root.setvar(widgets['arg_' + field['name']].cget('textvariable'), 'fixture')
+                        widgets['arg_html'].invoke()
+                        b = button('gui_run'); b.invoke(); wait_enabled(b)
+                        self.assertTrue(parse_args(parser, fake.call_args.args[0]).html)
+                        self.assertFalse(button('gui_open_report').instate(['disabled']))
+                    # Отмена выбора выходного файла не запускает операцию.
+                    tree.selection_set('studio'); root.update()
+                    widget = next(w for w in children(root) if w.winfo_name() == 'arg_graph')
+                    root.setvar(widget.cget('textvariable'), 'fixture')
+                    calls = fake.call_count
+                    with patch('tkinter.filedialog.asksaveasfilename', return_value=''):
+                        button('gui_run').invoke()
+                    self.assertEqual(fake.call_count, calls)
+                    # Во время выполнения нельзя переключить форму на другой обработчик.
+                    tree.selection_set('devices'); root.update()
+                    b = button('gui_run'); b.invoke()
+                    tree.selection_set('mirror')
+                    tree.event_generate('<<TreeviewSelect>>', when='now')
+                    self.assertEqual(tree.selection(), ('devices',))
+                    wait_enabled(b)
+                    # Отказ подтверждения не запускает обработчик.
+                    tree.selection_set('devices'); root.update()
+                    calls = fake.call_count
+                    with patch('tkinter.messagebox.askyesno', return_value=False):
+                        button('gui_run').invoke()
+                    self.assertEqual(fake.call_count, calls)
+                with patch('tkinter.Tk', return_value=root), patch.object(root, 'mainloop', side_effect=inspect), patch('archsonde.ui.desktop.execute', fake), patch('tkinter.messagebox.askyesno', return_value=True), patch('tkinter.filedialog.asksaveasfilename', return_value=str(html)), patch('tkinter.messagebox.showerror') as error:
+                    launch(str, 'en', 'ru')
+                    error.assert_not_called()
+        finally:
+            root.destroy()
+
+    def test_class_dir_picker_and_link_checkbox(self):
+        """Несколько каталогов классов и флажок связей доступны в реальных формах."""
+        import json
+        try:
+            import tkinter as tk
+            from tkinter import ttk
+            root = tk.Tk()
+        except Exception:
+            self.skipTest('Tk display unavailable')
+        try:
+            def children(w):
+                for c in w.winfo_children():
+                    yield c
+                    yield from children(c)
+            def inspect():
+                root.update()
+                tree = next(w for w in children(root) if isinstance(w, ttk.Treeview))
+                tree.selection_set('java'); root.update()
+                entry = next(w for w in children(root) if w.winfo_name() == 'arg_class_dir')
+                row = entry.grid_info()['row']
+                browse = next(w for w in entry.master.grid_slaves(row=row) if isinstance(w, ttk.Button))
+                with patch('tkinter.filedialog.askdirectory', side_effect=['/classes one', '/classes;two', '']):
+                    browse.invoke(); browse.invoke(); browse.invoke()
+                self.assertEqual(json.loads(entry.get()), ['/classes one', '/classes;two'])
+                for op in ('workspace-view', 'workspace-studio'):
+                    tree.selection_set(op); root.update()
+                    check = next(w for w in children(root) if w.winfo_name() == 'arg_link_calls')
+                    check.invoke()
+                    self.assertTrue(root.getboolean(root.getvar(check.cget('variable'))))
+            with patch('tkinter.Tk', return_value=root), patch.object(root, 'mainloop', side_effect=inspect):
+                launch(str, 'en', 'ru')
+        finally:
+            root.destroy()
+
+    def test_library_picker_and_cli_roundtrip(self):
+        """Выбор нескольких JAR/AAR, накопление списка и отмена диалога."""
+        import json
+        try:
+            import tkinter as tk
+            from tkinter import ttk
+            root = tk.Tk()
+        except Exception:
+            self.skipTest('Tk display unavailable')
+        try:
+            def children(w):
+                for c in w.winfo_children():
+                    yield c
+                    yield from children(c)
+            def inspect():
+                root.update()
+                tree = next(w for w in children(root) if isinstance(w, ttk.Treeview))
+                for opid in ('java', 'build'):
+                    tree.selection_set(opid); root.update()
+                    entry = next(w for w in children(root) if w.winfo_name() == 'arg_library')
+                    browse = next(w for w in entry.master.grid_slaves(row=entry.grid_info()['row']) if isinstance(w, ttk.Button))
+                    with patch('tkinter.filedialog.askopenfilenames', side_effect=[('/sdk a.jar',), ('/adv;b.aar','/sdk a.jar'), ()]):
+                        browse.invoke(); browse.invoke(); browse.invoke()
+                    paths = json.loads(entry.get())
+                    self.assertEqual(paths, ['/sdk a.jar', '/adv;b.aar'])
+                    op = next(c for c in operations() if c[0] == opid)
+                    values = {'path':'fixture','--library':paths}
+                    if opid == 'build': values['--analyzer']='java'
+                    args = parse_args(build_parser(str, 'test'), argv_for(op, values))
+                    self.assertEqual(args.library, list(map(Path,paths)))
+            with patch('tkinter.Tk', return_value=root), patch.object(root, 'mainloop', side_effect=inspect):
+                launch(str, 'en', 'ru')
+        finally:
+            root.destroy()
+
+    def test_jvm_picker(self):
+        """Кнопка выбора артефакта JVM и передача пути в общий CLI."""
+        try:
+            import tkinter as tk
+            from tkinter import ttk
+            root = tk.Tk()
+        except Exception:
+            self.skipTest('Tk display unavailable')
+        try:
+            def children(w):
+                for c in w.winfo_children():
+                    yield c
+                    yield from children(c)
+            def inspect():
+                root.update()
+                tree = next(w for w in children(root) if isinstance(w, ttk.Treeview))
+                tree.selection_set('jvm'); root.update()
+                entry = next(w for w in children(root) if w.winfo_name() == 'arg_path')
+                browse = next(w for w in entry.master.grid_slaves(row=entry.grid_info()['row']) if isinstance(w, ttk.Button))
+                with patch('tkinter.filedialog.askopenfilename', side_effect=['/my SDK.aar', '']):
+                    browse.invoke(); browse.invoke()
+                self.assertEqual(entry.get(), '/my SDK.aar')
+                op = next(c for c in operations() if c[0] == 'jvm')
+                args = parse_args(build_parser(str, 'test'), argv_for(op, {'path':entry.get()}))
+                self.assertEqual(args.path, Path('/my SDK.aar'))
+                self.assertEqual(args.command, 'jvm')
+            with patch('tkinter.Tk', return_value=root), patch.object(root, 'mainloop', side_effect=inspect):
+                launch(str, 'en', 'ru')
+        finally:
+            root.destroy()
+
+    def test_dex_call_checkbox(self):
+        """Флажок анализа DEX-вызовов формирует тот же аргумент, что CLI."""
+        try:
+            import tkinter as tk
+            from tkinter import ttk
+            root = tk.Tk()
+        except Exception:
+            self.skipTest('Tk display unavailable')
+        try:
+            def children(w):
+                for c in w.winfo_children():
+                    yield c
+                    yield from children(c)
+            def inspect():
+                root.update()
+                tree = next(w for w in children(root) if isinstance(w, ttk.Treeview))
+                for opid in ('binary', 'build'):
+                    tree.selection_set(opid); root.update()
+                    check = next(w for w in children(root) if w.winfo_name() == 'arg_calls')
+                    self.assertFalse(root.getboolean(root.getvar(check.cget('variable'))))
+                    check.invoke()
+                    op = next(c for c in operations() if c[0] == opid)
+                    values = {'path':'fixture.apk', '--calls':root.getboolean(root.getvar(check.cget('variable')))}
+                    if opid == 'build': values['--analyzer']='binary'
+                    self.assertTrue(parse_args(build_parser(str, 'test'), argv_for(op, values)).calls)
+            with patch('tkinter.Tk', return_value=root), patch.object(root, 'mainloop', side_effect=inspect):
+                launch(str, 'en', 'ru')
+        finally:
+            root.destroy()
+
+    def test_mapping_picker(self):
+        """Выбор mapping.txt и передача его пути через общий реестр."""
+        try:
+            import tkinter as tk
+            from tkinter import ttk
+            root = tk.Tk()
+        except Exception:
+            self.skipTest('Tk display unavailable')
+        try:
+            def children(w):
+                for c in w.winfo_children():
+                    yield c
+                    yield from children(c)
+            def inspect():
+                root.update()
+                tree = next(w for w in children(root) if isinstance(w, ttk.Treeview))
+                tree.selection_set('mapping'); root.update()
+                entry = next(w for w in children(root) if w.winfo_name() == 'arg_mapping')
+                browse = next(w for w in entry.master.grid_slaves(row=entry.grid_info()['row']) if isinstance(w, ttk.Button))
+                with patch('tkinter.filedialog.askopenfilename', side_effect=['/release build/mapping.txt', '']):
+                    browse.invoke(); browse.invoke()
+                self.assertEqual(entry.get(), '/release build/mapping.txt')
+                op = next(c for c in operations() if c[0] == 'mapping')
+                args = parse_args(build_parser(str, 'test'), argv_for(op, {'graph':'fixture.json', 'mapping':entry.get(), '--output':'mapped.json'}))
+                self.assertEqual(args.command, 'mapping')
+                self.assertEqual(args.mapping, Path('/release build/mapping.txt'))
+                self.assertEqual(args.output, Path('mapped.json'))
+            with patch('tkinter.Tk', return_value=root), patch.object(root, 'mainloop', side_effect=inspect):
+                launch(str, 'en', 'ru')
+        finally:
+            root.destroy()
+
+    def test_kotlin_home_picker(self):
+        """Выбор локальной дистрибуции Kotlin в обеих формах."""
+        try:
+            import tkinter as tk
+            from tkinter import ttk
+            root = tk.Tk()
+        except Exception:
+            self.skipTest('Tk display unavailable')
+        try:
+            def children(w):
+                for c in w.winfo_children():
+                    yield c
+                    yield from children(c)
+            def inspect():
+                root.update()
+                tree = next(w for w in children(root) if isinstance(w, ttk.Treeview))
+                for opid in ('kotlin', 'build'):
+                    tree.selection_set(opid); root.update()
+                    entry = next(w for w in children(root) if w.winfo_name() == 'arg_kotlin_home')
+                    browse = next(w for w in entry.master.grid_slaves(row=entry.grid_info()['row']) if isinstance(w, ttk.Button))
+                    with patch('tkinter.filedialog.askdirectory', side_effect=['/Kotlin 1.9.0', '']):
+                        browse.invoke(); browse.invoke()
+                    self.assertEqual(entry.get(), '/Kotlin 1.9.0')
+                    op = next(c for c in operations() if c[0] == opid)
+                    values = {'path':'fixture', '--kotlin-home':entry.get(), '--class-dir':['/classes one']}
+                    if opid == 'build': values['--analyzer']='kotlin'
+                    args = parse_args(build_parser(str, 'test'), argv_for(op, values))
+                    self.assertEqual(args.kotlin_home, Path('/Kotlin 1.9.0'))
+                    self.assertEqual(args.class_dir, [Path('/classes one')])
+            with patch('tkinter.Tk', return_value=root), patch.object(root, 'mainloop', side_effect=inspect):
+                launch(str, 'en', 'ru')
+        finally:
+            root.destroy()
+
+    def test_merge_picker(self):
+        """Выбор структурного графа и нескольких снимков исходников."""
+        import json
+        try:
+            import tkinter as tk
+            from tkinter import ttk
+            root=tk.Tk()
+        except Exception:
+            self.skipTest('Tk display unavailable')
+        try:
+            def children(w):
+                for c in w.winfo_children():
+                    yield c
+                    yield from children(c)
+            def inspect():
+                root.update()
+                tree=next(w for w in children(root) if isinstance(w,ttk.Treeview))
+                tree.selection_set('merge');root.update()
+                entry=next(w for w in children(root) if w.winfo_name()=='arg_sources')
+                browse=next(w for w in entry.master.grid_slaves(row=entry.grid_info()['row']) if isinstance(w,ttk.Button))
+                with patch('tkinter.filedialog.askopenfilenames',return_value=('/java graph.json','/kotlin;graph.json')):
+                    browse.invoke()
+                values=json.loads(entry.get())
+                self.assertEqual(values,['/java graph.json','/kotlin;graph.json'])
+                op=next(c for c in operations() if c[0]=='merge')
+                args=parse_args(build_parser(str,'test'),argv_for(op,{'structure':'gradle.json','sources':values,'--output':'unified.json'}))
+                self.assertEqual(args.sources,list(map(Path,values)))
+            with patch('tkinter.Tk',return_value=root),patch.object(root,'mainloop',side_effect=inspect):
+                launch(str,'en','ru')
+        finally:
+            root.destroy()
+
+class KotlinPreflightGuiTests(unittest.TestCase):
+    def test_toolchain_selected_home_dispatch(self):
+        op = next(c for c in operations() if c[0] == 'toolchains')
+        argv = argv_for(op, {'--kotlin-home': '/selected kotlin'})
+        self.assertEqual(argv, ['tools', 'list', '--kotlin-home=/selected kotlin'])
+        self.assertEqual(parse_args(build_parser(str, 'test'), argv).kotlin_home,
+                         Path('/selected kotlin'))
