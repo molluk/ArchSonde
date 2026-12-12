@@ -69,6 +69,26 @@ def argv_for(operation, values):
     return [group, action, *positional, *optional]
 
 
+def parse_list(value, allow_empty=False):
+    """Поддерживаем JSON-массивы для путей с точкой с запятой и пробелами."""
+    if not value:
+        return None
+    if value == '-' and allow_empty:
+        return []
+    if value.lstrip().startswith('['):
+        values = json.loads(value)
+        if not isinstance(values, list) or any(not isinstance(v, str) or not v for v in values):
+            raise ValueError('Invalid list')
+        return values
+    return [v.strip() for v in value.split(';') if v.strip()]
+
+
+def is_html_operation(command, values):
+    """Отчёт должен сохраняться в файл, а не теряться в предпросмотре HTML."""
+    return command in {'studio', 'workspace-studio', 'logs-studio'} or (
+        command in {'compare', 'logs-report'} and values.get('--html') is True)
+
+
 def execute(argv):
     """Запускаем общий обработчик CLI без оболочки; вывод читаем с ограничением."""
     with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
@@ -114,8 +134,18 @@ def launch(tr, language, fallback, locale_dir=None, languages=()):
     panes.add(nav, weight=1)
     panes.add(body, weight=3)
     ttk.Label(nav, text=tr('gui_operations')).pack(anchor='w')
-    tree = ttk.Treeview(nav, show='tree', selectmode='browse', height=20)
-    tree.pack(fill='both', expand=True)
+    navlist = ttk.Frame(nav)
+    navlist.pack(fill='both', expand=True)
+    navlist.columnconfigure(0, weight=1)
+    navlist.rowconfigure(0, weight=1)
+    tree = ttk.Treeview(navlist, show='tree', selectmode='browse', height=20)
+    tree.grid(row=0, column=0, sticky='nsew')
+    yscroll = ttk.Scrollbar(navlist, orient='vertical', command=tree.yview)
+    yscroll.grid(row=0, column=1, sticky='ns')
+    xscroll = ttk.Scrollbar(navlist, orient='horizontal', command=tree.xview)
+    xscroll.grid(row=1, column=0, sticky='ew')
+    tree.configure(yscrollcommand=yscroll.set, xscrollcommand=xscroll.set)
+    tree.column('#0', width=360, stretch=False)
     table = {c[0]: c for c in operations()}
     for op in table.values():
         command, group, _, key = op
@@ -129,13 +159,19 @@ def launch(tr, language, fallback, locale_dir=None, languages=()):
     form.columnconfigure(1, weight=1)
     actions = ttk.Frame(body)
     actions.pack(fill='x', pady=8)
-    result = tk.Text(body, wrap='word', height=12)
-    result.pack(fill='both', expand=True)
+    output_frame = ttk.Frame(body)
+    output_frame.pack(fill='both', expand=True)
+    result = tk.Text(output_frame, wrap='word', height=12)
+    scrollbar = ttk.Scrollbar(output_frame, orient='vertical', command=result.yview)
+    scrollbar.pack(side='right', fill='y')
+    result.configure(yscrollcommand=scrollbar.set)
+    result.pack(side='left', fill='both', expand=True)
     result.configure(state='disabled')
     status = tk.StringVar(value='')
     ttk.Label(root, textvariable=status, padding=8).grid(row=2, column=0, sticky='ew')
     fields, current, report = {}, None, None
     busy = False
+    poll_token = None
     done = queue.Queue()
 
     def show(text):
@@ -149,9 +185,16 @@ def launch(tr, language, fallback, locale_dir=None, languages=()):
 
     def select(event=None):
         nonlocal current, report
-        if busy or not tree.selection() or tree.selection()[0] not in table:
+        selected = tree.selection()[0] if tree.selection() else None
+        # Не оставляем заголовок одной операции над формой другой во время выполнения.
+        if busy or selected not in table:
+            if current and selected != current[0]:
+                tree.selection_set(current[0])
             return
-        current = table[tree.selection()[0]]
+        if current and selected == current[0]:
+            return
+        current = table[selected]
+        show('')
         report = None
         open_button.configure(state='disabled')
         heading.configure(text=tr(current[3]))
@@ -163,12 +206,13 @@ def launch(tr, language, fallback, locale_dir=None, languages=()):
             flag = field.get('action') == 'store_true'
             multi = field.get('nargs') in {'*', '+'} or field.get('action') == 'append'
             ttk.Label(form, text=field.get('help', name), wraplength=240).grid(row=i, column=0, sticky='w', padx=4, pady=3)
+            widget_name = 'arg_' + name.lstrip('-').replace('-', '_')
             if flag:
                 var = tk.BooleanVar(value=False)
-                ttk.Checkbutton(form, variable=var).grid(row=i, column=1, sticky='w')
+                ttk.Checkbutton(form, name=widget_name, variable=var).grid(row=i, column=1, sticky='w')
             else:
                 var = tk.StringVar(value=str(field.get('default', '') or '') if not multi else '')
-                widget = ttk.Combobox(form, textvariable=var, values=field['choices'], state='readonly') if field.get('choices') and not multi else ttk.Entry(form, textvariable=var)
+                widget = ttk.Combobox(form, name=widget_name, textvariable=var, values=field['choices'], state='readonly') if field.get('choices') and not multi else ttk.Entry(form, name=widget_name, textvariable=var)
                 widget.grid(row=i, column=1, sticky='ew', pady=3)
                 if field.get('type') is Path:
                     def browse(var=var, name=name, multi=multi):
@@ -177,7 +221,8 @@ def launch(tr, language, fallback, locale_dir=None, languages=()):
                         elif name == 'path' and current[0] not in ('binary',):
                             value = filedialog.askdirectory() if messagebox.askyesno('ArchSonde', tr('gui_choose_directory')) else filedialog.askopenfilename()
                         elif multi:
-                            value = ';'.join(filedialog.askopenfilenames())
+                            paths = filedialog.askopenfilenames()
+                            value = json.dumps(list(paths), ensure_ascii=False) if paths else ''
                         else:
                             value = filedialog.askopenfilename()
                         if value:
@@ -196,13 +241,25 @@ def launch(tr, language, fallback, locale_dir=None, languages=()):
             for name, (var, field) in fields.items():
                 value = var.get()
                 if field.get('nargs') in {'*', '+'} or field.get('action') == 'append':
-                    value = [] if value == '-' and field.get('nargs') == '*' else [v.strip() for v in value.split(';') if v.strip()] if value else None
+                    value = parse_list(value, field.get('nargs') == '*') if not help_only else None
                 values[name] = value
             if not help_only and current[0] == 'mcp-serve':
                 for name in ('graph', '--report'):
                     if values.get(name):
                         values[name] = str(Path(values[name]).resolve())
+            # Проверяем обязательные поля до предложения сохранить отчёт.
             args = [current[1], current[2], '--help'] if help_only else argv_for(current, values)
+            if not help_only and is_html_operation(current[0], values):
+                output = values.get('--output')
+                if not output:
+                    output = filedialog.asksaveasfilename(defaultextension='.html', filetypes=[('HTML', '*.html *.htm')])
+                    if not output:
+                        return
+                    fields['--output'][0].set(output)
+                    values['--output'] = output
+                if Path(output).suffix.lower() not in {'.html', '.htm'}:
+                    raise ValueError(tr('gui_html_extension'))
+                args = argv_for(current, values)
             if not help_only and current[0] == 'mcp-serve':
                 show(json.dumps({'command': sys.executable, 'args': ['-m', 'archsonde', *globals_(), *args]}, ensure_ascii=False, indent=2))
                 return
@@ -211,7 +268,7 @@ def launch(tr, language, fallback, locale_dir=None, languages=()):
             report = None
             open_button.configure(state='disabled')
             output = values.get('--output')
-            if not help_only and output and (current[0] in {'studio', 'workspace-studio', 'logs-studio'} or values.get('--html')) and Path(output).suffix.lower() in {'.html', '.htm'}:
+            if not help_only and output and is_html_operation(current[0], values):
                 report = Path(output).resolve()
             busy = True
             run_button.configure(state='disabled')
@@ -228,7 +285,7 @@ def launch(tr, language, fallback, locale_dir=None, languages=()):
             messagebox.showerror('ArchSonde', tr('gui_invalid') + ': ' + str(exc))
 
     def poll():
-        nonlocal busy, report
+        nonlocal busy, report, poll_token
         try:
             code, out, err, truncated = done.get_nowait()
         except queue.Empty:
@@ -241,7 +298,7 @@ def launch(tr, language, fallback, locale_dir=None, languages=()):
             show(out + ('\n' + err if err else '') + ('\n' + tr('gui_truncated') if truncated else ''))
             if code == 0 and report and report.is_file():
                 open_button.configure(state='normal')
-        root.after(100, poll)
+        poll_token = root.after(100, poll)
 
     run_button = ttk.Button(actions, text=tr('gui_run'), command=start)
     run_button.pack(side='left', padx=3)
@@ -258,5 +315,13 @@ def launch(tr, language, fallback, locale_dir=None, languages=()):
     tree.bind('<<TreeviewSelect>>', select)
     tree.selection_set('scan')
     select()
-    root.after(100, poll)
-    root.mainloop()
+    poll_token = root.after(100, poll)
+    try:
+        root.mainloop()
+    finally:
+        # Убираем запланированный callback при закрытии окна и в оконных тестах.
+        if poll_token is not None:
+            try:
+                root.after_cancel(poll_token)
+            except tk.TclError:
+                pass

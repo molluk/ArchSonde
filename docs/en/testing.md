@@ -92,3 +92,6 @@ Six of six isolated unit tests in test_log_batch.py passed on Linux with mocked 
 
 ### GUI-01 — partial desktop validation
 2026-12-12, Linux x86_64, Python 3.13.5, Tk 8.6: `xvfb-run -a python -m unittest discover -s tests -v` (isolated desktop.py, cli_commands.py and test_desktop.py), 6/6 passed. All operations and actual CLI parser roundtrip, file lists, empty selection, invalid arguments, shell-free mocked execution and a real Tk window (all menu items and MCP config button) tested. Window test skips without a display. Full suite, actual handler launches from window, confirmations, Windows/macOS, mobile interface and accessibility remain unverified. Direct clone blocked by DNS.
+
+### GUI-01 — all-operation button audit
+Linux x86_64, Python 3.13.5, Tk 8.6: isolated `xvfb-run -a python -m unittest discover -s tests -v`, 8/8 passed. Actual Help and Run buttons tested for 24 forms (23 executor dispatches and MCP configuration), including two additional HTML variants, dialog and confirmation cancellation, busy selection lock and JSON lists. External handlers mocked; full suite, live devices/repositories and mobile UI unverified. Acceptance remains open.

@@ -166,12 +166,13 @@
     "gui_run": "Run",
     "gui_help": "Help",
     "gui_open_report": "Open report",
-    "gui_multi_note": "Separate lists with semicolons; use a dash for an empty project filter.",
+    "gui_multi_note": "Lists: semicolon-separated or JSON array; dash means an empty project filter.",
     "gui_confirm": "Run the selected operation with these parameters? Check paths, device and access authorization.",
     "gui_running": "Operation running. For scrcpy, close its window; cancellation is not available yet.",
     "gui_finished": "Exit code",
     "gui_execution_failed": "Could not launch handler",
     "gui_invalid": "Check arguments",
-    "gui_truncated": "Preview truncated. Use an output file."
+    "gui_truncated": "Preview truncated. Use an output file.",
+    "gui_html_extension": "Choose a filename ending in .html or .htm."
   }
 }

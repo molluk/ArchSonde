@@ -72,3 +72,117 @@ class DesktopTests(unittest.TestCase):
                 launch(str,'en','ru')
         finally:
             root.destroy()
+
+    def test_list_json_roundtrip(self):
+        from archsonde.desktop import parse_list
+        self.assertEqual(parse_list('["a;b.log", " b.log"]'), ['a;b.log', ' b.log'])
+        self.assertEqual(parse_list('a; b'), ['a', 'b'])
+        self.assertEqual(parse_list('-', True), [])
+        with self.assertRaises(ValueError): parse_list('[1]')
+
+    def test_all_buttons_dispatch_and_help(self):
+        """Нажимаем реальные кнопки каждой формы; опасные обработчики заменены имитацией."""
+        import json
+        import tempfile
+        import time
+        from unittest.mock import Mock
+        try:
+            import tkinter as tk
+            from tkinter import ttk
+            root = tk.Tk()
+        except Exception:
+            self.skipTest('Tk display unavailable')
+        try:
+            def children(w):
+                for c in w.winfo_children():
+                    yield c
+                    yield from children(c)
+
+            def button(key):
+                return next(w for w in children(root) if isinstance(w, ttk.Button) and w.cget('text') == key)
+
+            def wait_enabled(b):
+                deadline = time.monotonic() + 3
+                while b.instate(['disabled']) and time.monotonic() < deadline:
+                    root.update()
+                    time.sleep(.01)
+                self.assertFalse(b.instate(['disabled']))
+
+            parser = build_parser(str, 'test')
+            with tempfile.TemporaryDirectory() as temp:
+                html = Path(temp) / 'report.html'
+                def execute_fake(argv):
+                    if '--help' not in argv:
+                        args = parse_args(parser, argv)
+                        if getattr(args, 'output', None) == html:
+                            html.write_text('<html></html>', encoding='utf-8')
+                    return (0, 'fixture', '', False)
+
+                fake = Mock(side_effect=execute_fake)
+                def inspect():
+                    root.update()
+                    tree = next(w for w in children(root) if isinstance(w, ttk.Treeview))
+                    for op in operations():
+                        with self.subTest(command=op[0]):
+                            tree.selection_set(op[0]); root.update()
+                            widgets = {w.winfo_name(): w for w in children(root) if w.winfo_name().startswith('arg_')}
+                            self.assertEqual(len(widgets), len(specs(op[0])))
+                            for field in specs(op[0]):
+                                name = field['name']
+                                if name.startswith('--') and not field.get('required'):
+                                    continue
+                                value = (field.get('choices') or ['fixture with spaces'])[0]
+                                if field.get('nargs') == '+': value = json.dumps([value])
+                                widget = widgets['arg_' + name.lstrip('-').replace('-', '_')]
+                                root.setvar(widget.cget('textvariable'), value)
+                            b = button('gui_help'); b.invoke(); wait_enabled(b)
+                            self.assertEqual(fake.call_args.args[0][-3:], [op[1], op[2], '--help'])
+                            calls = fake.call_count
+                            b = button('gui_config' if op[0] == 'mcp-serve' else 'gui_run')
+                            b.invoke(); wait_enabled(b)
+                            if op[0] == 'mcp-serve':
+                                self.assertEqual(fake.call_count, calls)
+                                result = next(w for w in children(root) if isinstance(w, tk.Text))
+                                self.assertEqual(json.loads(result.get('1.0', 'end'))['args'][-3:-1], ['mcp', 'serve'])
+                            else:
+                                self.assertEqual(fake.call_count, calls+1)
+                                self.assertEqual(parse_args(parser, fake.call_args.args[0]).command, op[0])
+                                if op[0] in {'studio', 'workspace-studio', 'logs-studio'}:
+                                    self.assertFalse(button('gui_open_report').instate(['disabled']))
+                    # Проверяем HTML-варианты сравнения и отчёта об ошибках.
+                    for opid in ('compare', 'logs-report'):
+                        tree.selection_set(opid); root.update()
+                        widgets = {w.winfo_name(): w for w in children(root) if w.winfo_name().startswith('arg_')}
+                        for field in specs(opid):
+                            if not field['name'].startswith('--'):
+                                root.setvar(widgets['arg_' + field['name']].cget('textvariable'), 'fixture')
+                        widgets['arg_html'].invoke()
+                        b = button('gui_run'); b.invoke(); wait_enabled(b)
+                        self.assertTrue(parse_args(parser, fake.call_args.args[0]).html)
+                        self.assertFalse(button('gui_open_report').instate(['disabled']))
+                    # Отмена выбора выходного файла не запускает операцию.
+                    tree.selection_set('studio'); root.update()
+                    widget = next(w for w in children(root) if w.winfo_name() == 'arg_graph')
+                    root.setvar(widget.cget('textvariable'), 'fixture')
+                    calls = fake.call_count
+                    with patch('tkinter.filedialog.asksaveasfilename', return_value=''):
+                        button('gui_run').invoke()
+                    self.assertEqual(fake.call_count, calls)
+                    # Во время выполнения нельзя переключить форму на другой обработчик.
+                    tree.selection_set('devices'); root.update()
+                    b = button('gui_run'); b.invoke()
+                    tree.selection_set('mirror')
+                    tree.event_generate('<<TreeviewSelect>>', when='now')
+                    self.assertEqual(tree.selection(), ('devices',))
+                    wait_enabled(b)
+                    # Отказ подтверждения не запускает обработчик.
+                    tree.selection_set('devices'); root.update()
+                    calls = fake.call_count
+                    with patch('tkinter.messagebox.askyesno', return_value=False):
+                        button('gui_run').invoke()
+                    self.assertEqual(fake.call_count, calls)
+                with patch('tkinter.Tk', return_value=root), patch.object(root, 'mainloop', side_effect=inspect), patch('archsonde.desktop.execute', fake), patch('tkinter.messagebox.askyesno', return_value=True), patch('tkinter.filedialog.asksaveasfilename', return_value=str(html)), patch('tkinter.messagebox.showerror') as error:
+                    launch(str, 'en', 'ru')
+                    error.assert_not_called()
+        finally:
+            root.destroy()

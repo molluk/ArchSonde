@@ -206,3 +206,5 @@ Configuration varies by client; OpenCode, Pi, Codex and DreamTeam are not yet te
 archsonde --lang ru gui launch
 ```
 Requires Python with Tk and a graphical display. Select an operation, fill its form, click Help or Run. For graphical reports set an .html output file, then open it after successful completion. To persist languages choose primary/fallback, open locale settings, enable --save, run and restart. Use semicolons for lists and a dash for no projects. MCP generates configuration to paste into a supported client; client compatibility is separately unverified. Launch does not install Tk or access network/devices by itself. Selected operations run after confirmation; previews capped at 256 KiB per stream. Temporary output files are removed after completion; cap applies to preview, not temporary file size. Cancellation pending. Panel does not replace CLI or constitute full Studio.
+
+For HTML reports, leave the output path empty to open a save dialog. For filenames containing semicolons use multi-file selection or a JSON array. Cancelling the dialog does not execute the operation.
