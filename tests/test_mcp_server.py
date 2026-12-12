@@ -50,6 +50,21 @@ class McpTests(unittest.TestCase):
         neighbors=snapshot.invoke('get_neighbors',{'node':'a'})
         self.assertTrue(any(e.get('analyzer')=='mixed_source_identity' for e in neighbors['outgoing']['items']))
 
+    def test_gradle_artifact_metadata(self):
+        graph, _ = fixture()
+        graph['nodes'].append(dict(id='artifact', kind='gradle_artifact', name='demo:core:1.0',
+                                   artifact_group='demo', artifact_name='core', requested_version='1.0'))
+        graph['edges'].append(dict(source='a', target='artifact', kind='declares_artifact',
+                                   evidence='declared', configuration='implementation',
+                                   path='build.gradle.kts', line=4))
+        snapshot = SnapshotTools(graph)
+        result = snapshot.invoke('find_nodes', {'query':'demo:core'})
+        self.assertEqual(result['items'][0]['requested_version'], '1.0')
+        self.assertEqual(result['items'][0]['artifact_group'], 'demo')
+        edges = snapshot.invoke('get_neighbors', {'node':'artifact'})['incoming']['items']
+        self.assertEqual(edges[0]['configuration'], 'implementation')
+        self.assertEqual(edges[0]['line'], 4)
+
     def test_calls_and_cycle(self):
         r = self.snapshot.invoke('call_hierarchy', {'node':'a','depth':10})
         self.assertEqual(len(r['nodes']),2)

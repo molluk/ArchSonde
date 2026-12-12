@@ -138,3 +138,5 @@ Preflight follow-up: all 8 isolated tests passed (same environment), including a
 
 ### JVM-01 — external artifact declarations
 2026-12-12, Linux / Python 3.13.5: 7/7 isolated `test_gradle_artifacts.py` tests passed using synthetic token streams. Real lexer/graph integration regression added to `test_gradle.py`, not executed in this change. Studio, MCP integration and full acceptance remain OPEN. No real repositories accessed by the analyzer.
+
+Added Studio serialization and MCP search/neighbor regressions for external artifact fields and dependency configuration. These integration tests were not executed here; acceptance remains OPEN.

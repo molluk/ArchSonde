@@ -34,6 +34,20 @@ class StudioTests(unittest.TestCase):
         self.assertIn('"cross_language_links"',page)
         self.assertIn('"source_set":"main"',page)
 
+    def test_gradle_artifact_metadata(self):
+        graph = fixture()
+        graph['nodes'].append(dict(id='gradle_artifact:demo:core:1.0', kind='gradle_artifact',
+                                   name='demo:core:1.0', artifact_group='demo',
+                                   artifact_name='core', requested_version='1.0'))
+        graph['edges'].append(dict(source='project', target='gradle_artifact:demo:core:1.0',
+                                   kind='declares_artifact', evidence='declared',
+                                   configuration='testImplementation', path='build.gradle.kts', line=4))
+        page = render_studio(graph, str)
+        for field in ('"artifact_group":"demo"', '"artifact_name":"core"',
+                      '"requested_version":"1.0"', '"configuration":"testImplementation"'):
+            self.assertIn(field, page)
+        self.assertIn('e.configuration', page)
+
     def test_invalid_graph(self):
         graph = fixture()
         graph['edges'][0]['target'] = 'absent'
