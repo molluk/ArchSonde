@@ -21,6 +21,11 @@ class K2PreviewAcceptanceTests(unittest.TestCase):
             nodes={n['id']:n for n in graph['nodes']}
             call=next(e for e in graph['edges'] if e['kind']=='calls')
             self.assertEqual((nodes[call['target']]['path'],nodes[call['target']]['line']),('A.kt',1))
+            overloads = [n for n in nodes.values() if n['kind'] == 'method' and n['name'] == 'play']
+            self.assertEqual(len({n['id'] for n in overloads}), 2)
+            self.assertEqual({n['kotlin_symbol_name'] for n in overloads}, {'play'})
+            self.assertTrue(all(n['kotlin_symbol_evidence'] == 'fir_qualified_name' for n in overloads))
+            self.assertFalse(any(n.get('jvm_identity_evidence') for n in overloads))
             self.assertFalse(list(root.rglob('*.class')))
 
     def test_partial_and_nested_calls(self):
