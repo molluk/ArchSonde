@@ -115,6 +115,26 @@ class UnifiedTests(unittest.TestCase):
             self.assertEqual((nodes[edge['source']]['name'],nodes[edge['target']]['name']),('run','play'))
             self.assertEqual(nodes[edge['target']]['jvm_signature'],'(I)V')
 
+
+    @unittest.skipUnless(shutil.which('java'), 'JDK required')
+    def test_kotlin_unsupported_jvm_shapes_are_not_linkable(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            (root/'Api.kt').write_text('''@JvmInline value class UserId(val raw: Int)
+class Api {
+    fun normal(value: Int) {}
+    suspend fun suspended() {}
+    fun withValue(value: UserId) {}
+    internal fun internalOnly() {}
+}
+''',encoding='utf-8')
+            graph=kotlin_graph(root)
+            self.assertTrue(graph['compiler_clean'],graph['diagnostics'])
+            methods={n['name']:n for n in graph['nodes'] if n['kind']=='method'}
+            self.assertEqual(methods['normal']['jvm_identity_evidence'],'k1_conservative')
+            for name in ('suspended','withValue','internalOnly'):
+                self.assertNotIn('jvm_identity_evidence',methods[name])
+
     def test_real_language_graphs(self):
         try: compiler_jars()
         except (OSError,ValueError): self.skipTest('Kotlin 1.9.0 required')

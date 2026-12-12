@@ -201,6 +201,17 @@
     "studio_semantic_node_id": "Semantic file ID",
     "studio_semantic_sha256": "Semantic file SHA-256",
     "studio_file_match": "File match",
-    "studio_source_edge_index": "Edge index in source snapshot"
+    "studio_source_edge_index": "Edge index in source snapshot",
+    "studio_jvm_descriptor": "JVM class descriptor",
+    "studio_jvm_name": "JVM method name",
+    "studio_jvm_identity_evidence": "JVM identity evidence",
+    "studio_external_identity": "External JVM identity",
+    "studio_analyzer": "Analyzer",
+    "studio_external_reference": "External reference",
+    "studio_original_resolution": "Original resolution",
+    "studio_cross_language_links": "Java ↔ Kotlin links",
+    "studio_cross_language_matched": "matched",
+    "studio_cross_language_ambiguous": "ambiguous",
+    "studio_cross_language_unmatched": "unmatched"
   }
 }

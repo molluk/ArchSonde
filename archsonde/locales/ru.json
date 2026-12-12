@@ -201,6 +201,17 @@
     "studio_semantic_node_id": "Идентификатор семантического файла",
     "studio_semantic_sha256": "SHA-256 семантического файла",
     "studio_file_match": "Сопоставление файла",
-    "studio_source_edge_index": "Индекс ребра в исходном снимке"
+    "studio_source_edge_index": "Индекс ребра в исходном снимке",
+    "studio_jvm_descriptor": "Дескриптор JVM-класса",
+    "studio_jvm_name": "Имя метода в JVM",
+    "studio_jvm_identity_evidence": "Основание JVM-идентичности",
+    "studio_external_identity": "Внешняя JVM-идентичность",
+    "studio_analyzer": "Анализатор",
+    "studio_external_reference": "Внешняя ссылка",
+    "studio_original_resolution": "Исходный статус разрешения",
+    "studio_cross_language_links": "Связи Java ↔ Kotlin",
+    "studio_cross_language_matched": "сопоставлено",
+    "studio_cross_language_ambiguous": "неоднозначно",
+    "studio_cross_language_unmatched": "не сопоставлено"
   }
 }
