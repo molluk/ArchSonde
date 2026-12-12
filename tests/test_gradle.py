@@ -99,6 +99,29 @@ class GradleTests(unittest.TestCase):
             self.assertTrue(all(e['source'] == 'gradle::app' and e['evidence'] == 'inferred' for e in candidates))
             self.assertEqual(graph, gradle_graph(root))
 
+    def test_version_catalog_graph(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root/'gradle').mkdir()
+            (root/'gradle/libs.versions.toml').write_text('[versions]\nv="1.2"\n[libraries]\nui-core={module="demo:ui",version.ref="v"}\n')
+            (root/'settings.gradle.kts').write_text('include(":app")')
+            (root/'app').mkdir()
+            (root/'app/build.gradle.kts').write_text('dependencies {\n implementation(libs.ui.core)\n api(libs.missing)\n}')
+            g = gradle_graph(root)
+            self.assertTrue(any(n['id']=='file:gradle/libs.versions.toml' for n in g['nodes']))
+            declarations = [e for e in g['edges'] if e['kind']=='catalog_declares_artifact']
+            self.assertEqual(len(declarations),1)
+            self.assertNotIn('line',declarations[0])
+            references = [e for e in g['edges'] if e['kind']=='candidate_catalog_artifact']
+            self.assertEqual(len(references),1)
+            self.assertEqual((references[0]['target'],references[0]['catalog_key'],references[0]['line'],references[0]['evidence']),
+                             ('gradle_artifact:demo:ui:1.2','ui-core',2,'inferred'))
+            self.assertTrue(any(d['kind']=='catalog_reference_unresolved' and d['catalog_alias']=='libs.missing' for d in g['diagnostics']))
+            self.assertEqual(g,gradle_graph(root))
+            # Переназначение каталога исключает связывание даже существующего файла.
+            (root/'settings.gradle.kts').write_text('include(":app")\ndependencyResolutionManagement { defaultLibrariesExtensionName = "deps" }')
+            self.assertFalse(any(e['kind']=='candidate_catalog_artifact' for e in gradle_graph(root)['edges']))
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -15,7 +15,7 @@ LANGUAGES = {".java": "java", ".kt": "kotlin", ".kts": "kotlin",
              ".groovy": "groovy"}
 BUILD_NAMES = {"build.gradle", "build.gradle.kts"}
 DESCRIPTORS = BUILD_NAMES | {"settings.gradle", "settings.gradle.kts",
-                             "pyproject.toml", "package.json", "Cargo.toml",
+                             "pyproject.toml", "package.json", "Cargo.toml", "libs.versions.toml",
                              "go.mod", "pubspec.yaml", "pom.xml", "CMakeLists.txt"}
 
 

@@ -56,7 +56,8 @@ class McpTests(unittest.TestCase):
                                    artifact_group='demo', artifact_name='core', requested_version='1.0'))
         graph['edges'].append(dict(source='a', target='artifact', kind='declares_artifact',
                                    evidence='declared', configuration='implementation',
-                                   path='build.gradle.kts', line=4))
+                                   path='build.gradle.kts', line=4, catalog_alias='libs.core',
+                                   catalog_path='gradle/libs.versions.toml', catalog_key='core'))
         snapshot = SnapshotTools(graph)
         result = snapshot.invoke('find_nodes', {'query':'demo:core'})
         self.assertEqual(result['items'][0]['requested_version'], '1.0')
@@ -64,6 +65,7 @@ class McpTests(unittest.TestCase):
         edges = snapshot.invoke('get_neighbors', {'node':'artifact'})['incoming']['items']
         self.assertEqual(edges[0]['configuration'], 'implementation')
         self.assertEqual(edges[0]['line'], 4)
+        self.assertEqual(edges[0]['catalog_alias'], 'libs.core')
 
     def test_calls_and_cycle(self):
         r = self.snapshot.invoke('call_hierarchy', {'node':'a','depth':10})

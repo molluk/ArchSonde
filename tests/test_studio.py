@@ -41,10 +41,12 @@ class StudioTests(unittest.TestCase):
                                    artifact_name='core', requested_version='1.0'))
         graph['edges'].append(dict(source='project', target='gradle_artifact:demo:core:1.0',
                                    kind='declares_artifact', evidence='declared',
-                                   configuration='testImplementation', path='build.gradle.kts', line=4))
+                                   configuration='testImplementation', path='build.gradle.kts', line=4,
+                                   catalog_alias='libs.core', catalog_path='gradle/libs.versions.toml', catalog_key='core'))
         page = render_studio(graph, str)
         for field in ('"artifact_group":"demo"', '"artifact_name":"core"',
-                      '"requested_version":"1.0"', '"configuration":"testImplementation"'):
+                      '"requested_version":"1.0"', '"configuration":"testImplementation"',
+                      '"catalog_alias":"libs.core"', '"catalog_path":"gradle/libs.versions.toml"'):
             self.assertIn(field, page)
         self.assertIn('e.configuration', page)
 

@@ -6,7 +6,17 @@ PART = re.compile(r'[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}\Z')
 VERSION = re.compile(r'[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}\Z')
 
 
-def artifact_dependencies(ts, config):
+def fixed_coordinate(value):
+    """Строго ограниченная координата, общая для DSL и TOML."""
+    if not isinstance(value, str):
+        return False
+    parts = value.split(':')
+    return (len(parts) == 3 and bool(PART.fullmatch(parts[0]))
+            and bool(PART.fullmatch(parts[1])) and bool(VERSION.fullmatch(parts[2]))
+            and not parts[2].lower().startswith('latest.'))
+
+
+def artifact_dependencies(ts, config, *, catalog=False):
     """Только отдельные прямые вызовы dependencies; не вычисляем выражения.
 
     Не принимаем classifier, BOM, диапазоны, динамические версии, вложенные
@@ -61,9 +71,19 @@ def artifact_dependencies(ts, config):
                     j += 1
                     while j < len(ts) and ts[j].kind == 'newline':
                         j += 1
-                if j < len(ts) and ts[j].kind == 'string':
+                coordinate = ''
+                if not catalog and j < len(ts) and ts[j].kind == 'string':
                     coordinate = ts[j].value
                     j += 1
+                elif catalog and j < len(ts) and ts[j].kind == 'identifier' and ts[j].value == 'libs':
+                    parts = ['libs']
+                    j += 1
+                    while j + 1 < len(ts) and ts[j].kind == 'symbol' and ts[j].value == '.' and ts[j+1].kind == 'identifier':
+                        parts.append(ts[j+1].value)
+                        j += 2
+                    if 2 <= len(parts) <= 32 and parts[1] not in {'versions', 'plugins', 'bundles'}:
+                        coordinate = '.'.join(parts)
+                if coordinate:
                     if paren:
                         while j < len(ts) and ts[j].kind == 'newline':
                             j += 1
@@ -76,8 +96,7 @@ def artifact_dependencies(ts, config):
                         j += 1
                     if j < len(ts) and ts[j].kind == 'symbol' and ts[j].value in {'.', '+', '-', '*', '/', '{', '(', '[', '?', ':', ',', '='}:
                         valid_end = False
-                    parts = coordinate.split(':')
-                    if valid_end and len(parts) == 3 and PART.fullmatch(parts[0]) and PART.fullmatch(parts[1]) and VERSION.fullmatch(parts[2]) and not parts[2].lower().startswith('latest.'):
+                    if valid_end and ((catalog and len(coordinate) <= 256) or (not catalog and fixed_coordinate(coordinate))):
                         result.append((tok.value, coordinate, tok.line))
             statement_start = False
     if any(stack):

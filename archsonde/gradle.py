@@ -7,6 +7,7 @@ import re
 from .graph import scan
 from .gradle_source_sets import attach_source_sets
 from .gradle_artifacts import artifact_dependencies
+from .gradle_catalog import CATALOG_PATH, parse_catalog
 
 MAX_SCRIPT = 1024 * 1024
 PROJECT_PATH = re.compile(r":[A-Za-z0-9_.-]+(?::[A-Za-z0-9_.-]+)*\Z")
@@ -173,6 +174,7 @@ def gradle_graph(root: Path) -> dict:
         "Scripts with ambiguous slash syntax may be skipped",
         "Conventional folder mapping is inferred, not the evaluated Gradle model",
         "External artifacts are literal fixed GAV requests; no resolved versions, classpath or transitives",
+        "Default version catalog references are candidates, not evaluated accessors; no bundles, plugins or rich versions",
     ])
 
     def read(rel):
@@ -204,8 +206,14 @@ def gradle_graph(root: Path) -> dict:
     settings = sorted(files & {"settings.gradle", "settings.gradle.kts"})
     declared = set()
     conventional = False
+    catalog_allowed = False
+    catalog = {}
     if len(settings) == 1 and (text := read(settings[0])) is not None:
-        conventional = not any(t.kind == "identifier" and t.value in {"projectDir", "includeBuild", "buildFileName"} for t in tokens(text))
+        settings_tokens = tokens(text)
+        conventional = not any(t.kind == "identifier" and t.value in {"projectDir", "includeBuild", "buildFileName"} for t in settings_tokens)
+        catalog_allowed = conventional and not any(
+            t.kind == "identifier" and t.value in {"versionCatalogs", "defaultLibrariesExtensionName"}
+            for t in settings_tokens)
         for name, line in includes(text):
             declared.add(name)
             edge("file:" + settings[0], module(name, "declared"), "declares_project", "declared", settings[0], line)
@@ -213,6 +221,34 @@ def gradle_graph(root: Path) -> dict:
             graph["diagnostics"].append({"kind": "nonstandard_mapping", "path": settings[0]})
     elif len(settings) > 1:
         graph["diagnostics"].append({"kind": "ambiguous_settings"})
+    def artifact(coordinate):
+        key = "gradle_artifact:" + coordinate
+        if key not in nodes:
+            group, name, version = coordinate.split(":")
+            node = dict(id=key, kind="gradle_artifact", name=coordinate, evidence="declared",
+                        analyzer="gradle_literals", artifact_group=group, artifact_name=name,
+                        requested_version=version)
+            graph["nodes"].append(node)
+            nodes[key] = node
+        return key
+
+    if CATALOG_PATH in files:
+        if not catalog_allowed:
+            graph["diagnostics"].append(dict(kind="catalog_scope_unverified", path=CATALOG_PATH))
+        elif (catalog_text := read(CATALOG_PATH)) is not None:
+            try:
+                catalog, stats = parse_catalog(catalog_text)
+            except ValueError:
+                graph["diagnostics"].append(dict(kind="catalog_invalid", path=CATALOG_PATH))
+            else:
+                if any(stats.values()):
+                    graph["diagnostics"].append(dict(kind="catalog_partial", path=CATALOG_PATH, **stats))
+                for accessor, (alias, coordinate) in catalog.items():
+                    # Позиция TOML не известна: сохраняем путь и исходный ключ, без выдуманной строки.
+                    edges.append(dict(source="file:" + CATALOG_PATH, target=artifact(coordinate),
+                                      kind="catalog_declares_artifact", evidence="declared", analyzer="gradle_literals",
+                                      path=CATALOG_PATH, catalog_path=CATALOG_PATH, catalog_alias=accessor, catalog_key=alias))
+
     for rel in sorted(files):
         path = Path(rel)
         if path.name not in {"build.gradle", "build.gradle.kts"}:
@@ -230,16 +266,20 @@ def gradle_graph(root: Path) -> dict:
             edge("file:" + rel, target, "declares_dependency", "declared", rel, line, configuration=config)
             if source:
                 edge(source, target, "candidate_depends_on", "inferred", rel, line, configuration=config)
-        for config, coordinate, line in artifact_dependencies(tokens(text), CONFIG):
-            key = "gradle_artifact:" + coordinate
-            if key not in nodes:
-                group, name, version = coordinate.split(":")
-                node = dict(id=key, kind="gradle_artifact", name=coordinate, evidence="declared",
-                            analyzer="gradle_literals", artifact_group=group, artifact_name=name,
-                            requested_version=version)
-                graph["nodes"].append(node)
-                nodes[key] = node
+        script_tokens = tokens(text)
+        for config, coordinate, line in artifact_dependencies(script_tokens, CONFIG):
+            key = artifact(coordinate)
             edge("file:" + rel, key, "declares_artifact", "declared", rel, line, configuration=config)
             if source:
                 edge(source, key, "candidate_uses_artifact", "inferred", rel, line, configuration=config)
+        for config, accessor, line in artifact_dependencies(script_tokens, CONFIG, catalog=True):
+            if not source or accessor not in catalog:
+                graph["diagnostics"].append(dict(kind="catalog_reference_unresolved", path=rel, line=line,
+                                                 catalog_alias=accessor))
+                continue
+            alias, coordinate = catalog[accessor]
+            key = artifact(coordinate)
+            extra = dict(configuration=config, catalog_path=CATALOG_PATH, catalog_alias=accessor, catalog_key=alias)
+            edge("file:" + rel, key, "candidate_catalog_artifact", "inferred", rel, line, **extra)
+            edge(source, key, "candidate_uses_artifact", "inferred", rel, line, **extra)
     return attach_source_sets(graph)

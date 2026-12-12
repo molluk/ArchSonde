@@ -82,3 +82,5 @@ LOG-01: Kotlin member stack matching now distinguishes adapter JVM identities fr
 JVM-01: shared Kotlin distribution preflight and toolchains form option added; unsupported Kotlin versions are reported without executing them. K2 Standalone adapter and real 2.x fixtures remain OPEN.
 
 JVM-01: literal external GAV artifact declarations added to Gradle graphs, Studio and MCP. Version catalogs, resolved dependencies and classpath capture remain OPEN; no Gradle execution.
+
+JVM-01: default version catalog fixed library aliases and version references implemented; bundles, plugin aliases, rich versions, evaluated classpath and K2 remain OPEN.
