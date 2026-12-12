@@ -59,7 +59,8 @@ def helper_records(stream, version, *, fir=False):
         kind = values[0]
         extended = fir and kind in {'class', 'method'} and len(values) == FIELDS[kind] + 1
         typed = fir and kind == 'method' and 12 <= len(values) <= 12 + 2 * (MAX_FIR_PARAMETERS + 1) and len(values) % 2 == 0
-        if kind not in FIELDS or (len(values) != FIELDS[kind] and not extended and not typed):
+        class_shape = fir and kind == 'class' and len(values) == 10
+        if kind not in FIELDS or (len(values) != FIELDS[kind] and not extended and not typed and not class_shape):
             raise ValueError('Invalid Kotlin helper record')
         if kind == 'diagnostic':
             if coverage is not None:
@@ -86,10 +87,13 @@ def helper_records(stream, version, *, fir=False):
                     raise ValueError('Unexpected FIR JVM identity')
             elif fir and any(values[6:FIELDS[kind]]):
                 raise ValueError('Unexpected FIR JVM identity')
-        if extended or typed:
+        if extended or typed or class_shape:
             name = values[FIELDS[kind]]
             if not name or len(name) > 4096 or any(ord(ch) < 32 or ord(ch) == 127 for ch in name):
                 raise ValueError('Invalid FIR qualified symbol name')
+        if class_shape:
+            if coverage != 'clean' or not _valid_type(values[8]) or values[9] not in {'reference', 'unsupported'}:
+                raise ValueError('Invalid FIR class shape')
         if typed:
             if coverage != 'clean':
                 raise ValueError('Invalid FIR type coverage')
