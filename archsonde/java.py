@@ -6,6 +6,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+from .class_dirs import validate_class_dirs
 
 MAX_FILES = 1500
 MAX_FILE = 1024 * 1024
@@ -14,11 +15,12 @@ MAX_OUTPUT = 32 * 1024 * 1024
 IGNORED = {'.git', '.gradle', '.idea', 'build', 'target', 'node_modules', 'dist', 'venv', '__pycache__'}
 
 
-def java_graph(root: Path, java_executable: Path | None = None) -> dict:
+def java_graph(root: Path, java_executable: Path | None = None, class_dirs=()) -> dict:
     """Копируем ограниченный набор исходников во временную область и анализируем его."""
     root = root.resolve(strict=True)
     if not root.is_dir():
         raise ValueError('Expected a project directory')
+    class_dirs = validate_class_dirs(class_dirs)
     if java_executable is not None and (not java_executable.is_absolute() or not java_executable.is_file()):
         raise ValueError('JDK executable must be an absolute file path')
     java = str(java_executable) if java_executable is not None else shutil.which('java')
@@ -68,11 +70,13 @@ def java_graph(root: Path, java_executable: Path | None = None) -> dict:
         if paths:
             manifest = work / 'files.txt'
             manifest.write_text('\n'.join(paths), encoding='utf-8')
+            classpath = work / 'class-dirs.txt'
+            classpath.write_text('\n'.join(map(str, class_dirs)), encoding='utf-8')
             # Не наследуем опции запуска JVM, classpath и плагины из окружения.
             env = {k: v for k, v in os.environ.items() if k not in {'JDK_JAVA_OPTIONS', 'JAVA_TOOL_OPTIONS', '_JAVA_OPTIONS', 'CLASSPATH'}}
             output = work / 'output.txt'
             with output.open('wb') as stream:
-                subprocess.run([java, '-Xmx512m', '--class-path', str(work), str(helper), str(sources), str(manifest), str(work)], cwd=work, env=env, stdout=stream, stderr=subprocess.DEVNULL, timeout=120, check=True)
+                subprocess.run([java, '-Xmx512m', '--class-path', str(work), str(helper), str(sources), str(manifest), str(work), str(classpath)], cwd=work, env=env, stdout=stream, stderr=subprocess.DEVNULL, timeout=120, check=True)
             if output.stat().st_size > MAX_OUTPUT:
                 raise ValueError('Java graph output budget exceeded')
             clean = False
@@ -106,8 +110,8 @@ def java_graph(root: Path, java_executable: Path | None = None) -> dict:
         else:
             clean = False
     return dict(schema_version=1, analysis='java_source', nodes=nodes, edges=edges, diagnostics=diagnostics,
-                complete=False, compiler_clean=clean and not diagnostics,
-                limitations=['Java only; no Gradle classpath, Kotlin or Android SDK resolution',
+                complete=False, compiler_clean=clean and not diagnostics, explicit_class_dirs=len(class_dirs),
+                limitations=['Java only; explicit compiled class directories; no automatic Gradle classpath or Kotlin analysis',
                              'Compiler-selected static targets, not runtime dispatch; lambdas, initializers and implicit constructors omitted',
                              'No project execution; incomplete compiler context may yield candidate calls',
                              'JVM identities exclude constructors; coverage is partial'])

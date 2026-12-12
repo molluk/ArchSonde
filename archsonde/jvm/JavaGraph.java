@@ -142,8 +142,19 @@ public class JavaGraph {
         var diagnostics = new DiagnosticCollector<JavaFileObject>();
         try (var fm = compiler.getStandardFileManager(diagnostics, Locale.ROOT, StandardCharsets.UTF_8)) {
             Path empty = Files.createTempDirectory(Path.of(args[2]), "classpath-");
+            // Только явно выбранные каталоги классов; не загружаем зависимости из Gradle.
+            var classpath = new ArrayList<Path>();
+            classpath.add(empty);
+            if (args.length > 3) {
+                for (String entry : Files.readAllLines(Path.of(args[3]), StandardCharsets.UTF_8)) {
+                    Path p = Path.of(entry);
+                    if (!p.isAbsolute() || !Files.isDirectory(p)) throw new IllegalArgumentException("Invalid class directory");
+                    classpath.add(p);
+                }
+            }
+            fm.setLocationFromPaths(StandardLocation.CLASS_PATH, classpath);
             var task = (JavacTask) compiler.getTask(new StringWriter(), fm, diagnostics,
-                List.of("-proc:none", "-implicit:none", "-classpath", empty.toString(), "-sourcepath", empty.toString()),
+                List.of("-proc:none", "-implicit:none", "-sourcepath", empty.toString()),
                 null, fm.getJavaFileObjectsFromPaths(paths));
             var units = new ArrayList<CompilationUnitTree>();
             task.parse().forEach(units::add);

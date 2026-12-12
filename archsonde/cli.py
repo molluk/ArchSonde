@@ -55,10 +55,10 @@ def main(argv=None) -> int:
         elif args.command == "doctor":
             result = doctor()
         elif args.command == "build":
-            if args.java_executable is not None and args.analyzer != "java":
+            if (args.java_executable is not None or args.class_dir) and args.analyzer != "java":
                 args.active_parser.error(tr("cli_java_only"))
             if args.analyzer == "java":
-                result = java_graph(args.path, args.java_executable)
+                result = java_graph(args.path, args.java_executable, args.class_dir)
             else:
                 result = {"inventory": scan, "gradle": gradle_graph, "binary": binary_graph}[args.analyzer](args.path)
         elif args.command == "scan":
@@ -79,7 +79,7 @@ def main(argv=None) -> int:
                     emit_result(page, args.output, html=True)
                 return 0
         elif args.command == "java":
-            result = java_graph(args.path, args.java_executable)
+            result = java_graph(args.path, args.java_executable, args.class_dir)
         elif args.command == "hierarchy":
             result = hierarchy(load_graph(args.graph), args.node, args.direction, args.depth, args.limit)
         elif args.command == "studio":
@@ -95,7 +95,7 @@ def main(argv=None) -> int:
             destination = args.output or default_sessions_dir() / (session["name"] + ".json")
             result = {"saved": str(save_session(session, destination))}
         elif args.command == "workspace-view":
-            result = workspace_graph(read_json(args.session), args.projects)
+            result = workspace_graph(read_json(args.session), args.projects, args.link_calls)
         elif args.command == "workspace-update":
             session = read_json(args.session)
             if args.view is not None:
@@ -107,7 +107,7 @@ def main(argv=None) -> int:
         elif args.command == "workspace-studio":
             session = read_json(args.session)
             initial = workspace_graph(session)
-            full = workspace_graph(session, [p["id"] for p in session["projects"]])
+            full = workspace_graph(session, [p["id"] for p in session["projects"]], args.link_calls)
             full["view"] = initial["view"]
             emit_result(render_studio(full, tr, language), args.output, html=True)
             return 0

@@ -124,7 +124,7 @@
     "cli_analyzer": "Анализатор: inventory, gradle, java или binary",
     "cli_did_you_mean": "Возможно, вы имели в виду:",
     "cli_help_hint": "Справка:",
-    "cli_java_only": "Параметр --java-executable допустим только с --analyzer java",
+    "cli_java_only": "Параметры --java-executable и --class-dir допустимы только с --analyzer java",
     "cli_output_file": "Записать UTF-8 результат в новый файл без перезаписи",
     "cli_group_logs": "Импорт и анализ журналов",
     "cli_logs_analyze": "Найти ошибки в журнале и сопоставить их с графом",
@@ -173,6 +173,8 @@
     "gui_execution_failed": "Не удалось запустить обработчик",
     "gui_invalid": "Проверьте параметры",
     "gui_truncated": "Предпросмотр сокращён. Используйте файл результата.",
-    "gui_html_extension": "Выберите имя файла с расширением .html или .htm."
+    "gui_html_extension": "Выберите имя файла с расширением .html или .htm.",
+    "cli_class_dir": "Каталог скомпилированных JVM-классов (можно повторять; только Java)",
+    "cli_link_calls": "Сопоставить внешние JVM-вызовы между объявленными зависимостями проектов"
   }
 }

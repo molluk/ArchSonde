@@ -208,3 +208,10 @@ archsonde --lang ru gui launch
 Requires Python with Tk and a graphical display. Select an operation, fill its form, click Help or Run. For graphical reports set an .html output file, then open it after successful completion. To persist languages choose primary/fallback, open locale settings, enable --save, run and restart. Use semicolons for lists and a dash for no projects. MCP generates configuration to paste into a supported client; client compatibility is separately unverified. Launch does not install Tk or access network/devices by itself. Selected operations run after confirmation; previews capped at 256 KiB per stream. Temporary output files are removed after completion; cap applies to preview, not temporary file size. Cancellation pending. Panel does not replace CLI or constitute full Studio.
 
 For HTML reports, leave the output path empty to open a save dialog. For filenames containing semicolons use multi-file selection or a JSON array. Cancelling the dialog does not execute the operation.
+
+```sh
+archsonde graph java /path/to/app --class-dir /path/to/sdk/classes --output app.json
+archsonde workspace view workspace.json --link-calls --output linked.json
+archsonde workspace studio workspace.json --link-calls --output linked.html
+```
+Select trusted already compiled class directories and declare direct dependencies in the workspace manifest. Create a separate graph for each project; app.json is an example. The desktop Java form accepts a list for --class-dir (semicolon or JSON array); workspace view forms have a --link-calls checkbox. No source changes required. Candidate links are not runtime evidence. The flag applies to the view, not the saved session.

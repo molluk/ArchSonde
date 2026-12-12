@@ -95,3 +95,6 @@ Six of six isolated unit tests in test_log_batch.py passed on Linux with mocked 
 
 ### GUI-01 — all-operation button audit
 Linux x86_64, Python 3.13.5, Tk 8.6: isolated `xvfb-run -a python -m unittest discover -s tests -v`, 8/8 passed. Actual Help and Run buttons tested for 24 forms (23 executor dispatches and MCP configuration), including two additional HTML variants, dialog and confirmation cancellation, busy selection lock and JSON lists. External handlers mocked; full suite, live devices/repositories and mobile UI unverified. Acceptance remains open.
+
+### Cross-project calls — partial validation
+Linux x86_64, Python 3.13, JDK 21: 8/8 isolated tests in test_workspace_links.py and test_java_class_dirs.py passed. Real javac fixture with three synthetic Java projects: app → sdk → adv, int/long overloads and directories with spaces. Also duplicate owners, no transitive shortcut, DEX-like declarations, original edge preservation, JAR rejection and directory limit. CLI, workspace filter and desktop integration not yet tested end-to-end; acceptance open. Full suite blocked by DNS in this environment.

@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import re
 import tempfile
+from .workspace_links import link_calls
 
 MAX_BYTES = 64 * 1024 * 1024
 MAX_NODES = 50000
@@ -41,7 +42,7 @@ def make_session(manifest, base):
     return result
 
 
-def workspace_graph(session, visible=None):
+def workspace_graph(session, visible=None, link_jvm=False):
     """Объединяем графы с namespace; скрытие не создаёт новых транзитивных рёбер."""
     if session.get('session_version') != 1:
         raise ValueError('Unsupported session version')
@@ -104,10 +105,19 @@ def workspace_graph(session, visible=None):
     focus = session['view'].get('focus')
     if focus is not None and (not isinstance(focus, str) or focus not in all_ids):
         raise ValueError('Invalid focus node')
-    return dict(schema_version=1, analysis='workspace', complete=False, nodes=nodes, edges=edges,
+    result = dict(schema_version=1, analysis='workspace', complete=False, nodes=nodes, edges=edges,
                 projects=[dict(id=k,name=p['name'], revision=p['graph'].get('revision'), complete=p['graph'].get('complete')) for k,p in by_id.items()],
                 view=dict(projects=selected, focus=focus if any(n['id']==focus for n in nodes) else None, search=session['view'].get('search','')),
                 limitations=['Project links are user declarations, not resolved cross-project calls', 'Hidden projects do not create shortcut edges'])
+    if not link_jvm:
+        return result
+    # Решение о неоднозначности принимаем до фильтра отображения проектов.
+    full = result if len(selected) == len(by_id) else workspace_graph(session, list(by_id))
+    linked = link_calls(full)
+    ids = {n['id'] for n in result['nodes']}
+    return dict(linked, nodes=result['nodes'],
+                edges=[e for e in linked['edges'] if e['source'] in ids and e['target'] in ids],
+                view=result['view'], cross_project_links_scope='all_projects')
 
 
 def save_session(session, path, replace=False):

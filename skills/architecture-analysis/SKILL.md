@@ -41,3 +41,6 @@ Use `archsonde logs analyze GRAPH LOG` on authorized local data. Default output 
 
 ## MCP snapshot tools
 An authorized host can launch `archsonde mcp serve GRAPH [--report REPORT]` via stdio (MCP 2025-06-18). Discover graph_summary, find_nodes, get_neighbors, call_hierarchy, list_errors and get_error. Start with coverage and exact IDs, use limits/pagination, preserve candidate/observed distinctions and never claim an error match proves causality. No raw logs, source reads, device control or code execution. Graph symbols may be confidential; only approved agents/models may receive them. Real client compatibility is not yet validated.
+
+## Cross-project call candidates
+With explicit user-selected compiled class directories, `archsonde graph java PATH --class-dir CLASSES` reads Java dependencies without building. `archsonde workspace view SESSION --link-calls` links exact external JVM identities to direct declared dependency projects. Treat these as inferred candidates only; preserve original references, ambiguous/unmatched counts and build uncertainty. No automatic dependency downloads or Kotlin semantics.

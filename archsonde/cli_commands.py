@@ -72,6 +72,7 @@ def arguments(parser, command, tr):
         add('path', type=Path, help=tr('cli_path'))
     if command in {'java', 'build'}:
         add('--java-executable', type=Path, help=tr('cli_java_executable'))
+        add('--class-dir', action='append', type=Path, help=tr('cli_class_dir'))
     if command == 'build':
         add('--analyzer', choices=['inventory', 'gradle', 'java', 'binary'], default='inventory', help=tr('cli_analyzer'))
     if command in {'clone', 'remote-tree'}:
@@ -103,6 +104,8 @@ def arguments(parser, command, tr):
         add('--output', type=Path, help=tr('cli_session_output'))
     if command in {'workspace-view', 'workspace-update', 'workspace-studio'}:
         add('session', type=Path)
+    if command in {'workspace-view', 'workspace-studio'}:
+        add('--link-calls', action='store_true', help=tr('cli_link_calls'))
     if command in {'workspace-view', 'workspace-update'}:
         add('--projects', nargs='*', help=tr('cli_visible_projects'))
     if command == 'workspace-update':

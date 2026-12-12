@@ -124,7 +124,7 @@
     "cli_analyzer": "Analyzer: inventory, gradle, java or binary",
     "cli_did_you_mean": "Did you mean:",
     "cli_help_hint": "Help:",
-    "cli_java_only": "--java-executable is only valid with --analyzer java",
+    "cli_java_only": "--java-executable and --class-dir are only valid with --analyzer java",
     "cli_output_file": "Write UTF-8 result to a new file without overwriting",
     "cli_group_logs": "Import and inspect logs",
     "cli_logs_analyze": "Detect log errors and map them to graph symbols",
@@ -173,6 +173,8 @@
     "gui_execution_failed": "Could not launch handler",
     "gui_invalid": "Check arguments",
     "gui_truncated": "Preview truncated. Use an output file.",
-    "gui_html_extension": "Choose a filename ending in .html or .htm."
+    "gui_html_extension": "Choose a filename ending in .html or .htm.",
+    "cli_class_dir": "Compiled JVM class directory (repeatable; Java only)",
+    "cli_link_calls": "Match external JVM calls across declared project dependencies"
   }
 }

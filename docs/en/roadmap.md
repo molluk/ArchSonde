@@ -64,3 +64,5 @@ LOG-01: batch import, graph-hash-checked report reopening, error selection and s
 AGENT-01: initial stdio MCP server for a selected graph and report, six read-only tools. Real clients, newer protocol versions, shared CLI traversal engine, snapshot switching and expanded permissions pending.
 
 GUI-01 started: desktop operations panel generated from the shared command registry. Specialized Studio screens, mobile parity, task cancellation, session selection and acceptance remain pending. New commands require GUI action and regression coverage.
+
+Cross-project calls: initial exact JVM matching and explicit class directories available; library version verification, Gradle classpath, Kotlin and structural graph merging remain pending.
