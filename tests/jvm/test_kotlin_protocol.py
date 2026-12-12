@@ -135,3 +135,14 @@ class KotlinProtocolTests(unittest.TestCase):
                 self.parse(CLEAN, (*base,*extra))
         with self.assertRaises(ValueError):
             self.parse(PARTIAL, (*base,'suspend','function_kind'))
+
+    def test_fir_class_shape(self):
+        base = ('class','kt:A.kt:0','Nested','A.kt','1','file:A.kt','','demo.Outer.Nested')
+        for shape in ('reference','unsupported'):
+            record = (*base,'demo/Outer.Nested',shape)
+            self.assertEqual(self.parse(CLEAN, record)[-1], list(record))
+        for extra in (('', 'reference'), ('demo/Outer.Nested','unknown'), ('demo\nBroken','reference')):
+            with self.subTest(extra=extra), self.assertRaises(ValueError):
+                self.parse(CLEAN, (*base,*extra))
+        with self.assertRaises(ValueError): self.parse(PARTIAL, (*base,'demo/Outer.Nested','reference'))
+        with self.assertRaises(ValueError): self.parse(CLEAN, (*base,'demo/Outer.Nested','reference'), fir=False)
