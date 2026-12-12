@@ -237,18 +237,23 @@ class KotlinTests(unittest.TestCase):
                 'fun arrays(x: Array<Outer.Nested>): List<Player> = emptyList()\n'
                 'fun Api.ext(x: Singleton): Player? = null\n'
                 'fun excluded(x: Id): Id = x\n'
-                'fun generic(x: Generic<String>): Generic<String> = x\n', encoding='utf-8')
+                'fun generic(x: Generic<String>): Generic<String> = x\n'
+                'fun <T> identity(x: T): T = x\n'
+                'fun <T: Number> numeric(x: T): T = x\n'
+                'fun <T: CharSequence> boundedArray(x: Array<T>): T? = null\n'
+                'fun <T> multiple(x: T): T where T: CharSequence, T: Comparable<T> = x\n', encoding='utf-8')
             (root/'Z.kt').write_text(
                 'package demo\nclass Player\nclass Outer { class Nested; inner class Inner }\n'
                 'interface Api\nobject Singleton\n@JvmInline value class Id(val raw: Int)\n'
-                'class Generic<T>\n', encoding='utf-8')
+                'class Generic<T> { fun scoped(x: T): T = x }\n', encoding='utf-8')
             graph = kotlin_graph(root, experimental_fir=True)
             self.assertTrue(graph['compiler_clean'], graph['diagnostics'])
             methods = {n['name']: n for n in graph['nodes'] if n['kind'] == 'method'}
             classes = {n['kotlin_class_id']: n for n in graph['nodes'] if n['kind'] == 'class'}
             self.assertEqual(classes['demo/Outer.Nested']['kotlin_class_shape'], 'reference')
             self.assertEqual(classes['demo/Id']['kotlin_class_shape'], 'unsupported')
-            self.assertEqual(classes['demo/Generic']['kotlin_class_shape'], 'unsupported')
+            self.assertEqual(classes['demo/Generic']['kotlin_class_shape'], 'generic_reference')
+            self.assertEqual(classes['demo/Generic']['kotlin_type_parameter_count'], 1)
             expected = {
                 'convert': '(Ldemo/Player;Ldemo/Outer$Nested;)Ldemo/Outer$Inner;',
                 'arrays': '([Ldemo/Outer$Nested;)Ljava/util/List;',
@@ -257,7 +262,17 @@ class KotlinTests(unittest.TestCase):
             for name, signature in expected.items():
                 self.assertEqual(methods[name]['jvm_signature_candidate'], signature)
                 self.assertEqual(methods[name]['jvm_signature_candidate_evidence'], 'fir_source_class_projection')
-            for name in ('excluded', 'generic'):
+            generic_expected = {
+                'generic': '(Ldemo/Generic;)Ldemo/Generic;',
+                'identity': '(Ljava/lang/Object;)Ljava/lang/Object;',
+                'numeric': '(Ljava/lang/Number;)Ljava/lang/Number;',
+                'boundedArray': '([Ljava/lang/CharSequence;)Ljava/lang/CharSequence;',
+            }
+            for name, signature in generic_expected.items():
+                self.assertEqual(methods[name]['jvm_signature_candidate'], signature)
+                self.assertEqual(methods[name]['jvm_signature_candidate_evidence'], 'fir_generic_erasure_projection')
+            self.assertEqual(methods['identity']['kotlin_type_parameter_bounds'], {'T': 'kotlin/Any?'})
+            for name in ('excluded', 'multiple', 'scoped'):
                 self.assertNotIn('jvm_signature_candidate', methods[name])
             self.assertFalse(any('jvm_identity_evidence' in n for n in graph['nodes']))
             self.assertFalse(list(root.rglob('*.class')))
