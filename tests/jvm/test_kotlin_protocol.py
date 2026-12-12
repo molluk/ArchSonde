@@ -58,3 +58,20 @@ class KotlinProtocolTests(unittest.TestCase):
     def test_invalid_base64(self):
         with self.assertRaises(ValueError):
             list(helper_records(['!\n'], '2.2.20'))
+
+    def test_fir_qualified_names(self):
+        klass = ('class', 'kt:A.kt:0', 'Nested', 'A.kt', '1', 'file:A.kt', '', 'demo.Outer.Nested')
+        method = (*METHOD, 'demo.Outer.Nested.run')
+        self.assertEqual(self.parse(CLEAN, klass, method)[-2:], [list(klass), list(method)])
+        # Names are not overload identities: equal names are allowed for distinct declarations.
+        overload = (method[0], 'kt:A.kt:20', *method[2:])
+        self.assertEqual(len(self.parse(CLEAN, method, overload)), 3)
+
+    def test_fir_qualified_name_validation(self):
+        for name in ('', 'x'*4097, 'a\nb', 'a\x7f'):
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                self.parse(CLEAN, (*METHOD, name))
+        with self.assertRaises(ValueError):
+            self.parse(CLEAN, (*METHOD, 'demo.run'), fir=False)
+        with self.assertRaises(ValueError):
+            self.parse(CLEAN, (*METHOD[:6], 'LA;', 'run', '()V', '', 'demo.run'))
