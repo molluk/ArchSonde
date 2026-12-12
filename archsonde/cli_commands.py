@@ -73,6 +73,7 @@ def arguments(parser, command, tr):
     if command in {'java', 'build'}:
         add('--java-executable', type=Path, help=tr('cli_java_executable'))
         add('--class-dir', action='append', type=Path, help=tr('cli_class_dir'))
+        add('--library', action='append', type=Path, help=tr('cli_library'))
     if command == 'build':
         add('--analyzer', choices=['inventory', 'gradle', 'java', 'binary'], default='inventory', help=tr('cli_analyzer'))
     if command in {'clone', 'remote-tree'}:

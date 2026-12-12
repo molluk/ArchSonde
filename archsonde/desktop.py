@@ -218,6 +218,16 @@ def launch(tr, language, fallback, locale_dir=None, languages=()):
                     def browse(var=var, name=name, multi=multi):
                         if name in ('--output', 'destination'):
                             value = filedialog.asksaveasfilename()
+                        elif name == '--library':
+                            chosen = filedialog.askopenfilenames(filetypes=[('JAR / AAR', '*.jar *.aar'), ('JAR', '*.jar'), ('AAR', '*.aar')])
+                            if not chosen:
+                                return
+                            try:
+                                paths = parse_list(var.get()) or []
+                                value = json.dumps(list(dict.fromkeys([*paths, *chosen])), ensure_ascii=False)
+                            except ValueError:
+                                messagebox.showerror('ArchSonde', tr('gui_invalid') + ': ' + name)
+                                return
                         elif name == '--class-dir':
                             directory = filedialog.askdirectory()
                             if not directory:

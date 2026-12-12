@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import tempfile
 from .class_dirs import validate_class_dirs
+from .libraries import stage_libraries
 
 MAX_FILES = 1500
 MAX_FILE = 1024 * 1024
@@ -15,7 +16,7 @@ MAX_OUTPUT = 32 * 1024 * 1024
 IGNORED = {'.git', '.gradle', '.idea', 'build', 'target', 'node_modules', 'dist', 'venv', '__pycache__'}
 
 
-def java_graph(root: Path, java_executable: Path | None = None, class_dirs=()) -> dict:
+def java_graph(root: Path, java_executable: Path | None = None, class_dirs=(), libraries=()) -> dict:
     """Копируем ограниченный набор исходников во временную область и анализируем его."""
     root = root.resolve(strict=True)
     if not root.is_dir():
@@ -42,6 +43,7 @@ def java_graph(root: Path, java_executable: Path | None = None, class_dirs=()) -
 
     with tempfile.TemporaryDirectory(prefix='archsonde-java-') as tmp:
         work = Path(tmp)
+        staged, library_records = stage_libraries(libraries, work / 'libraries')
         sources = work / 'sources'
         sources.mkdir()
         for folder, dirs, names in os.walk(root, followlinks=False):
@@ -71,7 +73,7 @@ def java_graph(root: Path, java_executable: Path | None = None, class_dirs=()) -
             manifest = work / 'files.txt'
             manifest.write_text('\n'.join(paths), encoding='utf-8')
             classpath = work / 'class-dirs.txt'
-            classpath.write_text('\n'.join(map(str, class_dirs)), encoding='utf-8')
+            classpath.write_text('\n'.join(map(str, [*class_dirs, *staged])), encoding='utf-8')
             # Не наследуем опции запуска JVM, classpath и плагины из окружения.
             env = {k: v for k, v in os.environ.items() if k not in {'JDK_JAVA_OPTIONS', 'JAVA_TOOL_OPTIONS', '_JAVA_OPTIONS', 'CLASSPATH'}}
             output = work / 'output.txt'
@@ -110,8 +112,8 @@ def java_graph(root: Path, java_executable: Path | None = None, class_dirs=()) -
         else:
             clean = False
     return dict(schema_version=1, analysis='java_source', nodes=nodes, edges=edges, diagnostics=diagnostics,
-                complete=False, compiler_clean=clean and not diagnostics, explicit_class_dirs=len(class_dirs),
-                limitations=['Java only; explicit compiled class directories; no automatic Gradle classpath or Kotlin analysis',
+                complete=False, compiler_clean=clean and not diagnostics, explicit_class_dirs=len(class_dirs), libraries=library_records,
+                limitations=['Java only; explicit class directories and JAR/AAR classes; no automatic Gradle classpath or Kotlin analysis',
                              'Compiler-selected static targets, not runtime dispatch; lambdas, initializers and implicit constructors omitted',
                              'No project execution; incomplete compiler context may yield candidate calls',
                              'JVM identities exclude constructors; coverage is partial'])

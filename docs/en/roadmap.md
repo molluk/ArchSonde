@@ -66,3 +66,5 @@ AGENT-01: initial stdio MCP server for a selected graph and report, six read-onl
 GUI-01 started: desktop operations panel generated from the shared command registry. Specialized Studio screens, mobile parity, task cancellation, session selection and acceptance remain pending. New commands require GUI action and regression coverage.
 
 Cross-project calls: initial exact JVM matching and explicit class directories available; library version verification, Gradle classpath, Kotlin and structural graph merging remain pending.
+
+JAR/AAR Java signature resolution implemented. Separate JVM bytecode graph, automatic Gradle resolution and Kotlin analysis remain open. REA-01: optional external evidence provider evaluation, import contract and security/license tests first, then adapters. Does not block native analyzers.

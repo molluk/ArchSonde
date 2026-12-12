@@ -55,10 +55,10 @@ def main(argv=None) -> int:
         elif args.command == "doctor":
             result = doctor()
         elif args.command == "build":
-            if (args.java_executable is not None or args.class_dir) and args.analyzer != "java":
+            if (args.java_executable is not None or args.class_dir or args.library) and args.analyzer != "java":
                 args.active_parser.error(tr("cli_java_only"))
             if args.analyzer == "java":
-                result = java_graph(args.path, args.java_executable, args.class_dir)
+                result = java_graph(args.path, args.java_executable, args.class_dir, args.library)
             else:
                 result = {"inventory": scan, "gradle": gradle_graph, "binary": binary_graph}[args.analyzer](args.path)
         elif args.command == "scan":
@@ -79,7 +79,7 @@ def main(argv=None) -> int:
                     emit_result(page, args.output, html=True)
                 return 0
         elif args.command == "java":
-            result = java_graph(args.path, args.java_executable, args.class_dir)
+            result = java_graph(args.path, args.java_executable, args.class_dir, args.library)
         elif args.command == "hierarchy":
             result = hierarchy(load_graph(args.graph), args.node, args.direction, args.depth, args.limit)
         elif args.command == "studio":

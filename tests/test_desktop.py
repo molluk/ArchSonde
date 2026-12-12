@@ -220,3 +220,38 @@ class DesktopTests(unittest.TestCase):
                 launch(str, 'en', 'ru')
         finally:
             root.destroy()
+
+    def test_library_picker_and_cli_roundtrip(self):
+        """Выбор нескольких JAR/AAR, накопление списка и отмена диалога."""
+        import json
+        try:
+            import tkinter as tk
+            from tkinter import ttk
+            root = tk.Tk()
+        except Exception:
+            self.skipTest('Tk display unavailable')
+        try:
+            def children(w):
+                for c in w.winfo_children():
+                    yield c
+                    yield from children(c)
+            def inspect():
+                root.update()
+                tree = next(w for w in children(root) if isinstance(w, ttk.Treeview))
+                for opid in ('java', 'build'):
+                    tree.selection_set(opid); root.update()
+                    entry = next(w for w in children(root) if w.winfo_name() == 'arg_library')
+                    browse = next(w for w in entry.master.grid_slaves(row=entry.grid_info()['row']) if isinstance(w, ttk.Button))
+                    with patch('tkinter.filedialog.askopenfilenames', side_effect=[('/sdk a.jar',), ('/adv;b.aar','/sdk a.jar'), ()]):
+                        browse.invoke(); browse.invoke(); browse.invoke()
+                    paths = json.loads(entry.get())
+                    self.assertEqual(paths, ['/sdk a.jar', '/adv;b.aar'])
+                    op = next(c for c in operations() if c[0] == opid)
+                    values = {'path':'fixture','--library':paths}
+                    if opid == 'build': values['--analyzer']='java'
+                    args = parse_args(build_parser(str, 'test'), argv_for(op, values))
+                    self.assertEqual(args.library, list(map(Path,paths)))
+            with patch('tkinter.Tk', return_value=root), patch.object(root, 'mainloop', side_effect=inspect):
+                launch(str, 'en', 'ru')
+        finally:
+            root.destroy()

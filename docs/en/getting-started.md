@@ -215,3 +215,8 @@ archsonde workspace view workspace.json --link-calls --output linked.json
 archsonde workspace studio workspace.json --link-calls --output linked.html
 ```
 Select trusted already compiled class directories and declare direct dependencies in the workspace manifest. Create a separate graph for each project; app.json is an example. The desktop Java form accepts a list for --class-dir (semicolon or JSON array); workspace view forms have a --link-calls checkbox. No source changes required. Candidate links are not runtime evidence. The flag applies to the view, not the saved session.
+
+```sh
+archsonde graph java /path/to/app --library /path/to/sdk.aar --library /path/to/android.jar --output app.json
+```
+Select trusted local JAR/AAR only. Desktop Java and graph builder forms have a library field and multi-file picker; subsequent picks append files. Compiled classes help resolve signatures, not build a separate graph of the JAR itself. Analyze SDK sources separately and add them to a workspace. Android resources, JNI, Kotlin and Gradle classpath are not automatically resolved.
