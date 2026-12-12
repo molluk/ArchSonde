@@ -77,3 +77,39 @@ class K2PreviewAcceptanceTests(unittest.TestCase):
             call = next(e for e in graph['edges'] if e['kind'] == 'calls')
             self.assertEqual(nodes[call['target']]['path'], 'app/src/debug/kotlin/B.kt')
             self.assertFalse(list(root.rglob('*.class')))
+
+    def test_fir_value_parameter_and_return_types(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root/'A.kt'
+            source.write_text('package demo\nclass Player {\n'
+                              'fun play(x: Int): String? = null\n'
+                              'fun play(x: Long): String = x.toString()\n'
+                              'fun run() { play(1) }\n'
+                              'fun words(vararg values: String): List<String> = values.toList()\n'
+                              'fun zero() = 1\n}\n', encoding='utf-8')
+            graph = kotlin_graph(root, kotlin_home=os.environ['ARCHSONDE_K2_HOME'], k2_preview=True)
+            self.assertTrue(graph['compiler_clean'], graph['diagnostics'])
+            methods = [n for n in graph['nodes'] if n['kind'] == 'method']
+            plays = sorted((n for n in methods if n['name'] == 'play'), key=lambda n: n['line'])
+            self.assertEqual(len(plays), 2)
+            self.assertTrue(plays[0]['kotlin_value_parameters'][0]['type'].endswith('Int'))
+            self.assertTrue(plays[1]['kotlin_value_parameters'][0]['type'].endswith('Long'))
+            self.assertTrue(plays[0]['kotlin_return_type'].endswith('String?'))
+            self.assertTrue(plays[1]['kotlin_return_type'].endswith('String'))
+            words = next(n for n in methods if n['name'] == 'words')
+            self.assertTrue(words['kotlin_value_parameters'][0]['vararg'])
+            self.assertIn('List', words['kotlin_return_type'])
+            self.assertIn('String', words['kotlin_return_type'])
+            zero = next(n for n in methods if n['name'] == 'zero')
+            self.assertEqual(zero['kotlin_value_parameters'], [])
+            self.assertTrue(zero['kotlin_return_type'].endswith('Int'))
+            self.assertTrue(all(n['kotlin_type_evidence'] == 'fir_debug_rendering' for n in methods))
+            self.assertFalse(any(n.get('jvm_identity_evidence') for n in methods))
+            self.assertTrue(any(e['kind'] == 'calls' and e['target'] == plays[0]['id'] for e in graph['edges']))
+            source.write_text(source.read_text(encoding='utf-8') + '\nfun bad(): MissingType = missing()\n', encoding='utf-8')
+            partial = kotlin_graph(root, kotlin_home=os.environ['ARCHSONDE_K2_HOME'], k2_preview=True)
+            self.assertFalse(partial['compiler_clean'])
+            self.assertFalse(any('kotlin_return_type' in n or 'kotlin_value_parameters' in n for n in partial['nodes']))
+            self.assertTrue(any(e['kind'] == 'candidate_call' for e in partial['edges']))
+            self.assertFalse(list(root.rglob('*.class')))
