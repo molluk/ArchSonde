@@ -111,6 +111,7 @@ class K2PreviewAcceptanceTests(unittest.TestCase):
             partial = kotlin_graph(root, kotlin_home=os.environ['ARCHSONDE_K2_HOME'], k2_preview=True)
             self.assertFalse(partial['compiler_clean'])
             self.assertFalse(any('kotlin_return_type' in n or 'kotlin_value_parameters' in n for n in partial['nodes']))
+            self.assertFalse(any('jvm_signature_candidate' in n for n in partial['nodes']))
             self.assertTrue(any(e['kind'] == 'candidate_call' for e in partial['edges']))
             self.assertFalse(list(root.rglob('*.class')))
 
@@ -140,5 +141,9 @@ class K2PreviewAcceptanceTests(unittest.TestCase):
             self.assertTrue(all(n['kotlin_context_kind'] == 'parameter' for n in methods.values()))
             self.assertTrue(any(e['kind'] == 'calls' and e['target'] == methods['demo.Player.play']['id']
                                 for e in graph['edges']))
+            self.assertEqual(methods['demo.Player.play']['jvm_signature_candidate'], '(Ljava/lang/String;I)Ljava/lang/String;')
+            self.assertEqual(load['jvm_signature_candidate'], '(Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;')
+            self.assertTrue(all(n['jvm_signature_candidate_evidence'] == 'fir_builtin_projection' for n in methods.values()))
+            self.assertFalse(any('jvm_signature' in n or 'jvm_descriptor' in n for n in methods.values()))
             self.assertFalse(any('jvm_identity_evidence' in n for n in methods.values()))
             self.assertFalse(list(root.rglob('*.class')))
