@@ -8,13 +8,15 @@ import subprocess
 import sys
 import tempfile
 
+from .kotlin_toolchain import inspect_distribution
+
 TOOLS = {'java': ['-version'], 'javac': ['-version'], 'kotlinc': ['-version'],
          'clang++': ['--version'], 'g++': ['--version'], 'dotnet': ['--version'],
          'node': ['--version'], 'git': ['--version'], 'adb': ['version'],
          'scrcpy': ['--version'], 'nvidia-smi': ['--query-gpu=driver_version', '--format=csv,noheader']}
 
 
-def inventory(probe=False, overrides=None):
+def inventory(probe=False, overrides=None, kotlin_home=None):
     """Явный probe запускает только выбранные доверенные executable с фиксированными аргументами."""
     overrides = overrides or {}
     if not set(overrides) <= TOOLS.keys():
@@ -40,4 +42,5 @@ def inventory(probe=False, overrides=None):
                 item['status'] = 'probe_failed'
         items[name] = item
     return dict(os=platform.system(), architecture=platform.machine(), python=sys.version.split()[0], tools=items,
+                kotlin_analysis=inspect_distribution(kotlin_home, executable=items['kotlinc']['path'] or ''),
                 limitations=['Availability/version is not compatibility certification', 'No automatic install or upgrade; driver probes optional'])

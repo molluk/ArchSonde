@@ -73,3 +73,15 @@ class WorkspaceTests(unittest.TestCase):
 
     def test_invalid_tool_override(self):
         with self.assertRaises(ValueError): inventory(overrides={'java':'relative'})
+
+    @patch('archsonde.toolchains.shutil.which', return_value=None)
+    @patch('archsonde.toolchains.subprocess.run')
+    def test_inventory_selected_kotlin_distribution(self, run, which):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / 'build.txt').write_text('2.2.20', encoding='ascii')
+            result = inventory(kotlin_home=root)
+            self.assertEqual(result['kotlin_analysis']['status'], 'unsupported_version')
+            self.assertEqual(result['kotlin_analysis']['version'], '2.2.20')
+            self.assertEqual(result['tools']['kotlinc']['status'], 'missing')
+            run.assert_not_called()

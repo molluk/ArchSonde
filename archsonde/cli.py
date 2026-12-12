@@ -111,7 +111,7 @@ def main(argv=None) -> int:
             return 0
         elif args.command == "toolchains":
             overrides = dict(item.split("=", 1) for item in args.tool)
-            result = inventory(args.probe, overrides)
+            result = inventory(args.probe, overrides, args.kotlin_home)
         elif args.command == "workspace-create":
             session = make_session(read_json(args.manifest), args.manifest.parent)
             destination = args.output or default_sessions_dir() / (session["name"] + ".json")

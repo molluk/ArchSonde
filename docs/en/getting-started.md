@@ -261,3 +261,9 @@ Use the same project root and revision for all analyzers. If one language is abs
 
 ### Kotlin stack matching
 Existing log import and Studio highlight Kotlin methods with conservative JVM identities when unique. Source-name fallback and top-level file-class names (including ordinary `@file:JvmName`) are candidates only; they never create links between adjacent frames. No guessing from filename or `Kt` suffix; no multifile or synthetic-name reconstruction. Import remains local; no verified build identity.
+
+### Check Kotlin adapter availability
+```sh
+archsonde tools list --kotlin-home /path/to/kotlin
+```
+The `kotlin_analysis` result reports version, family, adapter, missing JARs and status: `ready`, `missing`, `invalid_distribution`, or `unsupported_version`. `verified: false` means no compiler compatibility test was run. The selected distribution is independent of PATH and does not change the project's build settings. The existing desktop toolchains form provides the same option. Kotlin 2.x semantic analysis remains unimplemented.

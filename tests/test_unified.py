@@ -15,6 +15,14 @@ from archsonde.java import java_graph
 from archsonde.workspace_links import link_calls
 
 
+def k1_ready():
+    try:
+        compiler_jars()
+        return bool(shutil.which('java'))
+    except (OSError, ValueError):
+        return False
+
+
 def structure(name='demo'):
     nodes=[dict(id='project',kind='project',name=name),dict(id='module:app',kind='module_candidate',path='app'),dict(id='file:app/A.java',kind='file',path='app/A.java'),dict(id='file:app/B.kt',kind='file',path='app/B.kt'),dict(id='gradle::app',kind='gradle_project_path')]
     edges=[dict(source='project',target='module:app',kind='contains',evidence='inferred'),dict(source='module:app',target='file:app/A.java',kind='contains',evidence='inferred'),dict(source='module:app',target='file:app/B.kt',kind='contains',evidence='inferred'),dict(source='gradle::app',target='module:app',kind='maps_to_candidate',evidence='inferred')]
@@ -78,7 +86,7 @@ class UnifiedTests(unittest.TestCase):
         edges=[dict(source='project',target=n['id'],kind='contains',evidence='declared') for n in nodes[1:]]
         return dict(schema_version=1,analysis='inventory',nodes=nodes,edges=edges)
 
-    @unittest.skipUnless(shutil.which('java'), 'JDK required')
+    @unittest.skipUnless(k1_ready(), 'Kotlin 1.9.0 and JDK required')
     def test_kotlin_calls_java_source_by_jvm_identity(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp);java_file=root/'app/demo/JavaApi.java';kotlin_file=root/'app/KotlinCaller.kt'
@@ -97,7 +105,7 @@ class UnifiedTests(unittest.TestCase):
             self.assertEqual(edge['resolution'],'cross_language_identity')
             self.assertEqual(edge['evidence'],'inferred')
 
-    @unittest.skipUnless(shutil.which('java') and shutil.which('kotlinc'), 'JDK and kotlinc required')
+    @unittest.skipUnless(k1_ready() and shutil.which('kotlinc'), 'Kotlin 1.9.0 and JDK required')
     def test_java_calls_kotlin_compiled_source_by_exact_overload(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp);src=root/'app/demo';src.mkdir(parents=True);classes=root/'classes';classes.mkdir()
@@ -116,7 +124,7 @@ class UnifiedTests(unittest.TestCase):
             self.assertEqual(nodes[edge['target']]['jvm_signature'],'(I)V')
 
 
-    @unittest.skipUnless(shutil.which('java'), 'JDK required')
+    @unittest.skipUnless(k1_ready(), 'Kotlin 1.9.0 and JDK required')
     def test_kotlin_unsupported_jvm_shapes_are_not_linkable(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp)

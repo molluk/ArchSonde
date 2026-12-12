@@ -10,6 +10,7 @@ import subprocess
 import tempfile
 
 from .class_dirs import validate_class_dirs
+from .kotlin_toolchain import K1_JARS as JARS, require_k1
 
 MAX_FILES = 1500
 MAX_FILE = 1024 * 1024
@@ -17,27 +18,9 @@ MAX_TOTAL = 16 * 1024 * 1024
 MAX_OUTPUT = 16 * 1024 * 1024
 MAX_VISITED = 100000
 IGNORED = {'.git', '.gradle', '.idea', 'build', 'target', 'node_modules', 'dist', 'venv', '__pycache__'}
-JARS = ('kotlin-compiler.jar', 'kotlin-stdlib.jar', 'kotlin-reflect.jar',
-        'trove4j.jar', 'annotations-13.0.jar', 'kotlin-script-runtime.jar')
-
-
 def compiler_jars(home=None):
-    """Выбираем доверенную обычную CLI-дистрибуцию, не запускаем её shell-скрипт."""
-    if home is None:
-        executable = shutil.which('kotlinc')
-        if not executable:
-            raise ValueError('Select a local Kotlin 1.9.0 compiler distribution')
-        home = Path(executable).resolve().parent.parent
-    home = Path(home).resolve(strict=True)
-    jars = [home / 'lib' / name for name in JARS]
-    if any(not p.is_file() or os.pathsep in str(p) or any(ord(c)<32 for c in str(p)) for p in jars):
-        raise ValueError('Expected a Kotlin compiler distribution with supported lib layout')
-    # Версия дополнительно проверяется внутри JVM по KotlinCompilerVersion.
-    with (home / 'build.txt').open('rb') as stream:
-        version = stream.read(256).decode('ascii').strip()
-    if version != '1.9.0' and not version.startswith('1.9.0-release-'):
-        raise ValueError('Only Kotlin compiler 1.9.0 is supported by this K1 adapter')
-    return jars
+    """Совместимый вход адаптера K1; проверка общая с инвентаризацией."""
+    return require_k1(home)
 
 
 def kotlin_graph(root, kotlin_home=None, java_executable=None, class_dirs=()):

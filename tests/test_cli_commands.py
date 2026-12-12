@@ -66,3 +66,9 @@ class CliCommandTests(unittest.TestCase):
             args = parse_args(self.parser(), [group, 'build', path, '--analyzer', 'java'])
             self.assertEqual(str(args.path), path)
             self.assertEqual((args.command, args.analyzer), ('build', 'java'))
+
+    def test_toolchain_kotlin_home(self):
+        args = parse_args(self.parser(), ['tools', 'list', '--kotlin-home', '/selected/kotlin'])
+        self.assertEqual(args.command, 'toolchains')
+        self.assertEqual(str(args.kotlin_home), '/selected/kotlin')
+        self.assertFalse(args.probe)

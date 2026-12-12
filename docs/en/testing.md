@@ -130,3 +130,6 @@ The standalone source-set classifier/attacher passed 4/4 local tests: main/test/
 
 ### LOG-01 — Kotlin stack symbols
 Three isolated synthetic tests of `log_symbols.py` passed on Linux / Python 3.13.5 (`python -m unittest discover -s tests -v`, only `test_log_symbols.py` present). Added log report and K1 integration regressions; not executed in this change. Full acceptance and live build linkage remain OPEN.
+
+### JVM-01 / TOOL-01 — Kotlin distribution preflight
+Six isolated tests of `kotlin_toolchain.py` passed on Linux / Python 3.13.5 (`python -m unittest discover -s tests -v`, isolated directory). Local Kotlin 1.9.0-release-358 layout reported `ready`, `verified: false`. `javap` against that compiler confirmed the `JvmFileClassInfo` getters used by the previous LOG-01 change; this is not an end-to-end compiler test. CLI, desktop dispatch and inventory regressions added but not executed here. K2 semantic analysis, live compiler integration and full acceptance remain OPEN.

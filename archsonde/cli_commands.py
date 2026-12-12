@@ -115,6 +115,7 @@ def arguments(parser, command, tr):
     if command == 'toolchains':
         add('--probe', action='store_true', help=tr('cli_probe'))
         add('--tool', action='append', default=[], metavar='NAME=PATH', help=tr('cli_tool_override'))
+        add('--kotlin-home', type=Path, help=tr('cli_kotlin_preflight_home'))
     if command == 'workspace-create':
         add('manifest', type=Path)
         add('--output', type=Path, help=tr('cli_session_output'))

@@ -414,3 +414,9 @@ class DesktopTests(unittest.TestCase):
                 launch(str,'en','ru')
         finally:
             root.destroy()
+
+class KotlinPreflightGuiTests(unittest.TestCase):
+    def test_toolchain_selected_home_dispatch(self):
+        op = next(c for c in operations() if c[0] == 'toolchains')
+        self.assertEqual(argv_for(op, {'--kotlin-home': '/selected kotlin'}),
+                         ['tools', 'list', '--kotlin-home', '/selected kotlin'])

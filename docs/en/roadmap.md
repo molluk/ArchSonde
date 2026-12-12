@@ -78,3 +78,5 @@ JVM-01: initial Kotlin 1.9.0 semantic analysis added. Next: K2 Analysis API adap
 Initial Java↔Kotlin candidate-call linking and inferred Gradle source-set hierarchy implemented. Next: K2 Analysis API, evaluated Gradle sourceSets/Android variants and classpath capture (with explicit trust), custom source roots, Kotlin log-symbol matching and runtime evidence.
 
 LOG-01: Kotlin member stack matching now distinguishes adapter JVM identities from source-name candidates; ordinary top-level Kotlin file-class names are candidate-only. Multifile, synthetic and renamed functions need additional binary analysis. Live validation and build correspondence remain OPEN.
+
+JVM-01: shared Kotlin distribution preflight and toolchains form option added; unsupported Kotlin versions are reported without executing them. K2 Standalone adapter and real 2.x fixtures remain OPEN.
