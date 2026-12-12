@@ -142,4 +142,4 @@ Preflight follow-up: all 8 isolated tests passed (same environment), including a
 Added Studio serialization and MCP search/neighbor regressions for external artifact fields and dependency configuration. These integration tests were not executed here; acceptance remains OPEN.
 
 ### JVM-01 — default version catalog
-Added catalog parser, Gradle graph, Studio and MCP regressions; execution evidence pending. Full acceptance remains OPEN.
+2026-12-12: 14/14 tests passed on Linux / Python 3.13.5 (`python -m unittest discover -s tests -v`, isolated directory with `test_gradle.py` and `test_gradle_catalog.py`). All five core source files and both test files were checked against the Git blob hashes in commit `bed8181`. Tests cover catalog forms, collisions, unsupported entries, limits, accessors, graph integration, renamed-catalog rejection and existing Gradle/source-set regressions. Studio and MCP regressions added but not executed; full acceptance remains OPEN.
