@@ -186,3 +186,37 @@ class DesktopTests(unittest.TestCase):
                     error.assert_not_called()
         finally:
             root.destroy()
+
+    def test_class_dir_picker_and_link_checkbox(self):
+        """Несколько каталогов классов и флажок связей доступны в реальных формах."""
+        import json
+        try:
+            import tkinter as tk
+            from tkinter import ttk
+            root = tk.Tk()
+        except Exception:
+            self.skipTest('Tk display unavailable')
+        try:
+            def children(w):
+                for c in w.winfo_children():
+                    yield c
+                    yield from children(c)
+            def inspect():
+                root.update()
+                tree = next(w for w in children(root) if isinstance(w, ttk.Treeview))
+                tree.selection_set('java'); root.update()
+                entry = next(w for w in children(root) if w.winfo_name() == 'arg_class_dir')
+                row = entry.grid_info()['row']
+                browse = next(w for w in entry.master.grid_slaves(row=row) if isinstance(w, ttk.Button))
+                with patch('tkinter.filedialog.askdirectory', side_effect=['/classes one', '/classes;two', '']):
+                    browse.invoke(); browse.invoke(); browse.invoke()
+                self.assertEqual(json.loads(entry.get()), ['/classes one', '/classes;two'])
+                for op in ('workspace-view', 'workspace-studio'):
+                    tree.selection_set(op); root.update()
+                    check = next(w for w in children(root) if w.winfo_name() == 'arg_link_calls')
+                    check.invoke()
+                    self.assertTrue(root.getboolean(root.getvar(check.cget('variable'))))
+            with patch('tkinter.Tk', return_value=root), patch.object(root, 'mainloop', side_effect=inspect):
+                launch(str, 'en', 'ru')
+        finally:
+            root.destroy()

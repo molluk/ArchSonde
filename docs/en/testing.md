@@ -98,3 +98,5 @@ Linux x86_64, Python 3.13.5, Tk 8.6: isolated `xvfb-run -a python -m unittest di
 
 ### Cross-project calls — partial validation
 Linux x86_64, Python 3.13, JDK 21: 8/8 isolated tests in test_workspace_links.py and test_java_class_dirs.py passed. Real javac fixture with three synthetic Java projects: app → sdk → adv, int/long overloads and directories with spaces. Also duplicate owners, no transitive shortcut, DEX-like declarations, original edge preservation, JAR rejection and directory limit. CLI, workspace filter and desktop integration not yet tested end-to-end; acceptance open. Full suite blocked by DNS in this environment.
+
+GUI-01: isolated desktop/cli_commands/test_desktop suite rerun on Linux, Python 3.13.5, Tk with `xvfb-run -a python -m unittest discover -s tests -v`: 9/9 passed. New test clicks the picker for two class directories (spaces, semicolon, cancellation), plus linking checkboxes in both workspace forms. External operations mocked; browser test of new edge labels not run.

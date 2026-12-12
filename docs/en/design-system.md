@@ -32,3 +32,5 @@ First Tk/ttk interface: grouped menu of all 24 previously existing operations, a
 
 ### Interface and command audit
 All 24 user operations in the registry have a desktop menu entry, argument form and Help button. 23 have a Run button; MCP generates a client configuration. Aliases and the GUI bootstrap are not duplicated. For five HTML report variants a save dialog appears when no output is set; cancellation does not invoke the handler. Lists accept JSON arrays and file selection preserves semicolons in filenames. Navigation and output scroll; form switching is blocked while running. Actual button tests mock the operation executor, not proof of analyzer/device functionality. Mobile parity and dedicated integrated screens remain open.
+
+Java and generic graph builder forms allow adding multiple compiled class directories via Browse; both workspace view and Studio have a cross-project matching checkbox. Studio relation lists show resolution and link-status identifiers alongside evidence. Not proof of library version or runtime invocation.

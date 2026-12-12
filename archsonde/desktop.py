@@ -218,6 +218,18 @@ def launch(tr, language, fallback, locale_dir=None, languages=()):
                     def browse(var=var, name=name, multi=multi):
                         if name in ('--output', 'destination'):
                             value = filedialog.asksaveasfilename()
+                        elif name == '--class-dir':
+                            directory = filedialog.askdirectory()
+                            if not directory:
+                                return
+                            try:
+                                paths = parse_list(var.get()) or []
+                                if directory not in paths:
+                                    paths.append(directory)
+                                value = json.dumps(paths, ensure_ascii=False)
+                            except ValueError:
+                                messagebox.showerror('ArchSonde', tr('gui_invalid') + ': ' + name)
+                                return
                         elif name == 'path' and current[0] not in ('binary',):
                             value = filedialog.askdirectory() if messagebox.askyesno('ArchSonde', tr('gui_choose_directory')) else filedialog.askopenfilename()
                         elif multi:

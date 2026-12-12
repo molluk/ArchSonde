@@ -27,7 +27,7 @@ def render_studio(graph, text, language='en', *, log_report=None):
     labels = {k: text('studio_' + k) for k in LABELS}
     # Не включаем произвольные поля узлов и диагностические сообщения в экспорт.
     data = dict(nodes=[{k: n[k] for k in ('id', 'name', 'kind', 'path', 'line', 'evidence', 'jvm_signature', 'signature', 'project_id') if k in n} for n in nodes],
-                edges=[{k: e[k] for k in ('source', 'target', 'kind', 'evidence', 'path', 'line') if k in e} for e in edges],
+                edges=[{k: e[k] for k in ('source', 'target', 'kind', 'evidence', 'path', 'line', 'resolution', 'link_status') if k in e} for e in edges],
                 complete=graph.get('complete'), labels=labels,
                 projects=[{k:p[k] for k in ('id','name') } for p in graph.get('projects',[])],
                 view={k:graph.get('view',{}).get(k) for k in ('projects','focus','search')})
