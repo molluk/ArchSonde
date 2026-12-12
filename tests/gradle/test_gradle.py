@@ -157,6 +157,24 @@ class GradleTests(unittest.TestCase):
             self.assertTrue(any(e['source']==sid and e['target']=='file:app/shared/java/Demo.java' and e['kind']=='contains' for e in graph['edges']))
             self.assertEqual(graph,gradle_graph(root))
 
+    def test_android_variant_graph(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root/'settings.gradle.kts').write_text('include(":app")')
+            for source_set in ('main','demo','debug','demoDebug','test'):
+                directory = root/'app/src'/source_set/'java'
+                directory.mkdir(parents=True)
+                (directory/'Demo.java').write_text('class Demo {}')
+            (root/'app/build.gradle.kts').write_text('android {\n buildTypes { getByName("debug") {} }\n flavorDimensions += listOf("mode")\n productFlavors { create("demo") { dimension = "mode" } }\n}')
+            graph = gradle_graph(root)
+            self.assertEqual(graph['android_variant_candidate_count'],1)
+            variant = next(n for n in graph['nodes'] if n['kind']=='android_variant')
+            self.assertEqual(variant['name'],'demoDebug')
+            self.assertEqual(variant['evidence'],'inferred')
+            nodes = {n['id']:n for n in graph['nodes']}
+            self.assertEqual({nodes[e['target']]['source_set'] for e in graph['edges'] if e['source']==variant['id'] and e['kind']=='candidate_variant_source_set'}, {'main','demo','debug','demoDebug'})
+            self.assertEqual(graph,gradle_graph(root))
+
 
 if __name__ == '__main__':
     unittest.main()

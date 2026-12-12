@@ -118,3 +118,6 @@ Direct `srcDir` and `srcDirs` calls with module-relative literal paths in top-le
 The CLI and Gradle package initializers expose their entrypoints from `cli/dispatch.py` and `gradle/analyzer.py`. Comparison computation is independent of HTML rendering in `ui/report.py`.
 
 Regression suites mirror the subsystem directories under `tests/`; `tests/contracts` contains cross-subsystem checks. Test discovery uses the repository as top-level directory to avoid collisions with installed packages.
+
+### Static Android variant candidates
+Literal top-level Android DSL build types, flavor dimensions and product flavors become module-scoped declarations with script locations. Candidates combine explicit build types with one flavor per dimension in declared order. Existing same-module Java/Kotlin source sets are connected as inferred candidates, including the full flavor combination and full variant. Implicit defaults are not invented. Recognized variant filters, ambiguous or unsupported relevant syntax and combination budgets suppress candidate generation. No evaluated AGP model, manifest/resource merging, compilation or verified classpath. Reference: [Android build variants](https://developer.android.com/build/build-variants). No upstream code copied.

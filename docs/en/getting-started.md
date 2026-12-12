@@ -278,3 +278,5 @@ Search for `gradle_artifact_family` in Studio or MCP to inspect libraries with m
 The Gradle operation also indexes simple `libs.bundles.*` and `alias(libs.plugins.*)` requests. Search for `gradle_bundle` or `gradle_plugin` in Studio or MCP; inspect incoming and outgoing edges for members and the requested apply mode. No plugin execution is performed.
 
 The same Gradle operation now lists literal additive Java/Kotlin source roots. Select a `gradle_source_set` in Studio and inspect incoming `declares_source_root` edges and outgoing candidate file membership. This is not the evaluated Gradle source model.
+
+The existing Gradle graph operation now includes `android_build_type`, `android_flavor_dimension`, `android_product_flavor` and `android_variant` nodes. Select a variant candidate in Studio or MCP to inspect its components and candidate source sets; no build is started.
