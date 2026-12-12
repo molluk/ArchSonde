@@ -32,3 +32,43 @@ class K2PreviewAcceptanceTests(unittest.TestCase):
             self.assertTrue(any(d.get('code')=='UNRESOLVED_REFERENCE' for d in graph['diagnostics']))
             self.assertEqual(sum(e['kind']=='candidate_call' for e in graph['edges']),1)
             self.assertEqual(sum(e['kind']=='unresolved_call' for e in graph['edges']),1)
+
+    def test_java_source_resolution(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root/'demo').mkdir()
+            (root/'demo/SDK.java').write_text(
+                'package demo; public class SDK { public static void play() {} }',
+                encoding='utf-8')
+            (root/'App.kt').write_text('package demo\nfun run() { SDK.play() }\n', encoding='utf-8')
+            graph = kotlin_graph(root, kotlin_home=os.environ['ARCHSONDE_K2_HOME'], k2_preview=True)
+            self.assertTrue(graph['compiler_clean'], graph['diagnostics'])
+            nodes = {n['id']: n for n in graph['nodes']}
+            calls = [e for e in graph['edges'] if e.get('resolution') == 'unindexed_target']
+            self.assertTrue(any(nodes[e['target']]['name'] == 'demo.SDK.play' for e in calls))
+            self.assertFalse(any(n.get('jvm_identity_evidence') for n in graph['nodes']))
+            self.assertFalse(list(root.rglob('*.class')))
+
+    def test_variant_scope(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root/'settings.gradle').write_text("include ':app'", encoding='utf-8')
+            (root/'app').mkdir()
+            (root/'app/build.gradle').write_text('android { buildTypes { debug {}; release {} } }', encoding='utf-8')
+            for rel, code in [
+                ('app/src/main/kotlin/A.kt', 'fun run() { target() }'),
+                ('app/src/debug/kotlin/B.kt', 'fun target() {}'),
+                ('app/src/release/kotlin/B.kt', 'fun target() { missing() }'),
+            ]:
+                path = root/rel
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(code, encoding='utf-8')
+            graph = kotlin_graph(root, kotlin_home=os.environ['ARCHSONDE_K2_HOME'], k2_preview=True,
+                                 source_module=':app', source_variant='debug')
+            self.assertTrue(graph['compiler_clean'], graph['diagnostics'])
+            self.assertEqual({n['path'] for n in graph['nodes'] if n['kind'] == 'file'},
+                             {'app/src/main/kotlin/A.kt', 'app/src/debug/kotlin/B.kt'})
+            nodes = {n['id']: n for n in graph['nodes']}
+            call = next(e for e in graph['edges'] if e['kind'] == 'calls')
+            self.assertEqual(nodes[call['target']]['path'], 'app/src/debug/kotlin/B.kt')
+            self.assertFalse(list(root.rglob('*.class')))
