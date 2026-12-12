@@ -12,6 +12,7 @@ from archsonde.jvm.classpath import prepare_classpath
 from archsonde.jvm.source_scope import prepare_source_scope, source_walk, check_classpath_scope
 from archsonde.jvm.kotlin_toolchain import K1_JARS as JARS, require_k1, require_k2
 from archsonde.jvm.kotlin_protocol import helper_records
+from archsonde.jvm.kotlin_runner import run_k2_helper
 
 MAX_FILES = 1500
 MAX_FILE = 1024 * 1024
@@ -116,8 +117,12 @@ def kotlin_graph(root, kotlin_home=None, java_executable=None, class_dirs=(), *,
             java_manifest=work/'java-roots.txt';java_manifest.write_text('\n'.join(sorted(java_roots)),encoding='utf-8')
             output=work/'output.txt'
             env={k:v for k,v in os.environ.items() if k not in {'JDK_JAVA_OPTIONS','JDK_JAVAC_OPTIONS','JAVA_TOOL_OPTIONS','_JAVA_OPTIONS','CLASSPATH','KOTLIN_HOME'}}
-            with output.open('wb') as stream:
-                subprocess.run([java,'-Xmx512m','--class-path',os.pathsep.join(map(str,jars)),str(helper),str(sources),str(manifest),str(cp),str(java_manifest),*([str(jars[0].parent.parent)] if k2_preview else [])],cwd=work,env=env,stdin=subprocess.DEVNULL,stdout=stream,stderr=subprocess.DEVNULL,timeout=120,check=True)
+            if k2_preview:
+                run_k2_helper(java, jars, helper, [sources, manifest, cp, java_manifest, jars[0].parent.parent],
+                              work, output)
+            else:
+                with output.open('wb') as stream:
+                    subprocess.run([java,'-Xmx512m','--class-path',os.pathsep.join(map(str,jars)),str(helper),str(sources),str(manifest),str(cp),str(java_manifest)],cwd=work,env=env,stdin=subprocess.DEVNULL,stdout=stream,stderr=subprocess.DEVNULL,timeout=120,check=True)
             if output.stat().st_size>MAX_OUTPUT:
                 raise ValueError('Kotlin output budget exceeded')
             allowed=set(paths)
