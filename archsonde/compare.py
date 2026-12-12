@@ -42,7 +42,7 @@ def index(graph, shared_mode):
         if e['kind'] == 'contains' and by_id[e['source']].get('kind') == 'class':
             parents[e['target']].add(e['source'])
     groups, unknown = defaultdict(list), []
-    binary = graph['analysis'] == 'android_binary'
+    binary = graph['analysis'] in {'android_binary', 'jvm_binary'}
     # Анализаторы исходников должны явно предоставлять JVM-идентичности.
     def descriptor(n):
         value = n.get('descriptor' if binary else 'jvm_descriptor')

@@ -4,7 +4,7 @@ from archsonde.compare import compare, render_html
 
 
 def graph(mode, prefix, names=('play',), duplicate=False):
-    binary = mode == 'android_binary'
+    binary = mode in {'android_binary', 'jvm_binary'}
     nodes, edges = [], []
     for i in range(2 if duplicate else 1):
         owner = prefix + str(i)
@@ -63,3 +63,12 @@ class CompareTests(unittest.TestCase):
     def test_same_mode_structure(self):
         g = dict(schema_version=1, analysis='inventory', nodes=[dict(id='file:A.kt', kind='file', name='A.kt')], edges=[])
         self.assertEqual(compare(g, g)['counts']['matched'], 1)
+
+    def test_jvm_binary_cross_mode(self):
+        for mode in ('source', 'android_binary'):
+            r = compare(graph(mode, 'a'), graph('jvm_binary', 'b'))
+            self.assertEqual(r['counts']['matched'], 2)
+
+    def test_jvm_binary_duplicate_owner(self):
+        r = compare(graph('source', 'a'), graph('jvm_binary', 'b', duplicate=True))
+        self.assertEqual(r['counts']['ambiguous'], 2)

@@ -220,3 +220,11 @@ Select trusted already compiled class directories and declare direct dependencie
 archsonde graph java /path/to/app --library /path/to/sdk.aar --library /path/to/android.jar --output app.json
 ```
 Select trusted local JAR/AAR only. Desktop Java and graph builder forms have a library field and multi-file picker; subsequent picks append files. Compiled classes help resolve signatures, not build a separate graph of the JAR itself. Analyze SDK sources separately and add them to a workspace. Android resources, JNI, Kotlin and Gradle classpath are not automatically resolved.
+
+```sh
+archsonde graph jvm /path/to/sdk.aar --output sdk.json
+archsonde graph build /path/to/sdk.jar --analyzer jvm --output sdk-jar.json
+archsonde graph studio sdk.json --output sdk.html
+archsonde graph compare source.json sdk.json --html --output compare.html
+```
+The new JVM bytecode graph action is in the desktop menu: pick CLASS, JAR or AAR. No JDK required for a compiled artifact. Unlike --library, which supplements Java analyzer classpath, this builds a standalone library graph. Compare matches identities, not method bodies. Trusted artifacts only. REA not required.

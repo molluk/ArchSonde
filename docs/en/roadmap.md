@@ -67,4 +67,4 @@ GUI-01 started: desktop operations panel generated from the shared command regis
 
 Cross-project calls: initial exact JVM matching and explicit class directories available; library version verification, Gradle classpath, Kotlin and structural graph merging remain pending.
 
-JAR/AAR Java signature resolution implemented. Separate JVM bytecode graph, automatic Gradle resolution and Kotlin analysis remain open. REA-01: optional external evidence provider evaluation, import contract and security/license tests first, then adapters. Does not block native analyzers.
+JAR/AAR Java signature resolution and standalone JVM bytecode graph implemented. REA is a technical reference for native analyzers only, not an external engine. Next: source line mapping, DEX invokes, JNI, Kotlin and Gradle.

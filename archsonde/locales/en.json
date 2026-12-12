@@ -121,7 +121,7 @@
     "cli_url": "Repository URL",
     "cli_graph_file": "Graph JSON file",
     "cli_node": "Node identifier",
-    "cli_analyzer": "Analyzer: inventory, gradle, java or binary",
+    "cli_analyzer": "Analyzer: inventory, gradle, java, binary or jvm",
     "cli_did_you_mean": "Did you mean:",
     "cli_help_hint": "Help:",
     "cli_java_only": "--java-executable, --class-dir and --library are only valid with --analyzer java",

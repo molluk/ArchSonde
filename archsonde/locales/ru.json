@@ -121,7 +121,7 @@
     "cli_url": "URL репозитория",
     "cli_graph_file": "Файл графа JSON",
     "cli_node": "Идентификатор узла",
-    "cli_analyzer": "Анализатор: inventory, gradle, java или binary",
+    "cli_analyzer": "Анализатор: inventory, gradle, java, binary или jvm",
     "cli_did_you_mean": "Возможно, вы имели в виду:",
     "cli_help_hint": "Справка:",
     "cli_java_only": "Параметры --java-executable, --class-dir и --library допустимы только с --analyzer java",

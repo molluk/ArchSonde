@@ -220,3 +220,11 @@ archsonde workspace studio workspace.json --link-calls --output linked.html
 archsonde graph java /path/to/app --library /path/to/sdk.aar --library /path/to/android.jar --output app.json
 ```
 Выберите только доверенные локальные JAR/AAR. В настольных формах «Анализ Java» и общего построителя графа есть поле библиотек и кнопка выбора нескольких архивов; повторный выбор добавляет файлы. Скомпилированные классы временно используются для разрешения сигнатур, а не построения отдельного графа самого JAR. Для графа исходников SDK создайте отдельный снимок и подключите его к рабочему пространству. Ресурсы Android, JNI, Kotlin и Gradle classpath автоматически не разрешаются.
+
+```sh
+archsonde graph jvm /path/to/sdk.aar --output sdk.json
+archsonde graph build /path/to/sdk.jar --analyzer jvm --output sdk-jar.json
+archsonde graph studio sdk.json --output sdk.html
+archsonde graph compare source.json sdk.json --html --output compare.html
+```
+Новая операция «Построить граф JVM-байткода» есть в настольном меню: выберите CLASS, JAR или AAR. JDK не нужен для анализа готового файла. Это самостоятельный граф библиотеки (в отличие от --library, который только дополняет classpath Java-анализатора). Сравнение сопоставляет идентичности, не тела методов. Используйте только доверенные артефакты. REA не требуется.
