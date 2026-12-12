@@ -120,3 +120,5 @@ Native JNI name-based ELF export graph implemented. DEX native declarations, APK
 DEX native access flags and APK/AAB single-ABI JNI export analysis implemented. Dynamic registration, native call graphs, ARM/ELF32 fixtures and live Android integration remain OPEN.
 
 JVM-01: pinned stable-compiler Kotlin 2.2.20 K2 adapter candidate and explicit preflight/CLI/desktop selection implemented. Preflight regression tests passed; helper compilation, actual K2 semantic acceptance, project language settings, JVM identities and Standalone Analysis API remain OPEN. No change to K1 default.
+
+JVM-01: shared Kotlin helper record validation now requires explicit compiler coverage and rejects inconsistent call confidence or unsupported FIR JVM identities. Protocol tests passed; actual K2 semantic and full integration acceptance remain OPEN.
