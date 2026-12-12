@@ -114,3 +114,5 @@ JVM-01: exact-coordinate classpath/component graph association implemented, opti
 JVM-01: exact external method attribution to selected JAR/AAR entries implemented using matching manifest and ordered archive hashes. Multiple source graphs, class directory attribution, inheritance lookup, complete compiler provenance and real integration acceptance remain OPEN.
 
 JVM-01: experimental 1.9.0 FIR frontend bridge implemented and tested locally. Stable Kotlin 2.x semantic adapter, JVM identity mapping, Java/library integration and full acceptance remain OPEN. Do not mark stable K2 complete.
+
+Native JNI name-based ELF export graph implemented. DEX native declarations, APK native artifact inventory, RegisterNatives, native source/call graph and runtime acceptance remain OPEN. Stable Kotlin 2.x adapter is blocked by the unavailable local distribution and remains OPEN; native work proceeds independently.

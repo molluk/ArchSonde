@@ -283,6 +283,17 @@
     "studio_symbol_artifact_unmatched": "Несопоставленные JVM-ссылки",
     "studio_symbol_archive_scan_partial": "Неполное сканирование архивов",
     "cli_experimental_fir": "Использовать экспериментальный FIR Kotlin 1.9.0 (не стабильный Kotlin 2.x)",
-    "studio_compiler_frontend": "Фронтенд компилятора"
+    "studio_compiler_frontend": "Фронтенд компилятора",
+    "cli_jni": "Сопоставить native-методы JVM с экспортами ELF",
+    "cli_jni_graph": "JSON-граф байткода JVM",
+    "cli_jni_library": "Локальная ELF-библиотека (.so), можно повторять",
+    "studio_elf_machine": "Идентификатор архитектуры ELF",
+    "studio_elf_bits": "Разрядность ELF",
+    "studio_native_methods": "Нативные методы",
+    "studio_native_libraries": "Нативные библиотеки",
+    "studio_native_exports": "Экспорты JNI",
+    "studio_jni_candidates": "Кандидаты JNI-связей",
+    "studio_jni_ambiguous": "Неоднозначные JNI-методы",
+    "studio_jni_unmatched": "Несопоставленные JNI-методы"
   }
 }

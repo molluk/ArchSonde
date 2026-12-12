@@ -220,8 +220,9 @@ def launch(tr, language, fallback, locale_dir=None, languages=()):
                             value = filedialog.asksaveasfilename()
                         elif name in ('--kotlin-home', '--classpath-root'):
                             value = filedialog.askdirectory()
-                        elif name == '--library':
-                            chosen = filedialog.askopenfilenames(filetypes=[('JAR / AAR', '*.jar *.aar'), ('JAR', '*.jar'), ('AAR', '*.aar')])
+                        elif name in ('--library', '--native-library'):
+                            filetypes = [('ELF .so', '*.so')] if name == '--native-library' else [('JAR / AAR', '*.jar *.aar'), ('JAR', '*.jar'), ('AAR', '*.aar')]
+                            chosen = filedialog.askopenfilenames(filetypes=filetypes)
                             if not chosen:
                                 return
                             try:

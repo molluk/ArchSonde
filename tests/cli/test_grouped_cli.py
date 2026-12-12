@@ -160,3 +160,14 @@ class GroupedCliTests(unittest.TestCase):
             self.assertEqual(kotlin.call_args.kwargs,dict(experimental_fir=True))
         with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
             main(['graph','build','project','--experimental-fir'])
+
+    @patch('archsonde.cli.dispatch.native_graph')
+    def test_jni_dispatch(self, native):
+        from tests.bytecode.test_native import graph
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp); src=root/'jvm.json'; src.write_text(json.dumps(graph()))
+            native.return_value={'analysis':'jni_exports'}
+            out=root/'jni.json'
+            self.assertEqual(main(['graph','jni',str(src),'--native-library','a.so','--native-library','b.so','--output',str(out)]),0)
+            self.assertEqual(native.call_args.args,(graph(),[Path('a.so'),Path('b.so')]))
+            self.assertEqual(json.loads(out.read_text())['analysis'],'jni_exports')

@@ -481,3 +481,9 @@ class KotlinPreflightGuiTests(unittest.TestCase):
         op=next(c for c in operations() if c[0]=='kotlin')
         args=parse_args(build_parser(str,'test'),argv_for(op,{'path':'project','--experimental-fir':True}))
         self.assertTrue(args.experimental_fir)
+
+    def test_jni_form_roundtrip(self):
+        op=next(c for c in operations() if c[0]=='jni')
+        args=parse_args(build_parser(str,'test'),argv_for(op,{'graph':'jvm graph.json','--native-library':['lib one.so','lib two.so']}))
+        self.assertEqual(args.command,'jni')
+        self.assertEqual(args.native_library,[Path('lib one.so'),Path('lib two.so')])

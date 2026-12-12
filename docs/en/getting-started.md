@@ -369,3 +369,12 @@ Enable the experimental FIR checkbox in the Kotlin form (or the Kotlin analyzer 
 archsonde graph kotlin /local/project --experimental-fir --kotlin-home /opt/kotlin-1.9.0 --output fir.json
 archsonde graph studio fir.json --output fir.html
 ```
+
+### Inspect JNI exports
+Select a JVM bytecode graph and one or more local `.so` files in the JNI desktop operation. Follow `candidate_jni_binding` from a native declaration to the export, then the incoming containment link to the library. Use matching build artifacts and architecture; no compatibility or actual loading is proven. Example paths are illustrative.
+
+```sh
+archsonde graph jvm classes.jar --output jvm.json
+archsonde graph jni jvm.json --native-library libexample.so --output jni.json
+archsonde graph studio jni.json --output jni.html
+```
