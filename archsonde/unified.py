@@ -1,9 +1,10 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""Объединение снимков структуры и исходников без угадывания межъязыковых вызовов."""
+"""Объединение структуры и Java/Kotlin-снимков с консервативной JVM-связкой."""
 import hashlib
 import json
 from pathlib import Path
 import re
+from .workspace_links import link_language_calls
 
 MAX_BYTES = 64 * 1024 * 1024
 MAX_NODES = 50000
@@ -116,10 +117,10 @@ def merge_snapshots(structure, sources):
         if len(nodes) > MAX_NODES or len(edges) > MAX_EDGES:
             raise ValueError('Merged graph size limit exceeded')
     result = dict(schema_version=1,analysis='unified_source',complete=False,nodes=list(nodes.values()),edges=edges,diagnostics=diagnostics,components=components,merge=counts,snapshot_verified=False,
-                  limitations=['User-selected snapshots; identical project name and relative paths are not proof of same revision', 'Original analyzer evidence retained; no new cross-language call edges', 'Module ownership follows structural candidates, not evaluated Gradle variants', 'Source-only files retain original containment; full source identity unverified'])
+                  limitations=['User-selected snapshots; identical project name and relative paths are not proof of same revision', 'Cross-language edges are inferred candidates from conservative exact JVM identities only', 'Module ownership follows structural candidates, not evaluated Gradle variants', 'Source-only files retain original containment; full source identity unverified'])
     if len(json.dumps(result,ensure_ascii=True,separators=(',', ':'))) > MAX_BYTES:
         raise ValueError('Merged graph output limit exceeded')
-    return result
+    return link_language_calls(result)
 
 
 def merge_files(structure, sources):

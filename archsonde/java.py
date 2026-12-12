@@ -95,16 +95,24 @@ def java_graph(root: Path, java_executable: Path | None = None, class_dirs=(), l
                         extra = {'line': int(line)}
                         if signature:
                             if kind == 'class':
-                                extra['jvm_descriptor'] = signature
+                                extra.update(jvm_descriptor=signature,jvm_identity_evidence='javac_exact')
                             else:
-                                extra.update(jvm_name=name, jvm_signature=signature)
+                                extra.update(jvm_name=name, jvm_signature=signature,jvm_identity_evidence='javac_exact')
                         add(key, kind, name, path, **extra)
                         edge(parent or 'file:' + path, key, 'contains', path, line=int(line))
                     elif kind == 'call':
                         _, source, target, path, line, offset, status, external, label = fields
                         if not target:
                             target = 'external:' + external if external else f'unresolved:{path}:{offset}'
-                            add(target, 'method_reference', external or label, path, 'unresolved' if not external else 'inferred')
+                            extra = {}
+                            if external and '->' in external:
+                                owner, member = external.split('->', 1)
+                                split = member.find('(')
+                                if split > 0 and owner.startswith('L') and owner.endswith(';'):
+                                    extra.update(jvm_descriptor=owner, jvm_name=member[:split],
+                                                 jvm_signature=member[split:], external_identity=external,
+                                                 jvm_identity_evidence='javac_exact')
+                            add(target, 'method_reference', external or label, path, 'unresolved' if not external else 'inferred', **extra)
                         evidence = 'resolved' if status.startswith('resolved') and not diagnostics else 'unresolved' if status == 'unresolved' else 'inferred'
                         edge(source, target, 'calls' if evidence == 'resolved' else 'candidate_call' if evidence == 'inferred' else 'unresolved_call', path, evidence, line=int(line), offset=int(offset), resolution=status)
                     else:

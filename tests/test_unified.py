@@ -6,6 +6,7 @@ from pathlib import Path
 import shutil
 import tempfile
 import unittest
+import subprocess
 from unittest.mock import patch
 
 from archsonde.unified import merge_snapshots, merge_files, fingerprint
@@ -68,6 +69,51 @@ class UnifiedTests(unittest.TestCase):
         from test_workspace_links import fixture
         g=fixture();ref=next(n for n in g['nodes'] if n['id']=='app:ref');ref.update(source_analysis='java_source',source_node_id=ref['original_id'],original_id='semantic:java_source:'+ref['original_id'])
         self.assertEqual(link_calls(g)['cross_project_links']['matched'],1)
+
+
+    @staticmethod
+    def _structure_for(root, paths):
+        nodes=[dict(id='project',kind='project',name=root.name)]
+        nodes.extend(dict(id='file:'+path,kind='file',path=path) for path in paths)
+        edges=[dict(source='project',target=n['id'],kind='contains',evidence='declared') for n in nodes[1:]]
+        return dict(schema_version=1,analysis='inventory',nodes=nodes,edges=edges)
+
+    @unittest.skipUnless(shutil.which('java'), 'JDK required')
+    def test_kotlin_calls_java_source_by_jvm_identity(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);java_file=root/'app/demo/JavaApi.java';kotlin_file=root/'app/KotlinCaller.kt'
+            java_file.parent.mkdir(parents=True)
+            java_file.write_text('package demo; public class JavaApi { public void greet(String value) {} }',encoding='utf-8')
+            kotlin_file.write_text('package demo\nclass KotlinCaller { fun run(api: JavaApi) { api.greet("x") } }\n',encoding='utf-8')
+            java=java_graph(root);kotlin=kotlin_graph(root)
+            self.assertTrue(java['compiler_clean'],java['diagnostics'])
+            self.assertTrue(kotlin['compiler_clean'],kotlin['diagnostics'])
+            self.assertEqual(kotlin['java_source_roots'],1)
+            graph=merge_snapshots(self._structure_for(root,['app/demo/JavaApi.java','app/KotlinCaller.kt']),[java,kotlin])
+            self.assertEqual(graph['cross_language_links']['matched'],1)
+            edge=next(e for e in graph['edges'] if e.get('analyzer')=='mixed_source_identity')
+            nodes={n['id']:n for n in graph['nodes']}
+            self.assertEqual((nodes[edge['source']]['name'],nodes[edge['target']]['name']),('run','greet'))
+            self.assertEqual(edge['resolution'],'cross_language_identity')
+            self.assertEqual(edge['evidence'],'inferred')
+
+    @unittest.skipUnless(shutil.which('java') and shutil.which('kotlinc'), 'JDK and kotlinc required')
+    def test_java_calls_kotlin_compiled_source_by_exact_overload(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);src=root/'app/demo';src.mkdir(parents=True);classes=root/'classes';classes.mkdir()
+            kotlin_file=src/'KotlinApi.kt';java_file=src/'JavaCaller.java'
+            kotlin_file.write_text('package demo\nclass KotlinApi { fun play(value: Int) {} ; fun play(value: Long) {} }\n',encoding='utf-8')
+            java_file.write_text('package demo; public class JavaCaller { void run() { new KotlinApi().play(1); } }',encoding='utf-8')
+            subprocess.run([shutil.which('kotlinc'),str(kotlin_file),'-d',str(classes)],check=True,capture_output=True,timeout=60)
+            java=java_graph(root,class_dirs=[classes]);kotlin=kotlin_graph(root,class_dirs=[classes])
+            self.assertTrue(java['compiler_clean'],java['diagnostics'])
+            self.assertTrue(kotlin['compiler_clean'],kotlin['diagnostics'])
+            graph=merge_snapshots(self._structure_for(root,['app/demo/KotlinApi.kt','app/demo/JavaCaller.java']),[java,kotlin])
+            self.assertEqual(graph['cross_language_links']['matched'],1)
+            edge=next(e for e in graph['edges'] if e.get('analyzer')=='mixed_source_identity')
+            nodes={n['id']:n for n in graph['nodes']}
+            self.assertEqual((nodes[edge['source']]['name'],nodes[edge['target']]['name']),('run','play'))
+            self.assertEqual(nodes[edge['target']]['jvm_signature'],'(I)V')
 
     def test_real_language_graphs(self):
         try: compiler_jars()
