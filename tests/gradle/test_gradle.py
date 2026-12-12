@@ -209,6 +209,37 @@ dependencies {
             self.assertEqual(graph['android_variant_dependency_count'],5)
             self.assertEqual(graph,gradle_graph(root))
 
+    def test_android_variant_root_replacement(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root/'settings.gradle.kts').write_text('include(":app")')
+            for source_root in ('src/main/java','src/main/kotlin','legacy/java','after/java'):
+                directory = root/'app'/source_root
+                directory.mkdir(parents=True)
+                (directory/('Demo.kt' if source_root.endswith('kotlin') else 'Demo.java')).write_text('class Demo')
+            (root/'app/build.gradle.kts').write_text('''
+android {
+ buildTypes { debug {} }
+ sourceSets {
+  getByName("main") {
+   java.setSrcDirs(listOf("legacy/java"))
+   java.srcDir("after/java")
+  }
+ }
+}
+''')
+            graph = gradle_graph(root)
+            nodes = {n['id']:n for n in graph['nodes']}
+            variant = next(n for n in graph['nodes'] if n['kind']=='android_variant')
+            roots = {nodes[e['target']]['path'] for e in graph['edges'] if e['source']==variant['id'] and e['kind']=='candidate_variant_source_set'}
+            self.assertEqual(roots,{'app/legacy/java','app/after/java','app/src/main/kotlin'})
+            old = next(n for n in graph['nodes'] if n['kind']=='gradle_source_set' and n['path']=='app/src/main/java')
+            self.assertEqual(old['source_root_status'],'superseded_candidate')
+            self.assertIn('file:app/src/main/java/Demo.java',nodes)
+            self.assertEqual(graph['source_root_replacement_count'],1)
+            self.assertTrue(any(e['source']==variant['id'] and e['kind']=='candidate_variant_root_policy' for e in graph['edges']))
+            self.assertEqual(graph,gradle_graph(root))
+
 
 if __name__ == '__main__':
     unittest.main()

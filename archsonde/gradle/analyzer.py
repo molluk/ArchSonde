@@ -12,6 +12,7 @@ from archsonde.gradle.catalog import CATALOG_PATH, parse_catalog
 from archsonde.gradle.versions import attach_version_groups
 from archsonde.gradle.custom_roots import custom_roots, attach_custom_roots, MAX_ROOTS
 from archsonde.gradle.variants import parse_variants, attach_variants
+from archsonde.gradle.root_replacements import parse_root_replacements, attach_root_replacements
 
 MAX_SCRIPT = 1024 * 1024
 PROJECT_PATH = re.compile(r":[A-Za-z0-9_.-]+(?::[A-Za-z0-9_.-]+)*\Z")
@@ -177,7 +178,7 @@ def gradle_graph(root: Path) -> dict:
         "Conditional, dynamic, composite and convention-plugin dependencies are not resolved",
         "Scripts with ambiguous slash syntax may be skipped",
         "Conventional folder mapping is inferred, not the evaluated Gradle model",
-        "Custom Java/Kotlin roots cover literal additive srcDir/srcDirs only; membership remains inferred",
+        "Custom Java/Kotlin roots cover literal additions and replacements; effective membership remains inferred",
         "Android variants are partial candidates from explicit literal build types and flavors; no evaluated AGP model",
         "Variant dependency links are name-based candidates from same-script requests, not resolved classpaths",
         "External artifacts are literal fixed GAV requests; no resolved versions, classpath or transitives",
@@ -218,6 +219,7 @@ def gradle_graph(root: Path) -> dict:
     bundles, plugins = {}, {}
     bundle_budget = 100000
     root_declarations = []
+    root_replacement_models = []
     variant_models = []
     if len(settings) == 1 and (text := read(settings[0])) is not None:
         settings_tokens = tokens(text)
@@ -313,13 +315,21 @@ def gradle_graph(root: Path) -> dict:
                 edge(source, target, "candidate_depends_on", "inferred", rel, line, configuration=config)
         script_tokens = tokens(text)
         if source:
-            if sum((path.parent / name).as_posix() in files for name in ('build.gradle', 'build.gradle.kts')) == 1:
+            single_script = sum((path.parent / name).as_posix() in files for name in ('build.gradle', 'build.gradle.kts')) == 1
+            operations = []
+            if single_script:
                 variant_model = parse_variants(script_tokens)
                 if any(variant_model.values()):
                     variant_models.append(('module:' + parent, rel, variant_model))
-            roots = custom_roots(script_tokens)
+                operations, issue = parse_root_replacements(script_tokens)
+                if issue:
+                    graph['diagnostics'].append(dict(kind='source_root_replacement_partial', path=rel, reason=issue))
+            roots = ([(s, k, p, line) for s, k, _, paths, line in operations for p in paths]
+                     if operations else custom_roots(script_tokens))
             if len(root_declarations) + len(roots) <= MAX_ROOTS:
                 root_declarations.extend(('module:' + parent, rel, *entry) for entry in roots)
+                if operations:
+                    root_replacement_models.append(('module:' + parent, rel, operations))
             else:
                 graph['diagnostics'].append(dict(kind='custom_source_root_budget_exceeded', path=rel))
         for config, coordinate, line in artifact_dependencies(script_tokens, CONFIG):
@@ -366,4 +376,6 @@ def gradle_graph(root: Path) -> dict:
             key = plugin(identity)
             edge('file:' + rel, key, 'candidate_catalog_plugin', 'inferred', rel, line, **extra)
             edge(source, key, 'candidate_requests_plugin', 'inferred', rel, line, **extra)
-    return attach_variants(attach_version_groups(attach_custom_roots(attach_source_sets(graph), root_declarations)), variant_models)
+    graph = attach_custom_roots(attach_source_sets(graph), root_declarations)
+    graph = attach_root_replacements(graph, root_replacement_models)
+    return attach_variants(attach_version_groups(graph), variant_models)

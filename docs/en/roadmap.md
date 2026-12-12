@@ -94,3 +94,5 @@ JVM-01: literal additive custom Java/Kotlin roots in conventional modules implem
 JVM-01: explicit Android build types, dimensions, flavors and partial variant candidate graph implemented. Implicit defaults, evaluated AGP variants, manifest/resources and resolved variant classpaths remain OPEN.
 
 JVM-01: variant-scoped static dependency requests implemented; actual configuration inheritance, target variant selection, transitive resolution and classpaths remain OPEN.
+
+JVM-01: literal source-root replacement and ordered additions now modeled; dynamic/evaluated roots, source-set filtering of semantic analysis and resolved classpath remain OPEN.

@@ -282,3 +282,5 @@ The same Gradle operation now lists literal additive Java/Kotlin source roots. S
 The existing Gradle graph operation now includes `android_build_type`, `android_flavor_dimension`, `android_product_flavor` and `android_variant` nodes. Select a variant candidate in Studio or MCP to inspect its components and candidate source sets; no build is started.
 
 In the existing Gradle graph operation select an Android variant candidate and inspect outgoing `candidate_variant_dependency` edges. Original configuration, scope and bucket distinguish common, build-type and flavor-specific requests. This is a candidate dependency view, not a Gradle resolution report.
+
+The Gradle operation also displays literal source-root replacement policies. Open `gradle_source_root_policy` in Studio to inspect original declarations and effective/superseded candidates; selecting a variant shows candidate effective roots without discarding the physical files.

@@ -175,10 +175,13 @@ def attach_variants(graph, models):
     nodes = {n['id']: n for n in graph['nodes']}
     edges = graph['edges']
     diagnostics = graph['diagnostics']
-    roots = defaultdict(list)
+    roots, policies = defaultdict(list), defaultdict(list)
     for n in nodes.values():
-        if n.get('kind') == 'gradle_source_set':
-            roots[n.get('module_id'), n.get('source_set')].append(n['id'])
+        scope = n.get('module_id'), n.get('source_set')
+        if n.get('kind') == 'gradle_source_set' and n.get('source_root_status') != 'superseded_candidate':
+            roots[scope].append(n['id'])
+        elif n.get('kind') == 'gradle_source_root_policy':
+            policies[scope].append(n['id'])
     count = 0
     dependency_scopes = []
     for owner, script, model in models:
@@ -225,6 +228,8 @@ def attach_variants(graph, models):
             for source_set in sets:
                 for sid in sorted(roots[owner,source_set]):
                     edge(key, sid, 'candidate_variant_source_set')
+                for pid in sorted(policies[owner,source_set]):
+                    edge(key, pid, 'candidate_variant_root_policy')
             count += 1
     graph['android_variant_candidate_count'] = count
     return attach_variant_dependencies(graph, dependency_scopes)

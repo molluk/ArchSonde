@@ -163,3 +163,6 @@ Six isolated tests of `variants.py` and `test_variants.py` ran successfully on L
 
 ### JVM-01 — variant dependency candidates
 2026-12-12, Linux / Python 3.13.5: 5/5 isolated tests passed (`python -m unittest tests.gradle.test_variant_dependencies -v`). Synthetic graphs cover scope selection, isolation, catalog provenance, idempotence and per-variant budget. Tested blobs `f9398632ce888adf55388118473728f4c2d2f339` and `ee06a83dd0677c4b1e4d9543a8c570c73f257dc2`. Real-lexer graph regression added, not executed. Studio/MCP and full acceptance OPEN.
+
+### JVM-01 — literal root replacements
+2026-12-12: 11/11 isolated tests passed (`python -m unittest discover -s tests -t . -v`, six new and five existing custom-root cases). Tested replacement implementation and test blobs: `223f7b801cd66a8083bf5020fe898c9d1fcc277c` and `dac9025c91536d360742c6c5ef38dc94eedaa9e3`; previous custom-root blobs unchanged. Order, empty lists, rejected expressions, module/language isolation, physical evidence and idempotence covered. Real-lexer/variant graph regression added, not executed here. Studio/MCP, wheel and full acceptance OPEN.

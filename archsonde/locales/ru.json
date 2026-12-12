@@ -234,5 +234,7 @@
     "studio_android_variant_candidates": "Кандидаты вариантов Android",
     "studio_variant_scope": "Область варианта",
     "studio_dependency_bucket": "Тип конфигурации",
-    "studio_android_variant_dependencies": "Кандидаты зависимостей вариантов"
+    "studio_android_variant_dependencies": "Кандидаты зависимостей вариантов",
+    "studio_source_root_status": "Статус корня исходников",
+    "studio_source_root_replacements": "Замены корней исходников"
 }

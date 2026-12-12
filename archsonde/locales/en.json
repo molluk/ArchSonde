@@ -234,5 +234,7 @@
     "studio_android_variant_candidates": "Android variant candidates",
     "studio_variant_scope": "Variant scope",
     "studio_dependency_bucket": "Dependency bucket",
-    "studio_android_variant_dependencies": "Variant dependency candidates"
+    "studio_android_variant_dependencies": "Variant dependency candidates",
+    "studio_source_root_status": "Source root status",
+    "studio_source_root_replacements": "Source root replacements"
 }
