@@ -122,3 +122,5 @@ DEX native access flags and APK/AAB single-ABI JNI export analysis implemented. 
 JVM-01: pinned stable-compiler Kotlin 2.2.20 K2 adapter candidate and explicit preflight/CLI/desktop selection implemented. Preflight regression tests passed; helper compilation, actual K2 semantic acceptance, project language settings, JVM identities and Standalone Analysis API remain OPEN. No change to K1 default.
 
 JVM-01: shared Kotlin helper record validation now requires explicit compiler coverage and rejects inconsistent call confidence or unsupported FIR JVM identities. Protocol tests passed; actual K2 semantic and full integration acceptance remain OPEN.
+
+JVM-01: K2 helper compilation and analysis execution are separated with stage-specific diagnostics and an explicit JDK requirement. Runner regressions passed on real Java fixtures; opt-in K2 Java-source and Android variant acceptance cases added but not yet executed. Stable K2 remains OPEN.
