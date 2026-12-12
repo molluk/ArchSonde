@@ -137,16 +137,20 @@ def kotlin_graph(root, kotlin_home=None, java_executable=None, class_dirs=(), *,
                         if path not in allowed: raise ValueError('Unknown Kotlin source path')
                         diagnostics.append(dict(kind='compiler_error',path=path,line=int(line),code=code))
                     elif kind == 'class':
-                        _,key,name,path,line,parent,jvm_descriptor=values
+                        _,key,name,path,line,parent,jvm_descriptor=values[:7]
                         if path not in allowed: raise ValueError('Unknown Kotlin source path')
                         extra = {'line':int(line),'language':'kotlin'}
+                        if len(values) == 8:
+                            extra.update(kotlin_symbol_name=values[7], kotlin_symbol_evidence='fir_qualified_name')
                         if jvm_descriptor: extra.update(jvm_descriptor=jvm_descriptor,jvm_identity_evidence='k1_conservative')
                         add(key,kind,name,path,**extra)
                         edge(parent,key,'contains',path,line=int(line))
                     elif kind == 'method':
-                        _,key,name,path,line,parent,jvm_descriptor,jvm_name,jvm_signature,log_owner_candidate=values
+                        _,key,name,path,line,parent,jvm_descriptor,jvm_name,jvm_signature,log_owner_candidate=values[:10]
                         if path not in allowed: raise ValueError('Unknown Kotlin source path')
                         extra = {'line':int(line),'language':'kotlin'}
+                        if len(values) == 11:
+                            extra.update(kotlin_symbol_name=values[10], kotlin_symbol_evidence='fir_qualified_name')
                         if jvm_descriptor: extra['jvm_descriptor'] = jvm_descriptor
                         if jvm_name: extra['jvm_name'] = jvm_name
                         if jvm_signature: extra.update(jvm_signature=jvm_signature,jvm_identity_evidence='k1_conservative')
