@@ -147,12 +147,13 @@ def kotlin_graph(root, kotlin_home=None, java_executable=None, class_dirs=()):
                         add(key,kind,name,path,**extra)
                         edge(parent,key,'contains',path,line=int(line))
                     elif kind == 'method':
-                        _,key,name,path,line,parent,jvm_descriptor,jvm_name,jvm_signature=values
+                        _,key,name,path,line,parent,jvm_descriptor,jvm_name,jvm_signature,log_owner_candidate=values
                         if path not in allowed: raise ValueError('Unknown Kotlin source path')
                         extra = {'line':int(line),'language':'kotlin'}
                         if jvm_descriptor: extra['jvm_descriptor'] = jvm_descriptor
                         if jvm_name: extra['jvm_name'] = jvm_name
                         if jvm_signature: extra.update(jvm_signature=jvm_signature,jvm_identity_evidence='k1_conservative')
+                        if log_owner_candidate: extra['log_owner_candidate'] = log_owner_candidate
                         add(key,kind,name,path,**extra)
                         edge(parent,key,'contains',path,line=int(line))
                     elif kind=='call':

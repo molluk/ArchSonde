@@ -12,6 +12,7 @@ import org.jetbrains.kotlin.cli.jvm.config.JvmContentRootsKt;
 import org.jetbrains.kotlin.config.*;
 import org.jetbrains.kotlin.descriptors.*;
 import org.jetbrains.kotlin.load.kotlin.MethodSignatureMappingKt;
+import org.jetbrains.kotlin.fileClasses.JvmFileClassUtil;
 import org.jetbrains.kotlin.name.FqName;
 import org.jetbrains.kotlin.diagnostics.Severity;
 import org.jetbrains.kotlin.psi.*;
@@ -69,6 +70,22 @@ class KotlinGraph {
             return new String[]{"L" + internal + ";", method.substring(0, split), method.substring(split)};
         } catch (RuntimeException ex) {
             return new String[]{"", "", ""};
+        }
+    }
+    /** Имя файлового JVM-класса — только кандидат для журналов, не JVM-сигнатура. */
+    static String logOwnerCandidate(KtFile file, KtNamedDeclaration source, DeclarationDescriptor descriptor) {
+        if (!(source instanceof KtNamedFunction function) || !(source.getParent() instanceof KtFile)
+                || !(descriptor instanceof FunctionDescriptor d)
+                || d.getVisibility() != DescriptorVisibilities.PUBLIC || d.isSuspend()
+                || hasValueClassType(d) || hasJvmName(function)
+                || d.getAnnotations().hasAnnotation(new FqName("kotlin.jvm.JvmName"))) return "";
+        try {
+            var info = JvmFileClassUtil.getFileClassInfoNoResolve(file);
+            // Части multifile и синтетические методы требуют отдельного анализа байткода.
+            if (info.getWithJvmMultifileClass()) return "";
+            return info.getFileClassFqName().asString();
+        } catch (RuntimeException ex) {
+            return "";
         }
     }
     static boolean hasValueClassType(FunctionDescriptor function) {
@@ -141,7 +158,7 @@ class KotlinGraph {
                     } else {
                         var descriptor = context.get(BindingContext.DECLARATION_TO_DESCRIPTOR, e);
                         String[] identity = descriptor instanceof CallableDescriptor c ? jvmIdentity(c,e) : new String[]{"","",""};
-                        emit(kind,id,e.getName(),relative(root,f),line(f,e),parentId,identity[0],identity[1],identity[2]);
+                        emit(kind,id,e.getName(),relative(root,f),line(f,e),parentId,identity[0],identity[1],identity[2],logOwnerCandidate(f,e,descriptor));
                     }
                 }
                 @Override public void visitClassOrObject(KtClassOrObject e) {

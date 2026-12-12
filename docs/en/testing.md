@@ -127,3 +127,6 @@ Linux, Python 3.13.5, Kotlin 1.9.0, JDK 21.0.12.1, Tk under Xvfb: 40/40 isolated
 
 ### GRADLE-02 — inferred source-set hierarchy
 The standalone source-set classifier/attacher passed 4/4 local tests: main/test/freeDebug roots, Java/Kotlin root separation, resource exclusion, traversal-path rejection, multiple roots, module ownership ambiguity and idempotence. A real `gradle_graph` integration test was added to `tests/test_gradle.py` but was not run in the isolated source snapshot. Cross-language linker tests now also cover explicit `gradle_source_set` nodes taking precedence over path inference. The full Gradle parser suite and evaluated Android variants remain unverified.
+
+### LOG-01 — Kotlin stack symbols
+Three isolated synthetic tests of `log_symbols.py` passed on Linux / Python 3.13.5 (`python -m unittest discover -s tests -v`, only `test_log_symbols.py` present). Added log report and K1 integration regressions; not executed in this change. Full acceptance and live build linkage remain OPEN.

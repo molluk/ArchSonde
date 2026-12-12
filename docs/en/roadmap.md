@@ -76,3 +76,5 @@ JVM and DEX call debug positions added. Next: separate R8/ProGuard mapping with 
 JVM-01: initial Kotlin 1.9.0 semantic analysis added. Next: K2 Analysis API adapter, exact JVM identities and unified Java/Kotlin/Gradle with module/variant scopes and coverage diagnostics. Do not require projects to downgrade Kotlin.
 
 Initial Java↔Kotlin candidate-call linking and inferred Gradle source-set hierarchy implemented. Next: K2 Analysis API, evaluated Gradle sourceSets/Android variants and classpath capture (with explicit trust), custom source roots, Kotlin log-symbol matching and runtime evidence.
+
+LOG-01: Kotlin member stack matching now distinguishes adapter JVM identities from source-name candidates; ordinary top-level Kotlin file-class names are candidate-only. Multifile, synthetic and renamed functions need additional binary analysis. Live validation and build correspondence remain OPEN.

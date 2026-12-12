@@ -258,3 +258,6 @@ archsonde graph merge gradle.json java.json kotlin.json --output unified.json
 archsonde graph studio unified.json --output unified.html
 ```
 Use the same project root and revision for all analyzers. If one language is absent, one semantic graph is enough. The desktop merge operation selects structure JSON and one or two semantic JSONs and saves the result. Inputs are unchanged, source paths are not opened. Kotlin K1 1.9.0 limitation remains. Cross-language call resolution is not implemented.
+
+### Kotlin stack matching
+Existing log import and Studio highlight Kotlin methods with conservative JVM identities when unique. Source-name fallback and top-level file-class names (including ordinary `@file:JvmName`) are candidates only; they never create links between adjacent frames. No guessing from filename or `Kt` suffix; no multifile or synthetic-name reconstruction. Import remains local; no verified build identity.

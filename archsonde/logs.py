@@ -1,8 +1,10 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""Локальный импорт журнала и осторожная привязка Java-стека к графу."""
+"""Локальный импорт журнала и осторожная привязка JVM-стека к графу."""
 from collections import defaultdict
 from pathlib import Path
 import re
+
+from .log_symbols import kotlin_stack_keys
 
 MAX_BYTES = 8 * 1024 * 1024
 MAX_LINES = 50000
@@ -49,6 +51,7 @@ def inspect_logs(graph, path: Path, include_messages=False):
     class_names = {}
     mapped_classes, mapped_methods = defaultdict(set), defaultdict(set)
     original_classes = {}
+    source_methods = defaultdict(set)
     for n in nodes.values():
         d = n.get('jvm_descriptor', n.get('descriptor'))
         if n['kind'] == 'class' and isinstance(d, str) and d.startswith('L') and d.endswith(';'):
@@ -61,9 +64,17 @@ def inspect_logs(graph, path: Path, include_messages=False):
                 mapped_classes[original_classes[n['id']]].add(n['id'])
     for n in nodes.values():
         if n['kind'] == 'method':
+            owners = {class_names[p] for p in parents[n['id']] if p in class_names}
+            if n.get('language') == 'kotlin' or n.get('analyzer') == 'kotlin_k1':
+                exact, uncertain = kotlin_stack_keys(n, owners)
+                for key in exact:
+                    methods[key].append(n['id'])
+                for key in uncertain:
+                    source_methods[key].add(n['id'])
+            else:
+                for owner in owners:
+                    methods[owner, n.get('jvm_name', n.get('name'))].append(n['id'])
             for parent in parents[n['id']]:
-                if parent in class_names:
-                    methods[class_names[parent], n.get('jvm_name', n.get('name'))].append(n['id'])
                 if parent in original_classes and n.get('mapping_evidence') == 'unverified_mapping_candidate' and isinstance(n.get('original_name'), str):
                     mapped_methods[original_classes[parent], n['original_name']].add(n['id'])
     with path.open('rb') as stream:
@@ -143,11 +154,14 @@ def inspect_logs(graph, path: Path, include_messages=False):
             key = (f['class_name'], f['method'])
             raw_candidates = set(methods.get(key, []))
             aliases = mapped_methods.get(key, set()) - raw_candidates
-            candidates = sorted(raw_candidates | aliases)
+            source_aliases = source_methods.get(key, set()) - raw_candidates
+            candidates = sorted(raw_candidates | aliases | source_aliases)
             f['candidates'] = candidates[:100]
             if aliases:
                 f['mapping_candidates'] = sorted(aliases)[:100]
-            if len(candidates) == 1 and not aliases:
+            if source_aliases:
+                f['source_candidates'] = sorted(source_aliases)[:100]
+            if len(candidates) == 1 and not aliases and not source_aliases:
                 current = candidates[0]
                 direct.add(current)
                 if previous:
@@ -181,5 +195,5 @@ def inspect_logs(graph, path: Path, include_messages=False):
     return dict(schema_version=1, analysis='log_inspection', errors=errors, truncated=truncated,
                 total_lines=len(lines), includes_messages=include_messages,
                 limitations=['No verified build identity or causal proof; categories are heuristic',
-                             'Only Java stack frames and basic error headers; mapping aliases are candidates, no native or full R8 retrace',
+                             'Only JVM stack frames and basic error headers; mapping and uncertain Kotlin source aliases are candidates, no native or full R8 retrace',
                              'Default excerpts omit messages; symbols may still be sensitive'])

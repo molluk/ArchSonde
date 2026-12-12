@@ -63,3 +63,27 @@ class LogTests(unittest.TestCase):
         g['edges'][0]['target'] = 'missing'
         with self.assertRaises(ValueError):
             self.inspect('ERROR test',g)
+
+    def test_kotlin_member_and_top_level_candidates(self):
+        g = graph()
+        g['nodes'][2].update(language='kotlin', jvm_descriptor='Ldemo/Player;',
+                            jvm_name='play', jvm_signature='()V', jvm_identity_evidence='k1_conservative')
+        g['nodes'][3].update(language='kotlin')
+        g['nodes'].append(dict(id='top', kind='method', language='kotlin', name='start',
+                               log_owner_candidate='demo.MainKt'))
+        g['edges'].append(dict(source='project', target='top', kind='contains'))
+        e = self.inspect('ERROR player\n at demo.Player.play(Player.kt:12)\n'
+                         ' at demo.Player.run(Player.kt:20)\n at demo.MainKt.start(Main.kt:9)', g)['errors'][0]
+        self.assertEqual(e['node_ids'], ['a'])
+        self.assertEqual(e['candidate_ids'], ['b', 'top'])
+        self.assertEqual(e['edge_indices'], [])
+        self.assertEqual(e['frames'][1]['source_candidates'], ['b'])
+        self.assertEqual(e['frames'][2]['source_candidates'], ['top'])
+
+    def test_kotlin_candidate_never_disambiguates_exact_java(self):
+        g = graph()
+        g['nodes'].append(dict(id='k', kind='method', language='kotlin', name='play'))
+        g['edges'].append(dict(source='c', target='k', kind='contains'))
+        e = self.inspect('ERROR player\n at demo.Player.play(Player.kt:1)', g)['errors'][0]
+        self.assertEqual(e['node_ids'], [])
+        self.assertEqual(e['candidate_ids'], ['a', 'k'])

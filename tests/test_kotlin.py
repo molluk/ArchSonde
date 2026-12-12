@@ -71,3 +71,24 @@ class KotlinTests(unittest.TestCase):
             root=Path(tmp);(root/'A.kt').write_text('fun a() {}',encoding='utf-8')
             g=kotlin_graph(root)
             run.assert_not_called();self.assertFalse(g['compiler_clean']);self.assertTrue(g['diagnostics'])
+
+    @unittest.skipUnless(ready(), 'Kotlin 1.9.0 and JDK required')
+    def test_log_owner_candidates(self):
+        from archsonde.logs import inspect_logs
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root/'Main.kt').write_text('package demo\nfun start() {}\nsuspend fun suspended() {}\n', encoding='utf-8')
+            (root/'Named.kt').write_text('@file:JvmName("Playback")\npackage demo\nfun run() {}\n@JvmName("renamed") fun original() {}\n', encoding='utf-8')
+            (root/'Part.kt').write_text('@file:JvmName("Shared")\n@file:JvmMultifileClass\npackage demo\nfun part() {}\n', encoding='utf-8')
+            g = kotlin_graph(root)
+            self.assertTrue(g['compiler_clean'], g['diagnostics'])
+            methods = {n['name']: n for n in g['nodes'] if n['kind'] == 'method'}
+            self.assertEqual(methods['start']['log_owner_candidate'], 'demo.MainKt')
+            self.assertEqual(methods['run']['log_owner_candidate'], 'demo.Playback')
+            for name in ('suspended', 'original', 'part'):
+                self.assertNotIn('log_owner_candidate', methods[name])
+            log = root/'log.txt'
+            log.write_text('ERROR player\n at demo.Playback.run(Named.kt:3)', encoding='utf-8')
+            e = inspect_logs(g, log)['errors'][0]
+            self.assertEqual(e['node_ids'], [])
+            self.assertEqual(e['candidate_ids'], [methods['run']['id']])
