@@ -11,7 +11,7 @@ import tempfile
 
 from archsonde.jvm.classpath import prepare_classpath
 from archsonde.jvm.source_scope import prepare_source_scope, source_walk, check_classpath_scope
-from archsonde.jvm.kotlin_toolchain import K1_JARS as JARS, require_k1
+from archsonde.jvm.kotlin_toolchain import K1_JARS as JARS, require_k1, require_k2
 
 MAX_FILES = 1500
 MAX_FILE = 1024 * 1024
@@ -26,13 +26,15 @@ def compiler_jars(home=None):
     return require_k1(home)
 
 
-def kotlin_graph(root, kotlin_home=None, java_executable=None, class_dirs=(), *, manifest=None, manifest_root=None, allowed_roots=(), source_module=None, source_variant=None, experimental_fir=False):
+def kotlin_graph(root, kotlin_home=None, java_executable=None, class_dirs=(), *, manifest=None, manifest_root=None, allowed_roots=(), source_module=None, source_variant=None, experimental_fir=False, k2_preview=False):
     """Читаем только .kt из ограниченного снимка; без скриптов, Gradle и генерации классов."""
     root = Path(root).resolve(strict=True)
     if not root.is_dir():
         raise ValueError('Expected a project directory')
     selected, source_scope = prepare_source_scope(root, source_module, source_variant)
-    jars = compiler_jars(kotlin_home)
+    if experimental_fir and k2_preview:
+        raise ValueError('Select only one Kotlin frontend')
+    jars = require_k2(kotlin_home) if k2_preview else compiler_jars(kotlin_home)
     if java_executable is not None:
         java_executable = Path(java_executable)
         if not java_executable.is_absolute() or not java_executable.is_file():
@@ -40,16 +42,16 @@ def kotlin_graph(root, kotlin_home=None, java_executable=None, class_dirs=(), *,
     java = str(java_executable) if java_executable is not None else shutil.which('java')
     if not java:
         raise ValueError('JDK 17+ required')
-    frontend = 'fir_1_9_experimental' if experimental_fir else 'k1'
+    frontend = 'k2_2_2_20_preview' if k2_preview else 'fir_1_9_experimental' if experimental_fir else 'k1'
     analyzer = 'kotlin_' + frontend
-    helper = Path(__file__).parent / ('KotlinFirGraph.java' if experimental_fir else 'KotlinGraph.java')
+    helper = Path(__file__).parent / ('KotlinK2Graph.java' if k2_preview else 'KotlinFirGraph.java' if experimental_fir else 'KotlinGraph.java')
     nodes = [dict(id='project', kind='project', name=root.name, path='.', evidence='declared', compiler_frontend=frontend)]
     edges, diagnostics, paths, java_paths, java_roots = [], [], [], [], set()
     java_roots_skipped = 0
     seen = {'project'}
     total = visited = 0
     clean = False
-    version = '1.9.0'
+    version = '2.2.20' if k2_preview else '1.9.0'
 
     def add(key, kind, name, path, evidence='declared', **extra):
         if key in seen:
@@ -115,7 +117,7 @@ def kotlin_graph(root, kotlin_home=None, java_executable=None, class_dirs=(), *,
             output=work/'output.txt'
             env={k:v for k,v in os.environ.items() if k not in {'JDK_JAVA_OPTIONS','JDK_JAVAC_OPTIONS','JAVA_TOOL_OPTIONS','_JAVA_OPTIONS','CLASSPATH','KOTLIN_HOME'}}
             with output.open('wb') as stream:
-                subprocess.run([java,'-Xmx512m','--class-path',os.pathsep.join(map(str,jars)),str(helper),str(sources),str(manifest),str(cp),str(java_manifest)],cwd=work,env=env,stdin=subprocess.DEVNULL,stdout=stream,stderr=subprocess.DEVNULL,timeout=120,check=True)
+                subprocess.run([java,'-Xmx512m','--class-path',os.pathsep.join(map(str,jars)),str(helper),str(sources),str(manifest),str(cp),str(java_manifest),*([str(jars[0].parent.parent)] if k2_preview else [])],cwd=work,env=env,stdin=subprocess.DEVNULL,stdout=stream,stderr=subprocess.DEVNULL,timeout=120,check=True)
             if output.stat().st_size>MAX_OUTPUT:
                 raise ValueError('Kotlin output budget exceeded')
             allowed=set(paths)
@@ -124,7 +126,9 @@ def kotlin_graph(root, kotlin_home=None, java_executable=None, class_dirs=(), *,
                     values=[base64.b64decode(v,validate=True).decode('utf-8') for v in record.rstrip('\n').split('\t')]
                     kind=values[0]
                     if kind=='coverage':
-                        clean=values[1]=='clean';version=values[2]
+                        clean=values[1]=='clean'
+                        if values[2] != version:
+                            raise ValueError('Unexpected Kotlin helper version')
                         continue
                     if kind=='diagnostic':
                         _,path,line,code=values
@@ -161,4 +165,4 @@ def kotlin_graph(root, kotlin_home=None, java_executable=None, class_dirs=(), *,
                         edge(source,target,'calls' if evidence=='resolved' else 'candidate_call' if evidence=='inferred' else 'unresolved_call',path,evidence,line=int(line),offset=int(offset),offset_unit='utf16_source',resolution=status)
                     else:
                         raise ValueError('Unknown Kotlin helper record')
-    return dict(schema_version=1,analysis='kotlin_source',nodes=nodes,edges=edges,diagnostics=diagnostics,complete=False,compiler_clean=clean and not diagnostics,compiler_version=version,compiler_frontend=frontend,explicit_class_dirs=dir_count,libraries=library_records,classpath_snapshot=classpath_meta, source_scope=source_scope,java_source_roots=len(java_roots),java_source_roots_skipped=java_roots_skipped,limitations=[('Experimental FIR in Kotlin 1.9.0; language 2.0 preview, API 1.9; no project build or code generation' if experimental_fir else 'Kotlin K1 1.9.0 only; no project build or code generation'), 'Named top-level/member declarations and explicit calls; no lambda/local/constructor/initializer/accessor bodies', 'Compiler-selected targets, not runtime dispatch; manual or imported compile classpath, compiler stdlib first; optional static variant source selection', ('FIR preview emits no JVM identities; local declaration initializers, non-regular calls and generated symbols are omitted' if experimental_fir else 'JVM identities are conservative: member functions only; suspend, value-class and @JvmName cases are excluded'), 'Java source roots are inferred from package/path; mismatches are skipped. Java-to-Kotlin needs explicit compiled Kotlin classes', 'Kotlin 2.x not analyzed'])
+    return dict(schema_version=1,analysis='kotlin_source',nodes=nodes,edges=edges,diagnostics=diagnostics,complete=False,compiler_clean=clean and not diagnostics,compiler_version=version,compiler_frontend=frontend,explicit_class_dirs=dir_count,libraries=library_records,classpath_snapshot=classpath_meta, source_scope=source_scope,java_source_roots=len(java_roots),java_source_roots_skipped=java_roots_skipped,limitations=[('Kotlin 2.2.20 K2 preview; language/API 2.2, runtime acceptance pending; no project build or code generation' if k2_preview else 'Experimental FIR in Kotlin 1.9.0; language 2.0 preview, API 1.9; no project build or code generation' if experimental_fir else 'Kotlin K1 1.9.0 only; no project build or code generation'), 'Named top-level/member declarations and explicit calls; no lambda/local/constructor/initializer/accessor bodies', 'Compiler-selected targets, not runtime dispatch; manual or imported compile classpath, compiler stdlib first; optional static variant source selection', ('FIR preview emits no JVM identities; local declaration initializers, non-regular calls and generated symbols are omitted' if (experimental_fir or k2_preview) else 'JVM identities are conservative: member functions only; suspend, value-class and @JvmName cases are excluded'), 'Java source roots are inferred from package/path; mismatches are skipped. Java-to-Kotlin needs explicit compiled Kotlin classes', ('Only pinned Kotlin 2.2.20 preview; project language settings not applied' if k2_preview else 'Kotlin 2.x not analyzed')])

@@ -178,3 +178,16 @@ class GroupedCliTests(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(main(['graph','android-jni','app.apk','--abi','arm64-v8a','--calls']),0)
         analyzer.assert_called_once_with(Path('app.apk'),'arm64-v8a',True)
+
+    @patch('archsonde.cli.dispatch.kotlin_graph')
+    def test_k2_preview_dispatch(self, kotlin):
+        kotlin.return_value={'fixture':True}
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(main(['graph','kotlin','project','--k2-preview']),0)
+            self.assertEqual(kotlin.call_args.kwargs,dict(k2_preview=True))
+            self.assertEqual(main(['graph','build','project','--analyzer','kotlin','--k2-preview']),0)
+        for argv in (['graph','kotlin','project','--k2-preview','--experimental-fir'],
+                     ['graph','build','project','--k2-preview']):
+            with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                main(argv)
+        self.assertEqual(kotlin.call_count,2)

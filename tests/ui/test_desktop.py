@@ -492,3 +492,9 @@ class KotlinPreflightGuiTests(unittest.TestCase):
         op=next(c for c in operations() if c[0]=='android-jni')
         args=parse_args(build_parser(str,'test'),argv_for(op,{'path':'app.apk','--abi':'arm64-v8a','--calls':True}))
         self.assertEqual((args.path,args.abi,args.calls),(Path('app.apk'),'arm64-v8a',True))
+
+    def test_k2_preview_form(self):
+        op=next(c for c in operations() if c[0]=='kotlin')
+        args=parse_args(build_parser(str,'test'),argv_for(op,{'path':'project','--k2-preview':True,'--kotlin-home':'Kotlin 2.2.20'}))
+        self.assertTrue(args.k2_preview)
+        self.assertEqual(args.kotlin_home,Path('Kotlin 2.2.20'))

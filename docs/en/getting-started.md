@@ -386,3 +386,11 @@ Select the new Android JNI operation in the desktop form, a package and one ABI.
 archsonde graph android-jni app.apk --abi arm64-v8a --calls --output android-jni.json
 archsonde graph studio android-jni.json --output android-jni.html
 ```
+
+### Try the pinned K2 adapter candidate
+Use an already installed trusted Kotlin 2.2.20 distribution from the [official release](https://github.com/JetBrains/kotlin/releases/tag/v2.2.20), separate from any project compiler or system default. The desktop Kotlin/build form has an opt-in K2 preview checkbox and existing Kotlin home picker. Do not select the experimental FIR 1.9 checkbox simultaneously. The `preview_available` status only certifies the preflight checks; helper runtime compatibility is not yet accepted. No tools are downloaded by ArchSonde. Example paths are placeholders.
+
+```sh
+archsonde tools list --kotlin-home /opt/kotlin-2.2.20
+archsonde graph kotlin /local/project --kotlin-home /opt/kotlin-2.2.20 --k2-preview --output k2.json
+```

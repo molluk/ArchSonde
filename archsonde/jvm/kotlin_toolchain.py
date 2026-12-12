@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+from .kotlin_k2 import inspect_k2, supported_version, preview_jars
 
 K1_JARS = ('kotlin-compiler.jar', 'kotlin-stdlib.jar', 'kotlin-reflect.jar',
            'trove4j.jar', 'annotations-13.0.jar', 'kotlin-script-runtime.jar')
@@ -39,6 +40,9 @@ def inspect_distribution(home=None, *, executable=None):
         report['status'] = 'invalid_distribution'
         return report
     report.update(version=version, family='k2' if int(match[1]) >= 2 else 'k1')
+    if supported_version(version):
+        report.update(inspect_k2(root))
+        return report
     if version != '1.9.0' and not version.startswith('1.9.0-release-'):
         report['status'] = 'unsupported_version'
         return report
@@ -56,8 +60,13 @@ def inspect_distribution(home=None, *, executable=None):
 def require_k1(home=None):
     """Тот же preflight используется перед семантическим анализом, без смены toolchain."""
     result = inspect_distribution(home)
-    if result['status'] == 'unsupported_version':
-        raise ValueError(f"Kotlin {result['version']}: no compatible semantic adapter; K1 1.9.0 only")
+    if result['family'] == 'k2' or result['status'] == 'unsupported_version':
+        raise ValueError(f"Kotlin {result['version']}: K1 1.9.0 required; use explicit K2 preview for supported distribution")
     if result['status'] != 'ready':
         raise ValueError('Select a trusted Kotlin 1.9.0 distribution with build.txt and required lib JARs')
     return [Path(result['home']) / 'lib' / name for name in K1_JARS]
+
+
+def require_k2(home=None):
+    """Предварительная проверка; не означает пройденную компиляторную приёмку."""
+    return preview_jars(inspect_distribution(home))

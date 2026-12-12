@@ -299,6 +299,8 @@
     "cli_android_jni_package": "APK or AAB package",
     "cli_android_jni_abi": "Select Android ABI",
     "studio_native_abi": "Android ABI",
-    "studio_access": "Access flags"
+    "studio_access": "Access flags",
+    "cli_k2_preview": "Use Kotlin 2.2.20 K2 preview (runtime acceptance pending)",
+    "cli_kotlin_frontend_exclusive": "Select only one Kotlin frontend"
   }
 }

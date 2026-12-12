@@ -118,3 +118,5 @@ JVM-01: experimental 1.9.0 FIR frontend bridge implemented and tested locally. S
 Native JNI name-based ELF export graph implemented. DEX native declarations, APK native artifact inventory, RegisterNatives, native source/call graph and runtime acceptance remain OPEN. Stable Kotlin 2.x adapter is blocked by the unavailable local distribution and remains OPEN; native work proceeds independently.
 
 DEX native access flags and APK/AAB single-ABI JNI export analysis implemented. Dynamic registration, native call graphs, ARM/ELF32 fixtures and live Android integration remain OPEN.
+
+JVM-01: pinned stable-compiler Kotlin 2.2.20 K2 adapter candidate and explicit preflight/CLI/desktop selection implemented. Preflight regression tests passed; helper compilation, actual K2 semantic acceptance, project language settings, JVM identities and Standalone Analysis API remain OPEN. No change to K1 default.

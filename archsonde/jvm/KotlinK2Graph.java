@@ -1,0 +1,143 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Адаптер-кандидат Kotlin 2.2.20: только фазы конфигурации и FIR, без IR и генерации классов.
+import com.intellij.openapi.util.Disposer;
+import org.jetbrains.kotlin.KtRealSourceElementKind;
+import org.jetbrains.kotlin.cli.common.arguments.K2JVMCompilerArguments;
+import org.jetbrains.kotlin.cli.common.messages.MessageCollector;
+import org.jetbrains.kotlin.cli.common.messages.GroupingMessageCollector;
+import org.jetbrains.kotlin.cli.jvm.K2JVMCompiler;
+import org.jetbrains.kotlin.cli.pipeline.ArgumentsPipelineArtifact;
+import org.jetbrains.kotlin.cli.pipeline.jvm.JvmConfigurationPipelinePhase;
+import org.jetbrains.kotlin.cli.pipeline.jvm.JvmFrontendPipelinePhase;
+import org.jetbrains.kotlin.util.CompilerType;
+import org.jetbrains.kotlin.config.*;
+import org.jetbrains.kotlin.diagnostics.*;
+import org.jetbrains.kotlin.fir.FirElement;
+import org.jetbrains.kotlin.fir.declarations.*;
+import org.jetbrains.kotlin.fir.expressions.*;
+import org.jetbrains.kotlin.fir.references.FirResolvedNamedReference;
+import org.jetbrains.kotlin.fir.symbols.FirBasedSymbol;
+import org.jetbrains.kotlin.fir.symbols.impl.FirCallableSymbol;
+import org.jetbrains.kotlin.fir.visitors.FirVisitor;
+import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.*;
+import java.util.*;
+
+class KotlinK2Graph {
+    static int count;
+    static long bytes;
+    static void emit(String... fields) {
+        var record = new StringJoiner("\t");
+        for (String f : fields) record.add(Base64.getEncoder().encodeToString(f.getBytes(StandardCharsets.UTF_8)));
+        String line = record.toString();
+        bytes += line.length()+1L;
+        if (++count > 100000 || bytes > 16*1024*1024) throw new IllegalStateException("FIR output budget exceeded");
+        System.out.println(line);
+    }
+    static boolean real(FirElement e) {
+        return e.getSource() != null && e.getSource().getKind() == KtRealSourceElementKind.INSTANCE;
+    }
+    static String line(FirFile f, int offset) {
+        return Integer.toString(f.getSourceFileLinesMapping().getLineByOffset(offset)+1);
+    }
+    record Body(FirFile file, String path, String id, FirSimpleFunction function) {}
+    static void declarations(FirFile f, String path, List<FirDeclaration> declarations, String parent,
+                             Map<FirBasedSymbol<?>,String> ids, List<Body> bodies) {
+        for (var d : declarations) {
+            if (!real(d)) continue;
+            int offset = d.getSource().getStartOffset();
+            String id = "kt:"+path+":"+offset;
+            if (d instanceof FirRegularClass c && !c.getName().isSpecial()) {
+                emit("class",id,c.getName().asString(),path,line(f,offset),parent,"");
+                declarations(f,path,c.getDeclarations(),id,ids,bodies);
+            } else if (d instanceof FirSimpleFunction m && !m.getName().isSpecial()) {
+                ids.put(m.getSymbol(),id);
+                emit("method",id,m.getName().asString(),path,line(f,offset),parent,"","","","");
+                bodies.add(new Body(f,path,id,m));
+            }
+        }
+    }
+    public static void main(String[] args) throws Exception {
+        if (args.length != 5 || !"2.2.20".equals(KotlinCompilerVersion.getVersion()))
+            throw new IllegalArgumentException("Kotlin 2.2.20 required");
+        Path root = Path.of(args[0]);
+        Set<String> expected = new TreeSet<>(Files.readAllLines(Path.of(args[1]),StandardCharsets.UTF_8));
+        var options = new K2JVMCompilerArguments();
+        options.setLanguageVersion("2.2");
+        options.setApiVersion("2.2");
+        options.setModuleName("archsonde_snapshot");
+        options.setKotlinHome(args[4]);
+        options.setJdkHome(System.getProperty("java.home"));
+        options.setNoStdlib(true);
+        options.setNoReflect(true);
+        options.setUseFirLT(true);
+        options.setDisableDefaultScriptingPlugin(true);
+        options.setDisableStandardScript(true);
+        options.setDestination(Path.of(args[1]).getParent().resolve("unused-output").toString());
+        options.setFreeArgs(expected.stream().map(p -> root.resolve(p).toString()).toList());
+        options.setClasspath(String.join(File.pathSeparator,Files.readAllLines(Path.of(args[2]),StandardCharsets.UTF_8)));
+        options.setJavaSourceRoots(Files.readAllLines(Path.of(args[3]),StandardCharsets.UTF_8).stream()
+                .map(p -> root.resolve(p).toString()).toArray(String[]::new));
+        var collector = new GroupingMessageCollector(MessageCollector.Companion.getNONE(),false,false);
+        var performance = new K2JVMCompiler().getDefaultPerformanceManager();
+        performance.setCompilerType(CompilerType.K2);
+        var disposable = Disposer.newDisposable();
+        try {
+            // Публичные входы фаз конкретного релиза; не вызываем общую CLI-компиляцию.
+            var input = new ArgumentsPipelineArtifact<>(options,Services.EMPTY,disposable,collector,performance);
+            var config = JvmConfigurationPipelinePhase.INSTANCE.executePhase(input);
+            if (config == null || collector.hasErrors()) throw new IllegalStateException("K2 configuration failed");
+            var frontend = JvmFrontendPipelinePhase.INSTANCE.executePhase(config);
+            if (frontend == null) throw new IllegalStateException("K2 frontend failed");
+            var result = frontend.getResult();
+            var reporter = frontend.getDiagnosticCollector();
+            Map<String,FirFile> files = new TreeMap<>();
+            for (var output : result.getOutputs()) for (FirFile f : output.getFir()) {
+                String path = root.relativize(Path.of(f.getSourceFile().getPath())).toString().replace(File.separatorChar,'/');
+                if (!expected.contains(path) || files.put(path,f)!=null) throw new IllegalStateException("Unexpected FIR file");
+            }
+            if (!files.keySet().equals(expected)) throw new IllegalStateException("Incomplete FIR file set");
+            boolean clean = !reporter.getHasErrors() && !collector.hasErrors();
+            for (var entry : reporter.getDiagnosticsByFilePath().entrySet()) {
+                if (entry.getKey() == null) continue;
+                String path = root.relativize(Path.of(entry.getKey())).toString().replace(File.separatorChar,'/');
+                if (!files.containsKey(path)) continue;
+                for (var d : entry.getValue()) if (d.getSeverity()==Severity.ERROR)
+                    emit("diagnostic",path,line(files.get(path),d.getElement().getStartOffset()),d.getFactoryName());
+            }
+            emit("coverage",clean?"clean":"partial","2.2.20");
+            Map<FirBasedSymbol<?>,String> ids = new IdentityHashMap<>();
+            List<Body> bodies = new ArrayList<>();
+            for (var entry : files.entrySet()) declarations(entry.getValue(),entry.getKey(),entry.getValue().getDeclarations(),"file:"+entry.getKey(),ids,bodies);
+            for (Body body : bodies) if (body.function().getBody()!=null) {
+                Set<Integer> offsets = new HashSet<>();
+                body.function().getBody().accept(new FirVisitor<Void,Void>() {
+                    @Override public Void visitElement(FirElement e, Void data) {
+                        // Не приписываем вызовы локальных функций и лямбд внешнему методу.
+                        if (!(e instanceof FirDeclaration)) e.acceptChildren(this,null); return null;
+                    }
+                    @Override public Void visitFunctionCall(FirFunctionCall call, Void data) {
+                        if (real(call) && call.getOrigin()==FirFunctionCallOrigin.Regular && real(call.getCalleeReference())) {
+                            int offset = call.getCalleeReference().getSource().getStartOffset();
+                            if (offsets.add(offset)) {
+                                String target="", label="", status="unresolved";
+                                if (call.getCalleeReference() instanceof FirResolvedNamedReference ref) {
+                                    var symbol = ref.getResolvedSymbol();
+                                    target = ids.getOrDefault(symbol,"");
+                                    if (!target.isEmpty()) status=clean?"resolved":"inferred";
+                                    else if (symbol instanceof FirCallableSymbol<?> callable) {
+                                        label=callable.getCallableId().asSingleFqName().asString();
+                                        status="unindexed_target";
+                                    }
+                                }
+                                emit("call",body.id(),target,body.path(),line(body.file(),offset),Integer.toString(offset),status,label,"","","");
+                            }
+                        }
+                        call.acceptChildren(this,null); return null;
+                    }
+                },null);
+            }
+        } finally { Disposer.dispose(disposable); }
+    }
+}

@@ -75,6 +75,12 @@ def main(argv=None) -> int:
             if args.command == 'build' and args.analyzer != 'kotlin':
                 args.active_parser.error(tr('cli_kotlin_only'))
             source_cp['experimental_fir'] = True
+        if args.command in {'build', 'kotlin'} and args.k2_preview:
+            if args.command == 'build' and args.analyzer != 'kotlin':
+                args.active_parser.error(tr('cli_kotlin_only'))
+            if args.experimental_fir:
+                args.active_parser.error(tr('cli_kotlin_frontend_exclusive'))
+            source_cp['k2_preview'] = True
         if args.command == "locales":
             if args.save:
                 if language not in catalog.catalogs or fallback not in catalog.catalogs:

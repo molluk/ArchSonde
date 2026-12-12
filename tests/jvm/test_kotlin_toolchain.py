@@ -29,7 +29,7 @@ class KotlinToolchainTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = self.fixture(Path(tmp), '2.2.20')
             result = inspect_distribution(root)
-            self.assertEqual((result['status'], result['family'], result['adapter']), ('unsupported_version', 'k2', None))
+            self.assertEqual((result['status'], result['family'], result['adapter']), ('invalid_distribution', 'k2', None))
             self.assertEqual(result['experimental_adapters'], [])
             with self.assertRaisesRegex(ValueError, '2.2.20'):
                 require_k1(root)
@@ -75,3 +75,20 @@ class KotlinToolchainTests(unittest.TestCase):
     def test_path_resolution_failure(self):
         with patch('archsonde.jvm.kotlin_toolchain.Path.resolve', side_effect=RuntimeError('loop')):
             self.assertEqual(inspect_distribution(executable='/loop')['status'], 'invalid_distribution')
+
+    def test_k2_preview_distribution(self):
+        from tests.jvm.test_k2_preflight import fixture
+        from archsonde.jvm.kotlin_toolchain import require_k2
+        from archsonde.jvm.kotlin_k2 import ADAPTER, JARS
+        with tempfile.TemporaryDirectory() as tmp:
+            root = fixture(Path(tmp))
+            (root/'build.txt').write_text('2.2.20-release-100')
+            report = inspect_distribution(root)
+            self.assertEqual((report['status'], report['adapter'], report['experimental_adapters']),
+                             ('preview_available', None, [ADAPTER]))
+            self.assertFalse(report['verified'])
+            self.assertEqual(require_k2(root), [root/'lib'/name for name in JARS])
+            with self.assertRaises(ValueError): require_k1(root)
+            (root/'build.txt').write_text('2.2.21')
+            self.assertEqual(inspect_distribution(root)['status'],'unsupported_version')
+            with self.assertRaises(ValueError): require_k2(root)

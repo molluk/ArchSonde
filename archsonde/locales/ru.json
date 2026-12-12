@@ -299,6 +299,8 @@
     "cli_android_jni_package": "Пакет APK или AAB",
     "cli_android_jni_abi": "Выберите ABI Android",
     "studio_native_abi": "ABI Android",
-    "studio_access": "Флаги доступа"
+    "studio_access": "Флаги доступа",
+    "cli_k2_preview": "Использовать адаптер K2 Kotlin 2.2.20 (приёмка ещё не пройдена)",
+    "cli_kotlin_frontend_exclusive": "Выберите только один фронтенд Kotlin"
   }
 }
