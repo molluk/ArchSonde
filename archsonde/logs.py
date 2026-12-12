@@ -47,17 +47,25 @@ def inspect_logs(graph, path: Path, include_messages=False):
             calls[a, b].append(i)
     classes, methods = defaultdict(list), defaultdict(list)
     class_names = {}
+    mapped_classes, mapped_methods = defaultdict(set), defaultdict(set)
+    original_classes = {}
     for n in nodes.values():
         d = n.get('jvm_descriptor', n.get('descriptor'))
         if n['kind'] == 'class' and isinstance(d, str) and d.startswith('L') and d.endswith(';'):
             name = d[1:-1].replace('/', '.')
             classes[name].append(n['id'])
             class_names[n['id']] = name
+            original = n.get('original_descriptor')
+            if n.get('mapping_evidence') == 'unverified_mapping_candidate' and isinstance(original, str) and original.startswith('L') and original.endswith(';'):
+                original_classes[n['id']] = original[1:-1].replace('/', '.')
+                mapped_classes[original_classes[n['id']]].add(n['id'])
     for n in nodes.values():
         if n['kind'] == 'method':
             for parent in parents[n['id']]:
                 if parent in class_names:
                     methods[class_names[parent], n.get('jvm_name', n.get('name'))].append(n['id'])
+                if parent in original_classes and n.get('mapping_evidence') == 'unverified_mapping_candidate' and isinstance(n.get('original_name'), str):
+                    mapped_methods[original_classes[parent], n['original_name']].add(n['id'])
     with path.open('rb') as stream:
         raw = stream.read(MAX_BYTES + 1)
     if len(raw) > MAX_BYTES:
@@ -132,9 +140,14 @@ def inspect_logs(graph, path: Path, include_messages=False):
         for f in error['frames']:
             if f['segment'] != segment:
                 previous, segment = None, f['segment']
-            candidates = methods.get((f['class_name'], f['method']), [])
-            f['candidates'] = sorted(candidates[:100])
-            if len(candidates) == 1:
+            key = (f['class_name'], f['method'])
+            raw_candidates = set(methods.get(key, []))
+            aliases = mapped_methods.get(key, set()) - raw_candidates
+            candidates = sorted(raw_candidates | aliases)
+            f['candidates'] = candidates[:100]
+            if aliases:
+                f['mapping_candidates'] = sorted(aliases)[:100]
+            if len(candidates) == 1 and not aliases:
                 current = candidates[0]
                 direct.add(current)
                 if previous:
@@ -146,7 +159,10 @@ def inspect_logs(graph, path: Path, include_messages=False):
                     ambiguous.update(candidates[:100])
                 else:
                     # Если метода нет, класс остаётся кандидатом, а не точной целью.
-                    ambiguous.update(classes.get(f['class_name'], [])[:100])
+                    class_candidates = sorted(set(classes.get(f['class_name'], [])) | mapped_classes.get(f['class_name'], set()))
+                    ambiguous.update(class_candidates[:100])
+                    if len(class_candidates) > 100:
+                        truncated = True
             if len(candidates) > 100:
                 truncated = True
         ancestors = set()
@@ -165,5 +181,5 @@ def inspect_logs(graph, path: Path, include_messages=False):
     return dict(schema_version=1, analysis='log_inspection', errors=errors, truncated=truncated,
                 total_lines=len(lines), includes_messages=include_messages,
                 limitations=['No verified build identity or causal proof; categories are heuristic',
-                             'Only Java stack frames and basic error headers; no native or R8 symbolication',
+                             'Only Java stack frames and basic error headers; mapping aliases are candidates, no native or full R8 retrace',
                              'Default excerpts omit messages; symbols may still be sensitive'])

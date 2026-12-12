@@ -50,3 +50,5 @@ Use repeatable `--library LOCAL.jar` or `--library LOCAL.aar` for explicitly aut
 For trusted APK/AAB/DEX, `archsonde graph binary ARTIFACT --calls` adds bounded static invoke operands with DEX byte offsets and code-unit offsets. Preserve ambiguity and dynamic unresolved sites; no execution, reachability or runtime dispatch proof. Each DEX node carries SHA-256, not whole-build verification.
 
 Binary call edges can expose source_line, source_file and line_evidence from JVM line tables or DEX debug info. These are artifact metadata, not proof of matching local sources; never open source_file as an arbitrary filesystem path. Missing or conflicting positions remain unknown. REA and other open projects are technical references, not required engines.
+
+`archsonde graph mapping GRAPH MAPPING --output NEW_GRAPH` annotates supported binary symbols with candidate original names. Keep residual IDs and signatures; build_verified is false. Never infer original lines or call chains solely from a mapping alias. Recreate error reports for the new graph hash.

@@ -180,6 +180,12 @@
     "cli_jvm": "Build a JVM bytecode graph from CLASS, JAR or AAR",
     "cli_dex_calls": "Inspect DEX invoke instructions (static references; Android binary only)",
     "cli_dex_calls_only": "--calls requires --analyzer binary",
-    "studio_source_line": "Debug source line"
+    "studio_source_line": "Debug source line",
+    "cli_mapping": "Annotate original names from R8/ProGuard mapping",
+    "cli_mapping_file": "Mapping.txt file",
+    "studio_original_name": "Original name (candidate)",
+    "studio_original_signature": "Original signature (candidate)",
+    "studio_original_descriptor": "Original descriptor (candidate)",
+    "studio_mapping_evidence": "Mapping evidence"
   }
 }

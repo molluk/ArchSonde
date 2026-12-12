@@ -7,7 +7,7 @@ from collections import Counter, defaultdict, deque
 PROTOCOL = '2025-06-18'
 MAX_MESSAGE = 256 * 1024
 MAX_RESULT = 256 * 1024
-NODE_FIELDS = ('id', 'kind', 'name', 'path', 'line', 'evidence', 'project_id', 'jvm_descriptor', 'jvm_name', 'jvm_signature', 'descriptor', 'signature', 'sha256', 'class_major', 'class_minor')
+NODE_FIELDS = ('id', 'kind', 'name', 'path', 'line', 'evidence', 'project_id', 'jvm_descriptor', 'jvm_name', 'jvm_signature', 'descriptor', 'signature', 'sha256', 'class_major', 'class_minor', 'original_name', 'original_signature', 'original_descriptor', 'mapping_evidence')
 EDGE_FIELDS = ('source', 'target', 'kind', 'evidence', 'path', 'line', 'resolution', 'link_status', 'offset', 'offset_unit', 'dex_offset', 'opcode', 'reference_index', 'source_line', 'source_file', 'line_evidence')
 CALLS = {'calls', 'candidate_call', 'unresolved_call', 'observed_call'}
 STR = {'type': 'string', 'minLength': 1, 'maxLength': 4096}
@@ -96,7 +96,7 @@ class SnapshotTools:
             return dict(self.meta, report_loaded=self.errors is not None)
         if name == 'find_nodes':
             q = args['query'].casefold()
-            return page([n for n in self.nodes.values() if q in ' '.join(str(n.get(k, '')) for k in ('id', 'name', 'kind', 'path', 'jvm_descriptor', 'jvm_signature')).casefold()], offset, limit)
+            return page([n for n in self.nodes.values() if q in ' '.join(str(n.get(k, '')) for k in ('id', 'name', 'kind', 'path', 'jvm_descriptor', 'jvm_signature', 'original_name', 'original_descriptor', 'original_signature')).casefold()], offset, limit)
         if name in ('get_neighbors', 'call_hierarchy'):
             node = args['node']
             if node not in self.nodes:

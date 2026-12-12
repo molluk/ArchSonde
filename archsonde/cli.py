@@ -12,6 +12,7 @@ from .graph import neighbors, scan
 from .gradle import gradle_graph
 from .binary import binary_graph
 from .jvm_binary import jvm_binary_graph
+from .mapping import annotate_mapping
 from .remote import remote_tree
 from .compare import compare, load_graph, render_html
 from .java import java_graph
@@ -70,6 +71,8 @@ def main(argv=None) -> int:
             result = scan(args.path)
         elif args.command == "gradle":
             result = gradle_graph(args.path)
+        elif args.command == "mapping":
+            result = annotate_mapping(load_graph(args.graph), args.mapping)
         elif args.command == "jvm":
             result = jvm_binary_graph(args.path)
         elif args.command == "binary":

@@ -180,6 +180,12 @@
     "cli_jvm": "Построить граф JVM-байткода CLASS, JAR или AAR",
     "cli_dex_calls": "Разобрать инструкции вызова DEX (статические ссылки; только Android-байткод)",
     "cli_dex_calls_only": "--calls допустим только с --analyzer binary",
-    "studio_source_line": "Строка из отладочных данных"
+    "studio_source_line": "Строка из отладочных данных",
+    "cli_mapping": "Добавить исходные имена из R8/ProGuard mapping",
+    "cli_mapping_file": "Файл сопоставления mapping.txt",
+    "studio_original_name": "Исходное имя (кандидат)",
+    "studio_original_signature": "Исходная сигнатура (кандидат)",
+    "studio_original_descriptor": "Исходный дескриптор (кандидат)",
+    "studio_mapping_evidence": "Доказательство сопоставления"
   }
 }

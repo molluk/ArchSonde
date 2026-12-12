@@ -112,3 +112,6 @@ Linux, Python 3.13, JDK 21: 13/13 isolated analyzer tests (5 new, 8 previous). R
 
 ### BIN-01 — debug positions
 2026-12-12, Linux, Python 3.13.5, javac 21.0.12.1: 24/24 isolated tests passed (18 previous, 6 new). Actual javac -g/-g:none, different call lines, ordering/conflicts, JVM table errors, DEX state machine, file change, malformed metadata and budget; synthetic DEX preserves calls on debug failure. Browser projection, current MCP integration, real APKs, full repository suite and R8 remain open. No new commands or checkboxes: positions automatic in existing JVM and DEX --calls analyzers. No GitHub Actions.
+
+### BIN-01 / LOG-01 / GUI-01 — name mapping
+Isolated Linux, Python 3.13.5, Tk under Xvfb: 19/19 passed (6 mapping, 13 GUI). Exact signatures, arrays, input preservation, hashes, ranges/inline ambiguity, R8 metadata, duplicates, limit, log candidates, mapping.txt picker and all registered operations tested. GUI external handlers mocked. Real R8 files, build correspondence, full Retrace, full CLI, browser and MCP remain unverified. No GitHub Actions.
