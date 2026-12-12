@@ -113,3 +113,32 @@ class K2PreviewAcceptanceTests(unittest.TestCase):
             self.assertFalse(any('kotlin_return_type' in n or 'kotlin_value_parameters' in n for n in partial['nodes']))
             self.assertTrue(any(e['kind'] == 'candidate_call' for e in partial['edges']))
             self.assertFalse(list(root.rglob('*.class')))
+
+    def test_fir_extension_and_suspend_shape(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root/'A.kt').write_text(
+                'package demo\nclass Player {\n'
+                'fun String.play(x: Int): String = this + x\n'
+                'suspend fun String?.load(): Int = this?.length ?: 0\n'
+                'fun run(): String = "a".play(1)\n}\n'
+                'fun Int.play(x: Int): Int = this + x\n'
+                'suspend fun fetch(): String? = null\n', encoding='utf-8')
+            graph = kotlin_graph(root, kotlin_home=os.environ['ARCHSONDE_K2_HOME'], k2_preview=True)
+            self.assertTrue(graph['compiler_clean'], graph['diagnostics'])
+            methods = {n['kotlin_symbol_name']: n for n in graph['nodes'] if n['kind'] == 'method'}
+            self.assertTrue(methods['demo.Player.play']['kotlin_extension_receiver'].endswith('String'))
+            self.assertTrue(methods['demo.play']['kotlin_extension_receiver'].endswith('Int'))
+            load = methods['demo.Player.load']
+            self.assertTrue(load['kotlin_is_suspend'])
+            self.assertTrue(load['kotlin_extension_receiver'].endswith('String?'))
+            self.assertEqual(load['kotlin_value_parameters'], [])
+            self.assertTrue(methods['demo.fetch']['kotlin_is_suspend'])
+            self.assertIsNone(methods['demo.fetch']['kotlin_extension_receiver'])
+            self.assertFalse(methods['demo.Player.run']['kotlin_is_suspend'])
+            self.assertTrue(all(n['kotlin_context_types'] == [] for n in methods.values()))
+            self.assertTrue(all(n['kotlin_context_kind'] == 'parameter' for n in methods.values()))
+            self.assertTrue(any(e['kind'] == 'calls' and e['target'] == methods['demo.Player.play']['id']
+                                for e in graph['edges']))
+            self.assertFalse(any('jvm_identity_evidence' in n for n in methods.values()))
+            self.assertFalse(list(root.rglob('*.class')))
