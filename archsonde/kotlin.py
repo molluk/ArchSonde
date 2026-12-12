@@ -18,6 +18,8 @@ MAX_TOTAL = 16 * 1024 * 1024
 MAX_OUTPUT = 16 * 1024 * 1024
 MAX_VISITED = 100000
 IGNORED = {'.git', '.gradle', '.idea', 'build', 'target', 'node_modules', 'dist', 'venv', '__pycache__'}
+
+
 def compiler_jars(home=None):
     """Совместимый вход адаптера K1; проверка общая с инвентаризацией."""
     return require_k1(home)

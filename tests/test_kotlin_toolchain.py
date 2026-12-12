@@ -63,3 +63,13 @@ class KotlinToolchainTests(unittest.TestCase):
                 self.assertEqual(inspect_distribution()['home'], str(root))
             with patch('archsonde.kotlin_toolchain.shutil.which', return_value=None):
                 self.assertEqual(inspect_distribution()['status'], 'missing')
+
+    def test_nonregular_marker(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / 'build.txt').mkdir()
+            self.assertEqual(inspect_distribution(root)['status'], 'invalid_distribution')
+
+    def test_path_resolution_failure(self):
+        with patch('archsonde.kotlin_toolchain.Path.resolve', side_effect=RuntimeError('loop')):
+            self.assertEqual(inspect_distribution(executable='/loop')['status'], 'invalid_distribution')

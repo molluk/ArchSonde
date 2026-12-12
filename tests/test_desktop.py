@@ -418,5 +418,7 @@ class DesktopTests(unittest.TestCase):
 class KotlinPreflightGuiTests(unittest.TestCase):
     def test_toolchain_selected_home_dispatch(self):
         op = next(c for c in operations() if c[0] == 'toolchains')
-        self.assertEqual(argv_for(op, {'--kotlin-home': '/selected kotlin'}),
-                         ['tools', 'list', '--kotlin-home', '/selected kotlin'])
+        argv = argv_for(op, {'--kotlin-home': '/selected kotlin'})
+        self.assertEqual(argv, ['tools', 'list', '--kotlin-home=/selected kotlin'])
+        self.assertEqual(parse_args(build_parser(str, 'test'), argv).kotlin_home,
+                         Path('/selected kotlin'))

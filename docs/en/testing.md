@@ -133,3 +133,5 @@ Three isolated synthetic tests of `log_symbols.py` passed on Linux / Python 3.13
 
 ### JVM-01 / TOOL-01 — Kotlin distribution preflight
 Six isolated tests of `kotlin_toolchain.py` passed on Linux / Python 3.13.5 (`python -m unittest discover -s tests -v`, isolated directory). Local Kotlin 1.9.0-release-358 layout reported `ready`, `verified: false`. `javap` against that compiler confirmed the `JvmFileClassInfo` getters used by the previous LOG-01 change; this is not an end-to-end compiler test. CLI, desktop dispatch and inventory regressions added but not executed here. K2 semantic analysis, live compiler integration and full acceptance remain OPEN.
+
+Preflight follow-up: all 8 isolated tests passed (same environment), including a nonregular version marker and a simulated path resolution failure. Desktop regression now checks the actual `--kotlin-home=PATH` argument round-trip; live GUI test remains unexecuted.

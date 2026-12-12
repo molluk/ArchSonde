@@ -14,17 +14,20 @@ def inspect_distribution(home=None, *, executable=None):
     """Возвращаем стабильные коды состояния; наличие файлов не доказывает работоспособность."""
     report = dict(status='missing', home=None, version=None, family=None,
                   adapter=None, missing_jars=[], verified=False)
-    if home is None:
-        executable = executable if executable is not None else shutil.which('kotlinc')
-        if not executable:
-            return report
-        home = Path(executable).resolve().parent.parent
     try:
+        if home is None:
+            executable = executable if executable is not None else shutil.which('kotlinc')
+            if not executable:
+                return report
+            home = Path(executable).resolve().parent.parent
         root = Path(home).resolve(strict=True)
         report['home'] = str(root)
         if not root.is_dir():
             raise ValueError('Expected directory')
-        with (root / 'build.txt').open('rb') as stream:
+        marker = root / 'build.txt'
+        if not marker.is_file():
+            raise ValueError('Expected a regular version marker')
+        with marker.open('rb') as stream:
             raw = stream.read(257)
         if len(raw) > 256:
             raise ValueError('Version marker too large')
