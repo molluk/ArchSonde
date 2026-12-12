@@ -88,3 +88,5 @@ JVM-01: default version catalog fixed library aliases and version references imp
 JVM-01: snapshot-wide grouping of distinct requested artifact versions and navigation to script declarations implemented. Resolved dependency conflicts, selected versions and variant classpaths remain OPEN.
 
 JVM-01: simple catalog bundles and plugin aliases implemented with provenance and apply mode. Evaluated plugin application, rich versions, custom source roots and variant classpaths remain OPEN.
+
+JVM-01: literal additive custom Java/Kotlin roots in conventional modules implemented. Source root replacement, custom module mappings, evaluated variants and classpath remain OPEN.

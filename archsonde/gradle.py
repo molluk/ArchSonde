@@ -10,6 +10,7 @@ from .gradle_artifacts import artifact_dependencies, plugin_requests
 from .gradle_catalog_extras import parse_extras
 from .gradle_catalog import CATALOG_PATH, parse_catalog
 from .gradle_versions import attach_version_groups
+from .gradle_custom_roots import custom_roots, attach_custom_roots, MAX_ROOTS
 
 MAX_SCRIPT = 1024 * 1024
 PROJECT_PATH = re.compile(r":[A-Za-z0-9_.-]+(?::[A-Za-z0-9_.-]+)*\Z")
@@ -175,6 +176,7 @@ def gradle_graph(root: Path) -> dict:
         "Conditional, dynamic, composite and convention-plugin dependencies are not resolved",
         "Scripts with ambiguous slash syntax may be skipped",
         "Conventional folder mapping is inferred, not the evaluated Gradle model",
+        "Custom Java/Kotlin roots cover literal additive srcDir/srcDirs only; membership remains inferred",
         "External artifacts are literal fixed GAV requests; no resolved versions, classpath or transitives",
         "Default version catalog references are candidates, not evaluated accessors; simple bundles and plugin requests only; no rich versions",
     ])
@@ -212,6 +214,7 @@ def gradle_graph(root: Path) -> dict:
     catalog = {}
     bundles, plugins = {}, {}
     bundle_budget = 100000
+    root_declarations = []
     if len(settings) == 1 and (text := read(settings[0])) is not None:
         settings_tokens = tokens(text)
         conventional = not any(t.kind == "identifier" and t.value in {"projectDir", "includeBuild", "buildFileName"} for t in settings_tokens)
@@ -305,6 +308,12 @@ def gradle_graph(root: Path) -> dict:
             if source:
                 edge(source, target, "candidate_depends_on", "inferred", rel, line, configuration=config)
         script_tokens = tokens(text)
+        if source:
+            roots = custom_roots(script_tokens)
+            if len(root_declarations) + len(roots) <= MAX_ROOTS:
+                root_declarations.extend(('module:' + parent, rel, *entry) for entry in roots)
+            else:
+                graph['diagnostics'].append(dict(kind='custom_source_root_budget_exceeded', path=rel))
         for config, coordinate, line in artifact_dependencies(script_tokens, CONFIG):
             key = artifact(coordinate)
             edge("file:" + rel, key, "declares_artifact", "declared", rel, line, configuration=config)
@@ -349,4 +358,4 @@ def gradle_graph(root: Path) -> dict:
             key = plugin(identity)
             edge('file:' + rel, key, 'candidate_catalog_plugin', 'inferred', rel, line, **extra)
             edge(source, key, 'candidate_requests_plugin', 'inferred', rel, line, **extra)
-    return attach_version_groups(attach_source_sets(graph))
+    return attach_version_groups(attach_custom_roots(attach_source_sets(graph), root_declarations))

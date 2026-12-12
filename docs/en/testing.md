@@ -149,3 +149,6 @@ Added Studio serialization and MCP search/neighbor regressions for external arti
 
 ### JVM-01 — catalog bundles and plugin requests
 2026-12-12: 5/5 isolated `test_gradle_catalog_extras.py` tests passed on Linux / Python 3.13.5 with synthetic library indexes. Covers bundles, plugin versions, missing members, collisions and budgets. Script/graph regressions added, not executed in this commit. Studio/MCP and full acceptance remain OPEN.
+
+### JVM-01 — additive custom source roots
+2026-12-12: 10/10 isolated tests passed in Linux / Python 3.13.5 (`test_gradle_custom_roots.py` and `test_gradle_catalog_extras.py`, unittest discovery). Five custom-root cases cover synthetic tokens, multiple paths, rejection, scope, same-module inventory attachment and idempotence. Actual Gradle lexer/graph integration regression added, not executed here; Studio/MCP and full acceptance remain OPEN.

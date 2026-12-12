@@ -143,6 +143,20 @@ class GradleTests(unittest.TestCase):
             self.assertTrue(all(e['evidence']=='inferred' for e in requests))
             self.assertEqual(graph,gradle_graph(root))
 
+    def test_custom_source_roots_graph(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root/'settings.gradle.kts').write_text('include(":app")')
+            (root/'app/shared/java').mkdir(parents=True)
+            (root/'app/shared/java/Demo.java').write_text('class Demo {}')
+            (root/'app/build.gradle.kts').write_text('android {\n sourceSets { getByName("main") { java.srcDir("shared/java") } }\n}')
+            graph = gradle_graph(root)
+            sid = 'gradle_source_set:module:app:main:java:app/shared/java'
+            self.assertTrue(any(n['id']==sid and n['evidence']=='inferred' for n in graph['nodes']))
+            self.assertTrue(any(e['source']=='file:app/build.gradle.kts' and e['target']==sid and e['kind']=='declares_source_root' and e['line']==2 for e in graph['edges']))
+            self.assertTrue(any(e['source']==sid and e['target']=='file:app/shared/java/Demo.java' and e['kind']=='contains' for e in graph['edges']))
+            self.assertEqual(graph,gradle_graph(root))
+
 
 if __name__ == '__main__':
     unittest.main()
