@@ -105,6 +105,7 @@ def arguments(parser, command, tr):
         add('--library', action='append', type=Path, help=tr('cli_library'))
     if command in {'kotlin', 'build'}:
         add('--kotlin-home', type=Path, help=tr('cli_kotlin_home'))
+        add('--experimental-fir', action='store_true', help=tr('cli_experimental_fir'))
     if command == 'build':
         add('--analyzer', choices=['inventory', 'gradle', 'java', 'binary', 'jvm', 'kotlin'], default='inventory', help=tr('cli_analyzer'))
     if command in {'clone', 'remote-tree'}:

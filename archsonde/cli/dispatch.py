@@ -69,6 +69,10 @@ def main(argv=None) -> int:
             if not args.source_module or not args.source_variant:
                 args.active_parser.error(tr('cli_source_scope_pair'))
             source_cp.update(source_module=args.source_module, source_variant=args.source_variant)
+        if args.command in {'build', 'kotlin'} and args.experimental_fir:
+            if args.command == 'build' and args.analyzer != 'kotlin':
+                args.active_parser.error(tr('cli_kotlin_only'))
+            source_cp['experimental_fir'] = True
         if args.command == "locales":
             if args.save:
                 if language not in catalog.catalogs or fallback not in catalog.catalogs:

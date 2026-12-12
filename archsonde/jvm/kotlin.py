@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""Семантический анализ Kotlin 1.9.0 K1 с Java source roots для разрешения символов."""
+"""Семантический анализ Kotlin 1.9.0: K1 и явно выбранный экспериментальный FIR."""
 import base64
 import hashlib
 import os
@@ -26,7 +26,7 @@ def compiler_jars(home=None):
     return require_k1(home)
 
 
-def kotlin_graph(root, kotlin_home=None, java_executable=None, class_dirs=(), *, manifest=None, manifest_root=None, allowed_roots=(), source_module=None, source_variant=None):
+def kotlin_graph(root, kotlin_home=None, java_executable=None, class_dirs=(), *, manifest=None, manifest_root=None, allowed_roots=(), source_module=None, source_variant=None, experimental_fir=False):
     """Читаем только .kt из ограниченного снимка; без скриптов, Gradle и генерации классов."""
     root = Path(root).resolve(strict=True)
     if not root.is_dir():
@@ -40,8 +40,10 @@ def kotlin_graph(root, kotlin_home=None, java_executable=None, class_dirs=(), *,
     java = str(java_executable) if java_executable is not None else shutil.which('java')
     if not java:
         raise ValueError('JDK 17+ required')
-    helper = Path(__file__).parent / 'KotlinGraph.java'
-    nodes = [dict(id='project', kind='project', name=root.name, path='.', evidence='declared')]
+    frontend = 'fir_1_9_experimental' if experimental_fir else 'k1'
+    analyzer = 'kotlin_' + frontend
+    helper = Path(__file__).parent / ('KotlinFirGraph.java' if experimental_fir else 'KotlinGraph.java')
+    nodes = [dict(id='project', kind='project', name=root.name, path='.', evidence='declared', compiler_frontend=frontend)]
     edges, diagnostics, paths, java_paths, java_roots = [], [], [], [], set()
     java_roots_skipped = 0
     seen = {'project'}
@@ -53,12 +55,12 @@ def kotlin_graph(root, kotlin_home=None, java_executable=None, class_dirs=(), *,
         if key in seen:
             raise ValueError('Duplicate Kotlin graph node')
         seen.add(key)
-        nodes.append(dict(id=key, kind=kind, name=name, path=path, evidence=evidence, analyzer='kotlin_k1', **extra))
+        nodes.append(dict(id=key, kind=kind, name=name, path=path, evidence=evidence, analyzer=analyzer, **extra))
 
     def edge(source, target, kind, path, evidence='declared', **extra):
         if source not in seen or target not in seen:
             raise ValueError('Dangling Kotlin graph edge')
-        edges.append(dict(source=source, target=target, kind=kind, path=path, evidence=evidence, analyzer='kotlin_k1', **extra))
+        edges.append(dict(source=source, target=target, kind=kind, path=path, evidence=evidence, analyzer=analyzer, **extra))
 
     with tempfile.TemporaryDirectory(prefix='archsonde-kotlin-') as tmp:
         work = Path(tmp)
@@ -159,4 +161,4 @@ def kotlin_graph(root, kotlin_home=None, java_executable=None, class_dirs=(), *,
                         edge(source,target,'calls' if evidence=='resolved' else 'candidate_call' if evidence=='inferred' else 'unresolved_call',path,evidence,line=int(line),offset=int(offset),offset_unit='utf16_source',resolution=status)
                     else:
                         raise ValueError('Unknown Kotlin helper record')
-    return dict(schema_version=1,analysis='kotlin_source',nodes=nodes,edges=edges,diagnostics=diagnostics,complete=False,compiler_clean=clean and not diagnostics,compiler_version=version,explicit_class_dirs=dir_count,libraries=library_records,classpath_snapshot=classpath_meta, source_scope=source_scope,java_source_roots=len(java_roots),java_source_roots_skipped=java_roots_skipped,limitations=['Kotlin K1 1.9.0 only; no project build or code generation', 'Named top-level/member declarations and explicit calls; no lambda/local/constructor/initializer/accessor bodies', 'Compiler-selected targets, not runtime dispatch; manual or imported compile classpath, compiler stdlib first; optional static variant source selection', 'JVM identities are conservative: member functions only; suspend, value-class and @JvmName cases are excluded', 'Java source roots are inferred from package/path; mismatches are skipped. Java-to-Kotlin needs explicit compiled Kotlin classes', 'Kotlin 2.x not analyzed'])
+    return dict(schema_version=1,analysis='kotlin_source',nodes=nodes,edges=edges,diagnostics=diagnostics,complete=False,compiler_clean=clean and not diagnostics,compiler_version=version,compiler_frontend=frontend,explicit_class_dirs=dir_count,libraries=library_records,classpath_snapshot=classpath_meta, source_scope=source_scope,java_source_roots=len(java_roots),java_source_roots_skipped=java_roots_skipped,limitations=[('Experimental FIR in Kotlin 1.9.0; language 2.0 preview, API 1.9; no project build or code generation' if experimental_fir else 'Kotlin K1 1.9.0 only; no project build or code generation'), 'Named top-level/member declarations and explicit calls; no lambda/local/constructor/initializer/accessor bodies', 'Compiler-selected targets, not runtime dispatch; manual or imported compile classpath, compiler stdlib first; optional static variant source selection', ('FIR preview emits no JVM identities; local declaration initializers, non-regular calls and generated symbols are omitted' if experimental_fir else 'JVM identities are conservative: member functions only; suspend, value-class and @JvmName cases are excluded'), 'Java source roots are inferred from package/path; mismatches are skipped. Java-to-Kotlin needs explicit compiled Kotlin classes', 'Kotlin 2.x not analyzed'])

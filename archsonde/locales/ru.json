@@ -281,6 +281,8 @@
     "studio_symbol_artifact_matches": "Сопоставленные JVM-ссылки",
     "studio_symbol_artifact_ambiguous": "Неоднозначные JVM-ссылки",
     "studio_symbol_artifact_unmatched": "Несопоставленные JVM-ссылки",
-    "studio_symbol_archive_scan_partial": "Неполное сканирование архивов"
+    "studio_symbol_archive_scan_partial": "Неполное сканирование архивов",
+    "cli_experimental_fir": "Использовать экспериментальный FIR Kotlin 1.9.0 (не стабильный Kotlin 2.x)",
+    "studio_compiler_frontend": "Фронтенд компилятора"
   }
 }

@@ -13,7 +13,7 @@ VERSION = re.compile(r'(\d{1,4})\.(\d{1,4})\.(\d{1,4})(?:[-+][A-Za-z0-9.+-]+)?\Z
 def inspect_distribution(home=None, *, executable=None):
     """Возвращаем стабильные коды состояния; наличие файлов не доказывает работоспособность."""
     report = dict(status='missing', home=None, version=None, family=None,
-                  adapter=None, missing_jars=[], verified=False)
+                  adapter=None, experimental_adapters=[], missing_jars=[], verified=False)
     try:
         if home is None:
             executable = executable if executable is not None else shutil.which('kotlinc')
@@ -48,6 +48,8 @@ def inspect_distribution(home=None, *, executable=None):
         if not path.is_file() or os.pathsep in str(path) or any(ord(c) < 32 for c in str(path)):
             report['missing_jars'].append(name)
     report['status'] = 'invalid_distribution' if report['missing_jars'] else 'ready'
+    if report['status'] == 'ready':
+        report['experimental_adapters'] = ['kotlin_fir_1_9_experimental']
     return report
 
 

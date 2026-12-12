@@ -125,3 +125,16 @@ class KotlinTests(unittest.TestCase):
             self.assertTrue(g['compiler_clean'],g['diagnostics'])
             self.assertEqual({n['path'] for n in g['nodes'] if n['kind']=='file'}, {'app/src/main/java/A.kt','app/src/debug/kotlin/B.kt'})
             self.assertEqual(g['source_scope']['selected_file_count'],2)
+
+    @unittest.skipUnless(ready(), 'Kotlin 1.9.0 and JDK required')
+    def test_experimental_fir_source_graph(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            (root/'A.kt').write_text('fun play(x: Int) {}\nfun play(x: Long) {}\nfun run() { play(1) }\n')
+            graph=kotlin_graph(root,experimental_fir=True)
+            self.assertEqual(graph['compiler_frontend'],'fir_1_9_experimental')
+            self.assertTrue(graph['compiler_clean'],graph['diagnostics'])
+            nodes={n['id']:n for n in graph['nodes']}
+            call=next(e for e in graph['edges'] if e['kind']=='calls')
+            self.assertEqual(nodes[call['target']]['line'],1)
+            self.assertFalse(any(n.get('jvm_identity_evidence') for n in graph['nodes']))

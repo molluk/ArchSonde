@@ -361,3 +361,11 @@ In the existing classpath form select an optional Java/Kotlin source graph analy
 archsonde graph classpath /local/project snapshot.json --allow-root /local/gradle-cache --structure static.json --resolution resolution.json --source-graph java.json --output attributed.json
 archsonde graph studio attributed.json --output attributed.html
 ```
+
+### Experimental FIR on Kotlin 1.9.0
+Enable the experimental FIR checkbox in the Kotlin form (or the Kotlin analyzer in build). Default analysis remains K1. Both require a trusted Kotlin 1.9.0 distribution; installed Kotlin 2.x is still rejected rather than silently falling back. Toolchain inventory lists the experimental adapter without certifying its runtime compatibility. The source graph records `compiler_frontend`. Example paths are illustrative.
+
+```sh
+archsonde graph kotlin /local/project --experimental-fir --kotlin-home /opt/kotlin-1.9.0 --output fir.json
+archsonde graph studio fir.json --output fir.html
+```

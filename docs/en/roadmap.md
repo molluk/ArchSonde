@@ -112,3 +112,5 @@ JVM-01: component-level dependency resolution graph exporter implemented, with c
 JVM-01: exact-coordinate classpath/component graph association implemented, optionally retaining static request links. External symbol attribution, same-revision proof and full integration acceptance remain OPEN.
 
 JVM-01: exact external method attribution to selected JAR/AAR entries implemented using matching manifest and ordered archive hashes. Multiple source graphs, class directory attribution, inheritance lookup, complete compiler provenance and real integration acceptance remain OPEN.
+
+JVM-01: experimental 1.9.0 FIR frontend bridge implemented and tested locally. Stable Kotlin 2.x semantic adapter, JVM identity mapping, Java/library integration and full acceptance remain OPEN. Do not mark stable K2 complete.

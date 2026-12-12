@@ -476,3 +476,8 @@ class KotlinPreflightGuiTests(unittest.TestCase):
         op=next(c for c in operations() if c[0]=='classpath')
         args=parse_args(build_parser(str,'test'),argv_for(op,{'path':'project','manifest':'cp.json','--source-graph':'java graph.json'}))
         self.assertEqual(args.source_graph,Path('java graph.json'))
+
+    def test_experimental_fir_form(self):
+        op=next(c for c in operations() if c[0]=='kotlin')
+        args=parse_args(build_parser(str,'test'),argv_for(op,{'path':'project','--experimental-fir':True}))
+        self.assertTrue(args.experimental_fir)

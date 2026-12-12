@@ -21,6 +21,7 @@ class KotlinToolchainTests(unittest.TestCase):
             result = inspect_distribution(root)
             self.assertEqual((result['status'], result['adapter'], result['family']), ('ready', 'kotlin_k1', 'k1'))
             self.assertFalse(result['verified'])
+            self.assertEqual(result['experimental_adapters'], ['kotlin_fir_1_9_experimental'])
             self.assertEqual(require_k1(root), [root / 'lib' / name for name in K1_JARS])
             which.assert_not_called()
 
@@ -29,6 +30,7 @@ class KotlinToolchainTests(unittest.TestCase):
             root = self.fixture(Path(tmp), '2.2.20')
             result = inspect_distribution(root)
             self.assertEqual((result['status'], result['family'], result['adapter']), ('unsupported_version', 'k2', None))
+            self.assertEqual(result['experimental_adapters'], [])
             with self.assertRaisesRegex(ValueError, '2.2.20'):
                 require_k1(root)
 

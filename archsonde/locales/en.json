@@ -281,6 +281,8 @@
     "studio_symbol_artifact_matches": "Attributed JVM references",
     "studio_symbol_artifact_ambiguous": "Ambiguous JVM references",
     "studio_symbol_artifact_unmatched": "Unmatched JVM references",
-    "studio_symbol_archive_scan_partial": "Archive scan partial"
+    "studio_symbol_archive_scan_partial": "Archive scan partial",
+    "cli_experimental_fir": "Use experimental FIR frontend of Kotlin 1.9.0 (not stable Kotlin 2.x)",
+    "studio_compiler_frontend": "Compiler frontend"
   }
 }

@@ -149,3 +149,14 @@ class GroupedCliTests(unittest.TestCase):
             self.assertEqual(main(['graph','classpath',tmp,str(manifest),'--source-graph',str(src),'--output',str(output)]),0)
             self.assertEqual(attribute.call_args.args[1],source)
             self.assertEqual(attribute.call_args.args[2],manifest)
+
+    @patch('archsonde.cli.dispatch.kotlin_graph')
+    def test_experimental_fir_dispatch(self, kotlin):
+        kotlin.return_value={'fixture':True}
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(main(['graph','kotlin','project','--experimental-fir']),0)
+            self.assertEqual(kotlin.call_args.kwargs,dict(experimental_fir=True))
+            self.assertEqual(main(['graph','build','project','--analyzer','kotlin','--experimental-fir']),0)
+            self.assertEqual(kotlin.call_args.kwargs,dict(experimental_fir=True))
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            main(['graph','build','project','--experimental-fir'])
