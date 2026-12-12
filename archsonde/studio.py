@@ -11,7 +11,7 @@ MAX_NODES = 50000
 MAX_EDGES = 100000
 MAX_DATA = 32 * 1024 * 1024
 LABELS = ('title', 'search', 'nodes', 'incoming', 'outgoing', 'details', 'empty', 'partial',
-          'relations', 'limit', 'kind', 'path', 'evidence', 'line', 'home', 'back', 'forward', 'projects', 'all', 'none', 'export_view', 'view_json', 'project_id', 'errors', 'logs', 'error_match', 'error_candidate', 'error_ancestor', 'error_unmatched', 'error_warning', 'error_truncated', 'error_system', 'error_player', 'error_network', 'error_other', 'error_messages', 'error_search', 'error_source', 'error_nodes')
+          'relations', 'limit', 'kind', 'path', 'evidence', 'line', 'home', 'back', 'forward', 'projects', 'all', 'none', 'export_view', 'view_json', 'project_id', 'errors', 'logs', 'error_match', 'error_candidate', 'error_ancestor', 'error_unmatched', 'error_warning', 'error_truncated', 'error_system', 'error_player', 'error_network', 'error_other', 'error_messages', 'error_search', 'error_source', 'error_nodes', 'source_line')
 
 
 def render_studio(graph, text, language='en', *, log_report=None):
@@ -27,7 +27,7 @@ def render_studio(graph, text, language='en', *, log_report=None):
     labels = {k: text('studio_' + k) for k in LABELS}
     # Не включаем произвольные поля узлов и диагностические сообщения в экспорт.
     data = dict(nodes=[{k: n[k] for k in ('id', 'name', 'kind', 'path', 'line', 'evidence', 'jvm_signature', 'signature', 'project_id', 'sha256', 'class_major', 'class_minor') if k in n} for n in nodes],
-                edges=[{k: e[k] for k in ('source', 'target', 'kind', 'evidence', 'path', 'line', 'resolution', 'link_status', 'offset', 'offset_unit', 'dex_offset', 'opcode', 'reference_index') if k in e} for e in edges],
+                edges=[{k: e[k] for k in ('source', 'target', 'kind', 'evidence', 'path', 'line', 'resolution', 'link_status', 'offset', 'offset_unit', 'dex_offset', 'opcode', 'reference_index', 'source_line', 'source_file', 'line_evidence') if k in e} for e in edges],
                 complete=graph.get('complete'), labels=labels,
                 projects=[{k:p[k] for k in ('id','name') } for p in graph.get('projects',[])],
                 view={k:graph.get('view',{}).get(k) for k in ('projects','focus','search')})

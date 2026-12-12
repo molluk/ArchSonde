@@ -179,6 +179,7 @@
     "cli_library": "Локальная библиотека JAR/AAR (можно повторять; только Java)",
     "cli_jvm": "Построить граф JVM-байткода CLASS, JAR или AAR",
     "cli_dex_calls": "Разобрать инструкции вызова DEX (статические ссылки; только Android-байткод)",
-    "cli_dex_calls_only": "--calls допустим только с --analyzer binary"
+    "cli_dex_calls_only": "--calls допустим только с --analyzer binary",
+    "studio_source_line": "Строка из отладочных данных"
   }
 }

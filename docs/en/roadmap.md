@@ -70,3 +70,5 @@ Cross-project calls: initial exact JVM matching and explicit class directories a
 JAR/AAR Java signature resolution and standalone JVM bytecode graph implemented. REA is a technical reference for native analyzers only, not an external engine. Next: source line mapping, DEX invokes, JNI, Kotlin and Gradle.
 
 Initial DEX instruction call graph implemented; static links exposed in Studio and MCP contract. Next: debug_info source lines, control-flow graph, R8 mapping, native links and Kotlin analysis.
+
+JVM and DEX call debug positions added. Next: separate R8/ProGuard mapping with artifact identity verification, preservation of obfuscated names and ambiguity, then Kotlin and JNI analysis.

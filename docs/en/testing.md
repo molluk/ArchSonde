@@ -109,3 +109,6 @@ Linux, Python 3.13, JDK 21: 13/13 isolated analyzer tests (5 new, 8 previous). R
 
 ### BIN-01 / GUI-01 — DEX calls
 2026-12-12, Linux, Python 3.13.5: 13/13 isolated test_binary, test_dex_calls, test_dex_graph tests passed (4 existing, 9 new). Synthetic DEX: instruction boundaries, switch/array payloads, versions, multi-DEX archive, offsets, SHA-256, ambiguity, external/dynamic calls, malformed method without partial edges, budgets. Not installable APKs. JVM rerun: 5/5, hashes match 5bfb3ab. GUI: 12/12 under Xvfb, actual --calls checkboxes in both forms; external handlers mocked. Android SDK/D8 absent; real APKs, full CLI, new browser/MCP fields, full suite and other OS unverified. No GitHub Actions.
+
+### BIN-01 — debug positions
+2026-12-12, Linux, Python 3.13.5, javac 21.0.12.1: 24/24 isolated tests passed (18 previous, 6 new). Actual javac -g/-g:none, different call lines, ordering/conflicts, JVM table errors, DEX state machine, file change, malformed metadata and budget; synthetic DEX preserves calls on debug failure. Browser projection, current MCP integration, real APKs, full repository suite and R8 remain open. No new commands or checkboxes: positions automatic in existing JVM and DEX --calls analyzers. No GitHub Actions.

@@ -7,6 +7,7 @@ import struct
 import tempfile
 
 from .libraries import MAX_CLASS, stage_libraries
+from .source_positions import jvm_rows, position_lookup, position_fields
 
 MAX_NODES = 50000
 MAX_EDGES = 100000
@@ -158,11 +159,25 @@ def parse_class(data):
     text_budget = 2*1024*1024 - sum(len(d) for _,d in parents)
     if text_budget<0: raise ValueError('Class symbol budget exceeded')
 
-    def attrs(cursor, code_allowed=False):
-        nonlocal calls_budget, text_budget
+    source_file = None
+    source_file_seen = False
+    debug_errors = 0
+
+    def attrs(cursor, code_allowed=False, class_level=False):
+        nonlocal calls_budget, text_budget, source_file, source_file_seen, debug_errors
         calls=[]; has_code=False
         for _ in range(cursor.u2()):
             name=utf(cursor.u2()); raw=cursor.take(cursor.u4())
+            if class_level and name == 'SourceFile':
+                try:
+                    if len(raw) != 2 or source_file_seen:
+                        raise ValueError('Invalid SourceFile')
+                    source_file = utf(int.from_bytes(raw, 'big'))
+                except (ValueError, UnicodeError):
+                    debug_errors += 1
+                    source_file = None
+                source_file_seen = True
+                continue
             if name!='Code' or not code_allowed:
                 continue
             if has_code: raise ValueError('Duplicate Code attribute')
@@ -183,7 +198,23 @@ def parse_class(data):
                 text_budget-=len(name)+len(sig)+len(target or '')
                 if text_budget<0: raise ValueError('Class symbol budget exceeded')
                 calls.append((offset,op,target,name,sig))
-            sub.take(sub.u2()*8); attrs(sub); sub.finish()
+            sub.take(sub.u2()*8)
+            rows = []
+            valid = True
+            for _ in range(sub.u2()):
+                attribute = utf(sub.u2()); value = sub.take(sub.u4())
+                if attribute == 'LineNumberTable' and valid:
+                    try:
+                        rows.extend(jvm_rows(value, size))
+                        if len(rows) > 65535:
+                            raise ValueError('Line table budget exceeded')
+                    except ValueError:
+                        debug_errors += 1
+                        rows = []
+                        valid = False
+            sub.finish()
+            lookup = position_lookup(rows)
+            calls = [(*call, lookup(call[0])) for call in calls]
         return calls
 
     members=[]
@@ -195,8 +226,8 @@ def parse_class(data):
             if text_budget<0 or (name,sig) in seen: raise ValueError('Duplicate or excessive JVM members')
             seen.add((name,sig))
             members.append((kind,flags,name,sig,attrs(c,kind=='method')))
-    attrs(c); c.finish()
-    return dict(owner=owner, major=major, minor=minor, access=access, parents=parents, members=members)
+    attrs(c, class_level=True); c.finish()
+    return dict(owner=owner, major=major, minor=minor, access=access, parents=parents, members=members, source_file=source_file, debug_errors=debug_errors)
 
 
 def jvm_binary_graph(path):
@@ -229,14 +260,17 @@ def jvm_binary_graph(path):
             return
         desc=info['owner']; cid=node('class:'+origin+'#'+desc,'class',desc,origin,descriptor=desc,jvm_descriptor=desc,class_major=info['major'],class_minor=info['minor'],access=info['access'])
         by_class[desc].append(cid); edge(container,cid,'contains',origin,evidence='declared')
+        if info['debug_errors']:
+            diagnostics.append(dict(kind='debug_metadata_skipped', path=origin, count=info['debug_errors']))
         for kind,target in info['parents']:
-            relation((cid,origin,kind,target,None,None,None,None))
+            relation((cid,origin,kind,target,None,None,None,None,None,None))
         for kind,flags,name,sig,calls in info['members']:
             mid=node(cid+'->'+kind+':'+name+sig,kind,name,origin,signature=sig,access=flags)
             edge(cid,mid,'contains',origin,evidence='declared')
             if kind=='method': by_method[(desc,name,sig)].append(mid)
-            for offset,op,target,mname,msig in calls:
-                relation((mid,origin,'call',target,mname,msig,offset,op))
+            for offset,op,target,mname,msig,position in calls:
+                line, file = position or (None, None)
+                relation((mid,origin,'call',target,mname,msig,offset,op,line,info['source_file']))
     node('project','binary_artifact',path.name,'.',format=suffix[1:])
     with tempfile.TemporaryDirectory(prefix='archsonde-jvm-') as tmp:
         if suffix=='.class':
@@ -251,22 +285,23 @@ def jvm_binary_graph(path):
                 for p in sorted(directory.rglob('*.class')):
                     consume(p.read_bytes(),directory.name+'/'+p.relative_to(directory).as_posix(),container)
     if not by_class: raise ValueError('No supported JVM class declarations')
-    for a,origin,kind,target,name,sig,offset,op in pending:
+    for a,origin,kind,target,name,sig,offset,op,line,file in pending:
         if kind!='call':
             matches=by_class.get(target,[])
             b=matches[0] if len(matches)==1 else node('type:'+target,'type_reference',target,'.',descriptor=target)
             edge(a,b,kind,origin,evidence='declared',resolution='symbolic_type')
             continue
+        location = position_fields((line, file) if line is not None else None, 'jvm_line_table')
         if target is None:
             b=node('dynamic:'+a+':'+str(offset),'method_reference',name+sig,origin)
-            edge(a,b,'unresolved_call',origin,evidence='unresolved',offset=offset,opcode=op,resolution='invokedynamic')
+            edge(a,b,'unresolved_call',origin,evidence='unresolved',offset=offset,opcode=op,resolution='invokedynamic',offset_unit='jvm_byte',**location)
             continue
         matches=by_method.get((target,name,sig),[])
         if len(by_class.get(target,[]))==1 and len(matches)==1:
-            edge(a,matches[0],'calls',origin,evidence='declared',offset=offset,opcode=op,resolution='bytecode_symbolic')
+            edge(a,matches[0],'calls',origin,evidence='declared',offset=offset,opcode=op,resolution='bytecode_symbolic',offset_unit='jvm_byte',**location)
         else:
             identity=target+'->'+name+sig
             b=node('external:'+identity,'method_reference',identity,'.')
-            edge(a,b,'candidate_call',origin,evidence='inferred',offset=offset,opcode=op,resolution='inferred_external')
+            edge(a,b,'candidate_call',origin,evidence='inferred',offset=offset,opcode=op,resolution='inferred_external',offset_unit='jvm_byte',**location)
     return dict(schema_version=1,analysis='jvm_binary',complete=False,artifact_sha256=digest,nodes=nodes,edges=edges,diagnostics=diagnostics,
-                limitations=['Static JVM declarations and symbolic invoke operands; no runtime dispatch or reachability', 'No verifier, decompilation, bootstrap target resolution, source lines or Android resource analysis', 'Archive members numbered in staging order; unsupported classes may be skipped'])
+                limitations=['Static JVM declarations and symbolic invoke operands; no runtime dispatch or reachability', 'No verifier, decompilation, bootstrap target resolution, SMAP or Android resource analysis; line tables are unverified source metadata', 'Archive members numbered in staging order; unsupported classes may be skipped'])

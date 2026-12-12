@@ -179,6 +179,7 @@
     "cli_library": "Local JAR/AAR library (repeatable; Java only)",
     "cli_jvm": "Build a JVM bytecode graph from CLASS, JAR or AAR",
     "cli_dex_calls": "Inspect DEX invoke instructions (static references; Android binary only)",
-    "cli_dex_calls_only": "--calls requires --analyzer binary"
+    "cli_dex_calls_only": "--calls requires --analyzer binary",
+    "studio_source_line": "Debug source line"
   }
 }

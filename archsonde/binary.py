@@ -6,6 +6,7 @@ import struct
 import zipfile
 from pathlib import Path
 from .dex_calls import invocation_sites, read_code
+from .source_positions import dex_rows, position_lookup, position_fields
 
 MAX_DEX = 32 * 1024 * 1024
 MAX_TOTAL = 128 * 1024 * 1024
@@ -134,7 +135,7 @@ class Dex:
                         if signature_budget < 0:
                             raise ValueError('DEX signature budget exceeded')
                         methods.append((name, sig, code_off) if include_code else (name, sig))
-            yield owner, parent, interfaces, methods
+            yield owner, parent, interfaces, methods, self.u32(p + 16)
 
 
 def binary_graph(path: Path, include_calls=False):
@@ -148,6 +149,8 @@ def binary_graph(path: Path, include_calls=False):
     classes, relations = {}, []
     definitions, pending = {}, []
     code_left, text_left = MAX_CODE_TOTAL, MAX_CALL_TEXT
+    debug_budget = [2 * 1024 * 1024]
+    debug_skipped = 0
     counts = dict(scanned_methods=0, skipped_methods=0, symbolic=0, external=0, ambiguous=0, dynamic=0)
     def record_skip(origin, method):
         counts['skipped_methods'] += 1
@@ -170,7 +173,7 @@ def binary_graph(path: Path, include_calls=False):
     node('project', 'binary_artifact', path.name, '.', format=suffix[1:])
 
     def dex(data, origin, owner):
-        nonlocal code_left, text_left
+        nonlocal code_left, text_left, debug_skipped
         did = node('dex:' + origin, 'dex', origin, origin, sha256=hashlib.sha256(data).hexdigest())
         edge(owner, did, 'contains', origin)
         # Сначала разбираем DEX целиком, чтобы ошибка не оставила частичные декларации.
@@ -183,7 +186,7 @@ def binary_graph(path: Path, include_calls=False):
         except (ValueError, IndexError, struct.error, UnicodeError):
             diagnostics.append(dict(kind='dex_skipped', path=origin))
             return
-        for desc, parent, interfaces, methods in parsed:
+        for desc, parent, interfaces, methods, file_index in parsed:
             cid = node(did + '#' + desc, 'class', desc, origin, descriptor=desc)
             classes.setdefault(desc, set()).add(cid)
             edge(did, cid, 'contains', origin)
@@ -205,14 +208,25 @@ def binary_graph(path: Path, include_calls=False):
                     code, units = read_code(data, code_off, code_left)
                     code_left -= units
                     found = []
+                    lookup = position_lookup([])
+                    debug_off = reader.u32(code_off + 8)
+                    if debug_off:
+                        try:
+                            default_file = None if file_index == 0xffffffff else reader.string(file_index)
+                            lookup = position_lookup(dex_rows(data, debug_off, units, default_file, reader.string, debug_budget))
+                        except (ValueError, IndexError, struct.error, UnicodeError):
+                            debug_skipped += 1
+                            if debug_skipped <= 1000:
+                                diagnostics.append(dict(kind='debug_metadata_skipped', path=origin, node=mid))
                     for offset, opcode, index in invocation_sites(code, int(data[4:7])):
                         if len(pending)+len(found) >= MAX_CALL_SITES:
                             raise ValueError('DEX call budget exceeded')
                         target = None if opcode >= 0xfa else reader.method(index)
-                        text_left -= len(mid)+len(origin)+sum(map(len, target or ()))
+                        position = lookup(offset)
+                        text_left -= len(mid)+len(origin)+sum(map(len, target or ()))+len((position[1] or '') if position else '')
                         if text_left < 0:
                             raise ValueError('DEX call text budget exceeded')
-                        found.append((mid, origin, code_off+16+offset*2, offset, opcode, index, target))
+                        found.append((mid, origin, code_off+16+offset*2, offset, opcode, index, target, position))
                 except (ValueError, IndexError, struct.error, UnicodeError):
                     record_skip(origin, mid)
                     continue
@@ -271,8 +285,8 @@ def binary_graph(path: Path, include_calls=False):
             tid = 'type-ref:' + target
             node(tid, 'type_reference', target, '.', resolution='ambiguous' if candidates else 'unresolved')
         edge(cid, tid, kind, origin)
-    for source, origin, file_offset, offset, opcode, index, target in pending:
-        extra = dict(offset=offset, offset_unit='dex_code_unit', dex_offset=file_offset, opcode=opcode, reference_index=index)
+    for source, origin, file_offset, offset, opcode, index, target, position in pending:
+        extra = dict(offset=offset, offset_unit='dex_code_unit', dex_offset=file_offset, opcode=opcode, reference_index=index, **position_fields(position, 'dex_debug_info'))
         if target is None:
             resolution = 'invoke_polymorphic' if opcode in (0xfa, 0xfb) else 'invoke_custom'
             tid = node('dynamic:'+source+':'+str(offset), 'method_reference', resolution, origin)
@@ -291,9 +305,9 @@ def binary_graph(path: Path, include_calls=False):
             edge(source, tid, 'candidate_call', origin, 'inferred', resolution='ambiguous' if ambiguous else 'inferred_external', **extra)
             counts['ambiguous' if ambiguous else 'external'] += 1
     return dict(schema_version=1, analysis='android_binary', complete=False, nodes=nodes, edges=edges, diagnostics=diagnostics,
-                call_analysis=dict(enabled=include_calls, **counts),
+                call_analysis=dict(enabled=include_calls, debug_skipped=debug_skipped, **counts),
                 limitations=['DEX 035, 037-040 declarations and optional symbolic invoke operands; no runtime dispatch or reachability',
                              'Only instruction framing checked, not a verifier; unsupported or over-budget methods skipped',
-                             'Dynamic invoke targets and exception control flow not resolved', 
+                             'Dynamic invoke targets and exception control flow not resolved; debug lines are unverified source metadata', 
                              'Bundle directories are not original Gradle modules',
                              'No signature verification, mapping, native analysis or decompilation'])

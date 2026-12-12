@@ -30,3 +30,5 @@
 - Keep the actual GUI button-dispatch regression in tests/test_desktop.py passing for every registered user operation. Test dialogs, confirmation rejection and correct handler dispatch, not just menu existence. Use mocked external handlers by default; live acceptance remains separate.
 
 - REA is a technical reference only. Implement analogous capabilities within ArchSonde Core; no REA dependency, adapter, installation or external engine. Preserve MIT license/copyright if any upstream code is directly reused, and record provenance. Do not equate symbolic bytecode references with executed calls.
+
+- Study open-source implementations and specifications as technical references before building analyzers. Keep ArchSonde independent; document inspected references, use original implementations by default, and retain required attribution/license notices for any direct code reuse. Do not automatically install third-party tools or add dependencies. Separate debug metadata from verified source/build correspondence.

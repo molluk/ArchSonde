@@ -234,3 +234,5 @@ archsonde graph binary app.apk --calls --output android-graph.json
 archsonde graph studio android-graph.json --output android-graph.html
 ```
 Enable the call analysis checkbox in the APK/AAB/DEX form or graph builder with analyzer binary. Without it the declaration-only mode remains. Relations display static instruction positions, not runtime execution.
+
+Existing graph jvm and graph binary --calls commands automatically attach debug line and file metadata when available. Studio and MCP keep these separate from instruction offset and artifact path. Missing debug data means no source line. Source correspondence to a different build is not guaranteed.
