@@ -6,6 +6,15 @@ FIELDS = {'diagnostic': 4, 'coverage': 3, 'class': 7, 'method': 10, 'call': 11}
 CALL_STATES = {'resolved', 'inferred', 'unresolved', 'unindexed_target',
                'resolved_external', 'inferred_external'}
 
+MAX_FIR_TYPE = 4096
+MAX_FIR_PARAMETERS = 255
+
+
+def _valid_type(value):
+    return bool(value) and len(value) <= MAX_FIR_TYPE and not any(
+        ord(ch) < 32 or ord(ch) == 127 for ch in value)
+
+
 def helper_records(stream, version, *, fir=False):
     """Диагностика, одна запись покрытия, объявления и вызовы — строго в этом порядке."""
     coverage = None
@@ -15,7 +24,8 @@ def helper_records(stream, version, *, fir=False):
                   for v in record.rstrip('\n').split('\t')]
         kind = values[0]
         extended = fir and kind in {'class', 'method'} and len(values) == FIELDS[kind] + 1
-        if kind not in FIELDS or (len(values) != FIELDS[kind] and not extended):
+        typed = fir and kind == 'method' and 12 <= len(values) <= 12 + 2 * MAX_FIR_PARAMETERS and len(values) % 2 == 0
+        if kind not in FIELDS or (len(values) != FIELDS[kind] and not extended and not typed):
             raise ValueError('Invalid Kotlin helper record')
         if kind == 'diagnostic':
             if coverage is not None:
@@ -42,10 +52,16 @@ def helper_records(stream, version, *, fir=False):
                     raise ValueError('Unexpected FIR JVM identity')
             elif fir and any(values[6:FIELDS[kind]]):
                 raise ValueError('Unexpected FIR JVM identity')
-        if extended:
-            name = values[-1]
+        if extended or typed:
+            name = values[FIELDS[kind]]
             if not name or len(name) > 4096 or any(ord(ch) < 32 or ord(ch) == 127 for ch in name):
                 raise ValueError('Invalid FIR qualified symbol name')
+        if typed:
+            if coverage != 'clean' or not _valid_type(values[11]):
+                raise ValueError('Invalid FIR return type or coverage')
+            for index in range(12, len(values), 2):
+                if not _valid_type(values[index]) or values[index + 1] not in {'value', 'vararg'}:
+                    raise ValueError('Invalid FIR parameter type')
         yield values
     if coverage is None:
         raise ValueError('Missing Kotlin helper coverage')
