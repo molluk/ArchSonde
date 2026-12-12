@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 import base64
 import unittest
-from archsonde.jvm.kotlin_protocol import helper_records
+from archsonde.jvm.kotlin_protocol import helper_records, fir_type_metadata
 
 
 def encode(*records):
@@ -95,3 +95,43 @@ class KotlinProtocolTests(unittest.TestCase):
             self.parse(CLEAN, (*base, 'Unit'), fir=False)
         with self.assertRaises(ValueError):
             self.parse(CLEAN, (*METHOD[:6], 'LA;', 'run', '()V', '', 'demo.run', 'Unit'))
+
+    def test_function_shape_and_legacy(self):
+        base = (*METHOD, 'demo.run', 'kotlin/Unit')
+        shape = (*base, 'suspend', 'function_kind', 'kotlin/String?', 'extension_receiver',
+                 'demo/Logger', 'context_parameter', 'kotlin/Int', 'value')
+        values = self.parse(CLEAN, shape)[-1]
+        meta = fir_type_metadata(values, '2.2.20')
+        self.assertTrue(meta['kotlin_is_suspend'])
+        self.assertEqual(meta['kotlin_extension_receiver'], 'kotlin/String?')
+        self.assertEqual(meta['kotlin_context_types'], ['demo/Logger'])
+        self.assertEqual(meta['kotlin_context_kind'], 'parameter')
+        self.assertEqual(meta['kotlin_value_parameters'], [{'type':'kotlin/Int','vararg':False}])
+        self.assertNotIn('kotlin_is_suspend', fir_type_metadata(list(base), '2.2.20'))
+        regular = (*base, 'regular', 'function_kind')
+        meta = fir_type_metadata(self.parse(CLEAN, regular)[-1], '2.2.20')
+        self.assertFalse(meta['kotlin_is_suspend'])
+        self.assertIsNone(meta['kotlin_extension_receiver'])
+        self.assertEqual(meta['kotlin_context_types'], [])
+
+    def test_version_specific_context(self):
+        base = (*METHOD, 'demo.run', 'Unit', 'regular', 'function_kind')
+        receiver = (*base, 'Logger', 'context_receiver', 'Logger', 'context_receiver')
+        values = self.parse(('coverage','clean','1.9.0'), receiver, version='1.9.0')[-1]
+        self.assertEqual(fir_type_metadata(values, '1.9.0')['kotlin_context_types'], ['Logger','Logger'])
+        with self.assertRaises(ValueError): self.parse(CLEAN, receiver)
+        with self.assertRaises(ValueError):
+            self.parse(('coverage','clean','1.9.0'), (*base,'Logger','context_parameter'), version='1.9.0')
+
+    def test_shape_validation(self):
+        base = (*METHOD, 'demo.run', 'Unit')
+        for extra in (('invalid','function_kind'), ('String','extension_receiver'),
+                      ('regular','function_kind','String','extension_receiver','Int','extension_receiver'),
+                      ('regular','function_kind','Int','value','Logger','context_parameter'),
+                      ('regular','function_kind','suspend','function_kind'),
+                      ('regular','function_kind','Logger','context_parameter','String','extension_receiver'),
+                      ('regular','function_kind')+('Int','value')*256):
+            with self.subTest(extra=extra[:8]), self.assertRaises(ValueError):
+                self.parse(CLEAN, (*base,*extra))
+        with self.assertRaises(ValueError):
+            self.parse(PARTIAL, (*base,'suspend','function_kind'))
