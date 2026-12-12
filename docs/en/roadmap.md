@@ -124,3 +124,5 @@ JVM-01: pinned stable-compiler Kotlin 2.2.20 K2 adapter candidate and explicit p
 JVM-01: shared Kotlin helper record validation now requires explicit compiler coverage and rejects inconsistent call confidence or unsupported FIR JVM identities. Protocol tests passed; actual K2 semantic and full integration acceptance remain OPEN.
 
 JVM-01: K2 helper compilation and analysis execution are separated with stage-specific diagnostics and an explicit JDK requirement. Runner regressions passed on real Java fixtures; opt-in K2 Java-source and Android variant acceptance cases added but not yet executed. Stable K2 remains OPEN.
+
+JVM-01: FIR 1.9 and pinned K2 helpers now emit qualified source declaration names (`kotlin_symbol_name`, `kotlin_symbol_evidence`). These are not overload identities or JVM signatures; existing source IDs and evidence rules remain unchanged. Protocol tests passed, FIR API probe compiled on 1.9.0. Full semantic acceptance and exact JVM identity mapping remain OPEN.
