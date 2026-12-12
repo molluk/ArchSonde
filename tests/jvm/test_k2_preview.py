@@ -147,3 +147,37 @@ class K2PreviewAcceptanceTests(unittest.TestCase):
             self.assertFalse(any('jvm_signature' in n or 'jvm_descriptor' in n for n in methods.values()))
             self.assertFalse(any('jvm_identity_evidence' in n for n in methods.values()))
             self.assertFalse(list(root.rglob('*.class')))
+
+    def test_fir_source_class_signature_candidates(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            # Methods are read before declarations in the other file.
+            (root/'A.kt').write_text(
+                'package demo\nfun convert(x: Player, y: Outer.Nested?): Outer.Inner? = null\n'
+                'fun arrays(x: Array<Outer.Nested>): List<Player> = emptyList()\n'
+                'fun Api.ext(x: Singleton): Player? = null\n'
+                'fun excluded(x: Id): Id = x\n'
+                'fun generic(x: Generic<String>): Generic<String> = x\n', encoding='utf-8')
+            (root/'Z.kt').write_text(
+                'package demo\nclass Player\nclass Outer { class Nested; inner class Inner }\n'
+                'interface Api\nobject Singleton\n@JvmInline value class Id(val raw: Int)\n'
+                'class Generic<T>\n', encoding='utf-8')
+            graph = kotlin_graph(root, kotlin_home=os.environ['ARCHSONDE_K2_HOME'], k2_preview=True)
+            self.assertTrue(graph['compiler_clean'], graph['diagnostics'])
+            methods = {n['name']: n for n in graph['nodes'] if n['kind'] == 'method'}
+            classes = {n['kotlin_class_id']: n for n in graph['nodes'] if n['kind'] == 'class'}
+            self.assertEqual(classes['demo/Outer.Nested']['kotlin_class_shape'], 'reference')
+            self.assertEqual(classes['demo/Id']['kotlin_class_shape'], 'unsupported')
+            self.assertEqual(classes['demo/Generic']['kotlin_class_shape'], 'unsupported')
+            expected = {
+                'convert': '(Ldemo/Player;Ldemo/Outer$Nested;)Ldemo/Outer$Inner;',
+                'arrays': '([Ldemo/Outer$Nested;)Ljava/util/List;',
+                'ext': '(Ldemo/Api;Ldemo/Singleton;)Ldemo/Player;',
+            }
+            for name, signature in expected.items():
+                self.assertEqual(methods[name]['jvm_signature_candidate'], signature)
+                self.assertEqual(methods[name]['jvm_signature_candidate_evidence'], 'fir_source_class_projection')
+            for name in ('excluded', 'generic'):
+                self.assertNotIn('jvm_signature_candidate', methods[name])
+            self.assertFalse(any('jvm_identity_evidence' in n for n in graph['nodes']))
+            self.assertFalse(list(root.rglob('*.class')))
