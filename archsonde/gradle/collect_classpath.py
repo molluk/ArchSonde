@@ -7,10 +7,12 @@ import subprocess
 import tempfile
 
 from .classpath import CONFIG, MODULE, MAX_ENTRIES, MAX_MANIFEST, _object, _path
+from .resolution import component_fields
 
 TASK = 'archsondeExportClasspath'
 TIMEOUT = 180
 INIT = '''import groovy.json.JsonOutput
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
 
 gradle.projectsEvaluated { g ->
     if (g.parent != null) return
@@ -25,14 +27,28 @@ gradle.projectsEvaluated { g ->
         doLast {
             def cfg = target.configurations.findByName(config)
             if (cfg == null || !cfg.canBeResolved) throw new GradleException('Configuration is not resolvable')
+            // Preserve the file collection order; use the public artifact result API only for identity.
+            def identities = [:].withDefault { [] as Set }
+            cfg.incoming.artifacts.artifacts.each { artifact ->
+                def id = artifact.id.componentIdentifier
+                def coordinate = null
+                if (id instanceof ModuleComponentIdentifier &&
+                    [id.group, id.module, id.version].every { it ==~ /[A-Za-z0-9_][A-Za-z0-9_.+~-]{0,127}/ }) {
+                    coordinate = [kind: 'module', group: id.group, name: id.module, version: id.version]
+                }
+                identities[artifact.file.canonicalPath].add(coordinate)
+            }
             def entries = []
             cfg.files.each { file ->
                 if (entries.size() >= 4096) throw new GradleException('Entry budget exceeded')
                 def kind = file.isDirectory() ? 'class_dir' : file.name.toLowerCase(java.util.Locale.ROOT).endsWith('.jar') ? 'jar' : file.name.toLowerCase(java.util.Locale.ROOT).endsWith('.aar') ? 'aar' : null
                 if (kind == null || !file.exists()) throw new GradleException('Unsupported or missing classpath entry')
-                entries.add([kind: kind, path: file.canonicalPath])
+                def entry = [kind: kind, path: file.canonicalPath]
+                def matches = identities[entry.path]
+                if (matches.size() == 1 && matches.first() != null) entry.component = matches.first()
+                entries.add(entry)
             }
-            def bytes = JsonOutput.toJson([schema_version: 1, module: module, configuration: config, entries: entries]).getBytes('UTF-8')
+            def bytes = JsonOutput.toJson([schema_version: 2, module: module, configuration: config, entries: entries]).getBytes('UTF-8')
             if (bytes.length > 1048576) throw new GradleException('Manifest budget exceeded')
             new File(System.getenv('ARCHSONDE_EXPORT_FILE')).bytes = bytes
         }
@@ -51,7 +67,7 @@ def _validated_result(path, module, configuration):
         raise ValueError('Export manifest budget exceeded')
     data = json.loads(raw.decode('utf-8'), object_pairs_hook=_object)
     if (not isinstance(data, dict) or set(data) != {'schema_version', 'module', 'configuration', 'entries'}
-            or type(data['schema_version']) is not int or data['schema_version'] != 1
+            or type(data['schema_version']) is not int or data['schema_version'] not in (1, 2)
             or data['module'] != module or data['configuration'] != configuration):
         raise ValueError('Export manifest identity mismatch')
     items = data['entries']
@@ -59,8 +75,7 @@ def _validated_result(path, module, configuration):
         raise ValueError('Invalid export entries')
     seen = set()
     for item in items:
-        if not isinstance(item, dict) or set(item) != {'path', 'kind'} or item['kind'] not in ('jar', 'aar', 'class_dir'):
-            raise ValueError('Invalid export entry')
+        component_fields(item, data['schema_version'])
         p = _path(item['path'])
         if not p.is_absolute() or p in seen:
             raise ValueError('Invalid or duplicate exported path')

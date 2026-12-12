@@ -426,10 +426,11 @@ class KotlinPreflightGuiTests(unittest.TestCase):
     def test_classpath_form_roundtrip(self):
         op = next(c for c in operations() if c[0]=='classpath')
         args = parse_args(build_parser(str,'test'),argv_for(op,{'path':'project root','manifest':'snapshot.json',
-            '--allow-root':['cache one','cache two'],'--output':'graph.json'}))
+            '--allow-root':['cache one','cache two'],'--structure':'static.json','--output':'graph.json'}))
         self.assertEqual(args.command,'classpath')
         self.assertEqual(args.allow_root,[Path('cache one'),Path('cache two')])
         self.assertEqual(args.manifest,Path('snapshot.json'))
+        self.assertEqual(args.structure,Path('static.json'))
 
     def test_collect_classpath_form_roundtrip(self):
         op = next(c for c in operations() if c[0]=='collect-classpath')

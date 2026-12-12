@@ -6,6 +6,8 @@ from pathlib import Path
 import re
 import stat
 
+from .resolution import component_fields
+
 MAX_MANIFEST = 1024 * 1024
 MAX_ENTRIES = 4096
 MAX_ARCHIVE_BYTES = 1024 * 1024 * 1024
@@ -54,7 +56,7 @@ def load_classpath(manifest, root, extra_roots=()):
         data = json.loads(raw.decode('utf-8'), object_pairs_hook=_object)
     except (UnicodeError, RecursionError) as exc:
         raise ValueError('Invalid classpath manifest') from exc
-    if not isinstance(data, dict) or set(data) != {'schema_version', 'module', 'configuration', 'entries'} or type(data['schema_version']) is not int or data['schema_version'] != 1:
+    if not isinstance(data, dict) or set(data) != {'schema_version', 'module', 'configuration', 'entries'} or type(data['schema_version']) is not int or data['schema_version'] not in (1, 2):
         raise ValueError('Unsupported classpath manifest schema')
     module, config, items = (data[k] for k in ('module', 'configuration', 'entries'))
     if not isinstance(module, str) or len(module) > 512 or not MODULE.fullmatch(module) or not isinstance(config, str) or not CONFIG.fullmatch(config):
@@ -64,8 +66,7 @@ def load_classpath(manifest, root, extra_roots=()):
     records, paths, seen = [], [], set()
     remaining = MAX_ARCHIVE_BYTES
     for item in items:
-        if not isinstance(item, dict) or set(item) != {'path', 'kind'} or item['kind'] not in ('jar', 'aar', 'class_dir'):
-            raise ValueError('Invalid classpath entry')
+        component = component_fields(item, data['schema_version'])
         kind = item['kind']
         path = _path(item['path'])
         candidate = path if path.is_absolute() else roots[0] / path
@@ -78,7 +79,7 @@ def load_classpath(manifest, root, extra_roots=()):
             raise ValueError('Duplicate classpath entry')
         seen.add(resolved)
         mode = resolved.stat().st_mode
-        record = dict(classpath_entry_kind=kind, name=resolved.name, classpath_index=len(records))
+        record = dict(classpath_entry_kind=kind, name=resolved.name, classpath_index=len(records), **component)
         if kind == 'class_dir':
             if not stat.S_ISDIR(mode):
                 raise ValueError('Expected compiled class directory')
@@ -118,4 +119,5 @@ def classpath_graph(manifest, root, extra_roots=()):
     return dict(schema_version=1, analysis=analyzer, complete=False, nodes=nodes, edges=edges, diagnostics=[],
                 classpath_entry_count=len(records), limitations=['Imported manifest membership is not independently verified Gradle resolution',
                 'Archive bytes hashed; class directories only checked for existence; no class scanning or execution',
+                'Component coordinates, when present, are reported by the manifest, not verified against repository metadata',
                 'Local absolute paths are omitted; no automatic dependency downloads'])

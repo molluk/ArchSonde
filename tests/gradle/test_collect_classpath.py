@@ -32,10 +32,12 @@ class CollectClasspathTests(unittest.TestCase):
         self.assertEqual(kw['env']['ARCHSONDE_EXPORT_CONFIG'], 'debugCompileClasspath')
         init = Path(argv[argv.index('--init-script')+1]).read_text()
         self.assertIn('cfg.files', init)
+        self.assertIn('cfg.incoming.artifacts.artifacts', init)
+        self.assertIn('ModuleComponentIdentifier', init)
         self.assertIn('graph.allTasks', init)
         path = Path(kw['env']['ARCHSONDE_EXPORT_FILE'])
-        path.write_text(json.dumps(dict(schema_version=1, module=':app', configuration='debugCompileClasspath',
-                       entries=[dict(kind='jar', path=str(self.root/'demo.jar'))])))
+        path.write_text(json.dumps(dict(schema_version=2, module=':app', configuration='debugCompileClasspath',
+                       entries=[dict(kind='jar', path=str(self.root/'demo.jar'),component=dict(kind='module',group='demo',name='lib',version='2'))])))
 
     @patch('archsonde.gradle.collect_classpath.subprocess.run')
     def test_requires_permission(self, run):
@@ -50,6 +52,7 @@ class CollectClasspathTests(unittest.TestCase):
         self.assertEqual(result['entry_count'], 1)
         self.assertTrue(result['offline'])
         self.assertEqual(json.loads(self.output.read_text())['module'], ':app')
+        self.assertEqual(json.loads(self.output.read_text())['entries'][0]['component']['version'], '2')
         self.assertEqual(self.output.stat().st_mode & 0o777, 0o600)
 
     @patch('archsonde.gradle.collect_classpath.subprocess.run')

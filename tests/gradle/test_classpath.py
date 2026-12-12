@@ -69,3 +69,13 @@ class ClasspathTests(unittest.TestCase):
     def test_empty_snapshot(self):
         self.write([])
         self.assertEqual(classpath_graph(self.manifest,self.root)['classpath_entry_count'],0)
+
+    def test_component_manifest_v2(self):
+        item = dict(path='demo.jar',kind='jar',component=dict(kind='module',group='example',name='demo',version='2.0'))
+        data = dict(schema_version=2,module=':app',configuration='debugCompileClasspath',entries=[item])
+        self.manifest.write_text(json.dumps(data))
+        node = next(n for n in classpath_graph(self.manifest,self.root)['nodes'] if n['kind']=='classpath_entry')
+        self.assertEqual((node['resolved_group'],node['resolved_name'],node['resolved_version']),('example','demo','2.0'))
+        data['schema_version']=1
+        self.manifest.write_text(json.dumps(data))
+        with self.assertRaises(ValueError): load_classpath(self.manifest,self.root)

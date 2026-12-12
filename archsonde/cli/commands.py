@@ -87,6 +87,7 @@ def arguments(parser, command, tr):
         add('path', type=Path, help=tr('cli_classpath_root'))
         add('manifest', type=Path, help=tr('cli_classpath_manifest'))
         add('--allow-root', action='append', type=Path, help=tr('cli_classpath_extra_root'))
+        add('--structure', type=Path, help=tr('cli_classpath_structure'))
     if command in {'binary', 'build'}:
         add('--calls', action='store_true', help=tr('cli_dex_calls'))
     if command in {'java', 'kotlin', 'build'}:

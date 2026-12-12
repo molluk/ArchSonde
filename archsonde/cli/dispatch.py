@@ -11,6 +11,7 @@ from archsonde.integrations.adapters import clone_repo, devices, doctor, mirror
 from archsonde.core.graph import neighbors, scan
 from archsonde.gradle import gradle_graph
 from archsonde.gradle.classpath import classpath_graph
+from archsonde.gradle.resolution import reconcile_classpath
 from archsonde.gradle.collect_classpath import collect_classpath
 from archsonde.bytecode.binary import binary_graph
 from archsonde.bytecode.jvm_binary import jvm_binary_graph
@@ -89,6 +90,8 @@ def main(argv=None) -> int:
             return 0
         elif args.command == "classpath":
             result = classpath_graph(args.manifest, args.path, args.allow_root)
+            if args.structure is not None:
+                result = reconcile_classpath(load_graph(args.structure), result)
         elif args.command == "merge":
             result = merge_files(args.structure, args.sources)
         elif args.command == "mapping":

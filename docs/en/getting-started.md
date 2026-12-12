@@ -312,3 +312,12 @@ Select a trusted project and locally installed Gradle matching the project, with
 archsonde graph collect-classpath /local/project :app debugCompileClasspath --gradle-executable /opt/gradle/bin/gradle --output snapshot.json --trust-build
 archsonde graph classpath /local/project snapshot.json --allow-root /local/gradle-cache --output classpath-graph.json
 ```
+
+### Compare declared and reported versions
+Export a new schema-2 snapshot with `graph collect-classpath`, then select a static graph from the same project/revision. In the existing classpath desktop form the optional structure field performs the same operation. Match edges show reported versions, not verified direct resolution. An absent match is not an error; older schema-1 snapshots have no component identity.
+
+```sh
+archsonde graph gradle /local/project --output static.json
+archsonde graph classpath /local/project snapshot.json --allow-root /local/gradle-cache --structure static.json --output reconciled.json
+archsonde graph studio reconciled.json --output reconciled.html
+```

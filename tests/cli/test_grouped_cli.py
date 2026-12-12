@@ -73,3 +73,22 @@ class GroupedCliTests(unittest.TestCase):
                     '--gradle-executable','/fixture/gradle','--output',str(output),'--trust-build']),0)
             self.assertEqual(json.loads(output.read_text()),{'fixture':True})
             self.assertEqual(json.loads(stdout.getvalue())['entry_count'],0)
+
+    def test_classpath_reconciliation(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root/'settings.gradle').write_text("include ':app'")
+            (root/'app').mkdir()
+            (root/'app/build.gradle').write_text("android { buildTypes { debug {} } }\ndependencies { implementation 'demo:lib:1' }")
+            (root/'lib.jar').write_bytes(b'synthetic')
+            manifest = root/'snapshot.json'
+            manifest.write_text(json.dumps(dict(schema_version=2,module=':app',configuration='debugCompileClasspath',
+                entries=[dict(kind='jar',path='lib.jar',component=dict(kind='module',group='demo',name='lib',version='2'))])))
+            structure, output = root/'structure.json', root/'result.json'
+            with patch.dict(os.environ, {'ARCHSONDE_CONFIG_DIR':temp}):
+                self.assertEqual(main(['graph','gradle',temp,'--output',str(structure)]),0)
+                self.assertEqual(main(['graph','classpath',temp,str(manifest),'--structure',str(structure),'--output',str(output)]),0)
+            graph = json.loads(output.read_text())
+            self.assertEqual(graph['classpath_match_count'],1)
+            edge = next(e for e in graph['edges'] if e['kind']=='candidate_resolved_artifact')
+            self.assertEqual(edge['resolution'],'different_version')

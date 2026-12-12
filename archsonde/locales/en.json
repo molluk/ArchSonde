@@ -250,6 +250,13 @@
     "cli_collect_executable": "Installed Gradle executable (not wrapper)",
     "cli_collect_output": "New private snapshot JSON",
     "cli_collect_trust": "Trust and execute build configuration and plugins (offline is not a sandbox)",
-    "gui_collect_confirm": "Run trusted Gradle configuration and plugins? Offline limits dependency downloads, not arbitrary build code. A private local snapshot will be written."
+    "gui_collect_confirm": "Run trusted Gradle configuration and plugins? Offline limits dependency downloads, not arbitrary build code. A private local snapshot will be written.",
+    "cli_classpath_structure": "Optional static Gradle graph to compare",
+    "studio_resolved_group": "Reported group",
+    "studio_resolved_name": "Reported artifact name",
+    "studio_resolved_version": "Reported version",
+    "studio_classpath_matches": "Matched requests",
+    "studio_classpath_unmatched_requests": "Requests without match",
+    "studio_classpath_unmatched_entries": "Entries without match"
   }
 }
