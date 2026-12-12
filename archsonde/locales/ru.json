@@ -129,6 +129,20 @@
     "cli_group_logs": "Импорт и анализ журналов",
     "cli_logs_analyze": "Найти ошибки в журнале и сопоставить их с графом",
     "cli_log_file": "Локальный текстовый журнал UTF-8",
-    "cli_log_messages": "Включить исходные сообщения (могут содержать секреты; только локально)"
+    "cli_log_messages": "Включить исходные сообщения (могут содержать секреты; только локально)",
+    "cli_logs_studio": "Создать интерактивную карту ошибок из журнала",
+    "studio_errors": "Ошибки",
+    "studio_logs": "Фрагменты журнала",
+    "studio_error_match": "Совпадение символа",
+    "studio_error_candidate": "Неоднозначный кандидат",
+    "studio_error_ancestor": "Родительский узел",
+    "studio_error_unmatched": "Без сопоставления",
+    "studio_error_warning": "Сборка не сверена. Подсветка показывает совпадения, а не доказанную первопричину.",
+    "studio_error_truncated": "Неполный результат",
+    "studio_error_system": "Системная",
+    "studio_error_player": "Плеер",
+    "studio_error_network": "Сеть",
+    "studio_error_other": "Прочая",
+    "studio_error_messages": "Включён необработанный текст сообщений"
   }
 }

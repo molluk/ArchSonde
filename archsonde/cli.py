@@ -110,6 +110,11 @@ def main(argv=None) -> int:
             full["view"] = initial["view"]
             emit_result(render_studio(full, tr, language), args.output, html=True)
             return 0
+        elif args.command == "logs-studio":
+            graph = load_graph(args.graph)
+            report = inspect_logs(graph, args.log, args.include_messages)
+            emit_result(render_studio(graph, tr, language, log_report=report), args.output, html=True)
+            return 0
         elif args.command == "logs-analyze":
             result = inspect_logs(load_graph(args.graph), args.log, args.include_messages)
         elif args.command == "neighbors":

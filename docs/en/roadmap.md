@@ -56,3 +56,5 @@ Initial workspace-studio: checkboxes and view state export; GUI Save As/autosave
 CLI-01 started: unified command registry, groups, help, suggestions and compatibility. Tab completion, installation and shell/OS matrix OPEN; future features register when implemented.
 
 LOG-01 started: text log import, error list and symbol matching. Studio panels, additional formats, build verification, persistence and agent diagnostics are next.
+
+LOG-01: offline error map and excerpts via logs studio; acceptance, GUI import, saved selection, search, agent tools and build verification remain open.

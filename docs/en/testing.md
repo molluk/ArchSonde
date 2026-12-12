@@ -80,3 +80,5 @@ CLI-01: isolated suite rerun on Linux x86_64/Python 3.13.5 — 12/12 PASS (9 CLI
 
 ### LOG-01 — partial validation
 2026-12-12, Linux x86_64, Python 3.13.5: 7/7 synthetic logs.py tests (`python -m unittest discover -s tests -v` in isolated directory). Three categories, frames, existing edge, overloads, no simple-name match, interleaved threads, omitted messages and limit, malformed graph tested. Full acceptance, real logs, CLI, UI, native and obfuscation remain open.
+
+LOG-01: added browser regression for single/all error selection, clearing highlights and safe excerpt display. Not executed at publication; acceptance open.

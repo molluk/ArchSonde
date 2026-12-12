@@ -11,10 +11,10 @@ MAX_NODES = 50000
 MAX_EDGES = 100000
 MAX_DATA = 32 * 1024 * 1024
 LABELS = ('title', 'search', 'nodes', 'incoming', 'outgoing', 'details', 'empty', 'partial',
-          'relations', 'limit', 'kind', 'path', 'evidence', 'line', 'home', 'back', 'forward', 'projects', 'all', 'none', 'export_view', 'view_json', 'project_id')
+          'relations', 'limit', 'kind', 'path', 'evidence', 'line', 'home', 'back', 'forward', 'projects', 'all', 'none', 'export_view', 'view_json', 'project_id', 'errors', 'logs', 'error_match', 'error_candidate', 'error_ancestor', 'error_unmatched', 'error_warning', 'error_truncated', 'error_system', 'error_player', 'error_network', 'error_other', 'error_messages')
 
 
-def render_studio(graph, text, language='en'):
+def render_studio(graph, text, language='en', *, log_report=None):
     """Проверяем целостность ссылок и экранируем данные отдельно от исполняемого JS."""
     if graph.get('schema_version') != 1:
         raise ValueError('Unsupported graph schema')
@@ -31,6 +31,16 @@ def render_studio(graph, text, language='en'):
                 complete=graph.get('complete'), labels=labels,
                 projects=[{k:p[k] for k in ('id','name') } for p in graph.get('projects',[])],
                 view={k:graph.get('view',{}).get(k) for k in ('projects','focus','search')})
+    # Отчёт создаётся по тому же графу в одной CLI-операции; индексы рёбер не переносим между снимками.
+    if log_report is not None:
+        if log_report.get('analysis') != 'log_inspection' or len(log_report['errors']) > 500:
+            raise ValueError('Invalid log report')
+        for error in log_report['errors']:
+            if any(n not in ids for key in ('node_ids', 'candidate_ids', 'ancestor_ids') for n in error[key]):
+                raise ValueError('Log report references absent nodes')
+            if any(not isinstance(i, int) or not 0 <= i < len(edges) for i in error['edge_indices']):
+                raise ValueError('Log report references absent edges')
+        data['logReport'] = log_report
     encoded = json.dumps(data, ensure_ascii=True, separators=(',', ':')).replace('<', '\\u003c').replace('>', '\\u003e').replace('&', '\\u0026')
     if len(encoded) > MAX_DATA:
         raise ValueError('Studio data budget exceeded')
@@ -44,6 +54,10 @@ def render_studio(graph, text, language='en'):
                  '<div id="project-list"></div><button id="export-view">' + label('export_view') + '</button>'
                  '<label for="view-json" id="view-label" hidden>' + label('view_json') + '</label>'
                  '<textarea id="view-json" readonly hidden></textarea></fieldset>') if data['projects'] else ''
+    inspector = ('<section id="log-inspector"><h2>' + label('errors') + '</h2><p>' + label('error_warning') + '</p>'
+                 '<div class="workspace-actions"><button id="errors-all">' + label('all') + '</button>'
+                 '<button id="errors-none">' + label('none') + '</button></div><div id="error-list"></div>'
+                 '<p id="error-summary" aria-live="polite"></p><h2>' + label('logs') + '</h2><pre id="log-excerpts"></pre></section>') if log_report is not None else ''
     return ('<!doctype html><html lang="' + escape(language) + '"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width, initial-scale=1">'
             '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; script-src \'sha256-' + digest + '\'">'
@@ -53,5 +67,5 @@ def render_studio(graph, text, language='en'):
             '<main><aside>' + workspace + '<h2>' + label('nodes') + '</h2><label for="search">' + label('search') + '</label><input id="search" type="search" autocomplete="off"><p id="count" aria-live="polite"></p><ul id="nodes"></ul></aside>'
             '<section><h2 id="focus-name">' + label('empty') + '</h2><p id="focus-meta"></p><div class="canvas"><svg id="graph" viewBox="0 0 780 480" role="img" aria-label="' + label('relations') + '"></svg></div><p id="limit"></p>'
             '<div class="relations"><div><h3>' + label('incoming') + '</h3><ul id="incoming"></ul></div><div><h3>' + label('outgoing') + '</h3><ul id="outgoing"></ul></div></div></section>'
-            '<aside><h2>' + label('details') + '</h2><dl id="details"></dl></aside></main>'
+            '<aside><h2>' + label('details') + '</h2><dl id="details"></dl></aside>' + inspector + '</main>'
             '<script type="application/json" id="data">' + encoded + '</script><script>' + script + '</script></body></html>')

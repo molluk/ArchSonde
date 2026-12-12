@@ -22,3 +22,5 @@ Initial filter implemented in offline Studio: independent checkboxes, all/none, 
 
 ### Log Inspector
 Alongside graph: error list and log panel; tabs on narrow mobile, resizable panes on tablet/desktop. Independent checkboxes, all/none, click-to-navigate, category/time/project filters, search and context. Color plus text for symbol matches (build unverified), ambiguous candidates and ancestors; only highlight existing edges. Unmapped errors remain visible, no arbitrary node. Local text, explicit original-message viewing, safe export. Persist selection later.
+
+Initial offline error map: independent checkboxes, all/none, focus matched node, combined highlights for symbols, candidates, ancestors and existing edges. Log excerpts appear below graph; adjacent resizable panes, full-log search and GUI import remain pending. Highlights limited to visible neighborhood, other matches marked in node list. Messages omitted by default. Browser acceptance open.

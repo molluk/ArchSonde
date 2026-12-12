@@ -89,3 +89,35 @@ class StudioTests(unittest.TestCase):
                 self.assertEqual(state['projects'], ['app','sdk','adv'])
             finally:
                 browser.close()
+
+    def test_error_map_browser(self):
+        """Проверяем независимый выбор ошибок и подсветку существующего ребра."""
+        try:
+            from playwright.sync_api import sync_playwright
+        except ImportError:
+            self.skipTest('Playwright unavailable')
+        chromium = shutil.which('chromium') or shutil.which('google-chrome')
+        if not chromium:
+            self.skipTest('Local Chromium unavailable')
+        from archsonde.logs import inspect_logs
+        from test_logs import graph
+        g = graph()
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / 'log.txt'
+            path.write_text('ERROR VLC secret\n at demo.Player.play(Player.java:12)\n at demo.Player.run(Player.java:23)\nERROR HTTP failure', encoding='utf-8')
+            report = inspect_logs(g, path)
+            with sync_playwright() as p:
+                browser = p.chromium.launch(executable_path=chromium, args=['--no-sandbox'])
+                try:
+                    page = browser.new_page()
+                    page.set_content(render_studio(g, str, log_report=report))
+                    page.locator('[data-error="error:1"]').check()
+                    self.assertEqual(page.locator('#graph .error-edge').count(), 1)
+                    self.assertNotIn('secret', page.locator('#log-excerpts').inner_text())
+                    page.locator('#errors-all').click()
+                    self.assertEqual(page.locator('#error-list input:checked').count(), 2)
+                    page.locator('#errors-none').click()
+                    self.assertEqual(page.locator('#graph .error-edge').count(), 0)
+                    self.assertEqual(page.locator('#log-excerpts').inner_text(), '')
+                finally:
+                    browser.close()

@@ -163,3 +163,9 @@ archsonde logs --help
 archsonde logs analyze graph.json logcat.txt --output errors.json
 ```
 Graph must contain JVM classes/methods for matching. Categories are heuristic; symbol match does not prove cause. --include-messages includes original excerpt text and can expose secrets; never send to agents without separate review. Default omits messages but symbol names may be sensitive. Keep reports local.
+
+```sh
+archsonde logs analyze graph.json logcat.txt --output errors.json
+archsonde --lang ru logs studio graph.json logcat.txt --output errors.html
+```
+Open errors.html in browser and select errors independently. Report uses the same graph without network transfer. Keep even reduced excerpts private; symbol names may be sensitive. Explicit --include-messages includes messages without guaranteed secret redaction.

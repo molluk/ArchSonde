@@ -129,6 +129,20 @@
     "cli_group_logs": "Import and inspect logs",
     "cli_logs_analyze": "Detect log errors and map them to graph symbols",
     "cli_log_file": "Local UTF-8 log file",
-    "cli_log_messages": "Include original messages (may contain secrets; local use only)"
+    "cli_log_messages": "Include original messages (may contain secrets; local use only)",
+    "cli_logs_studio": "Create an interactive error map from a log",
+    "studio_errors": "Errors",
+    "studio_logs": "Log excerpts",
+    "studio_error_match": "Symbol match",
+    "studio_error_candidate": "Ambiguous candidate",
+    "studio_error_ancestor": "Ancestor node",
+    "studio_error_unmatched": "Unmatched",
+    "studio_error_warning": "Build not verified. Highlights show matches, not proven root causes.",
+    "studio_error_truncated": "Partial result",
+    "studio_error_system": "System",
+    "studio_error_player": "Player",
+    "studio_error_network": "Network",
+    "studio_error_other": "Other",
+    "studio_error_messages": "Raw messages included"
   }
 }
