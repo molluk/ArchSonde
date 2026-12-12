@@ -108,3 +108,5 @@ JVM-01: source adapter consumption of selected compile classpath manifests imple
 JVM-01: static variant-aware selection implemented for Java/Kotlin K1, including active root filtering and classpath identity checking. Evaluated AGP model, generated source selection, dynamic roots and real compiler acceptance remain OPEN.
 
 JVM-01: component-level dependency resolution graph exporter implemented, with constraints and unresolved edges. Live Gradle/AGP acceptance, selected variant details, project identities, resolution reasons and artifact/structural graph reconciliation remain OPEN.
+
+JVM-01: exact-coordinate classpath/component graph association implemented, optionally retaining static request links. External symbol attribution, same-revision proof and full integration acceptance remain OPEN.

@@ -466,3 +466,8 @@ class KotlinPreflightGuiTests(unittest.TestCase):
             'configuration':'debugCompileClasspath','--gradle-executable':'gradle','--output':'graph.json','--trust-build':True}))
         self.assertEqual(args.command,'collect-resolution')
         self.assertTrue(args.trust_build)
+
+    def test_classpath_resolution_form(self):
+        op=next(c for c in operations() if c[0]=='classpath')
+        args=parse_args(build_parser(str,'test'),argv_for(op,{'path':'project','manifest':'cp.json','--resolution':'resolved graph.json'}))
+        self.assertEqual(args.resolution,Path('resolved graph.json'))

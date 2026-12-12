@@ -272,6 +272,10 @@
     "studio_direct_dependencies": "Прямые рёбра зависимостей",
     "studio_transitive_dependencies": "Непрямые рёбра зависимостей",
     "studio_dependency_constraints": "Рёбра ограничений",
-    "studio_unresolved_dependencies": "Неразрешённые рёбра"
+    "studio_unresolved_dependencies": "Неразрешённые рёбра",
+    "cli_classpath_resolution": "Необязательный граф разрешения компонентов Gradle",
+    "studio_resolution_artifact_matches": "Связанные элементы classpath",
+    "studio_resolution_artifact_ambiguous": "Неоднозначные элементы",
+    "studio_resolution_artifact_unmatched": "Элементы без компонента"
   }
 }

@@ -345,3 +345,11 @@ Use the new collect-resolution desktop operation or the corresponding CLI. Selec
 archsonde graph collect-resolution /local/project :app debugCompileClasspath --gradle-executable /opt/gradle/bin/gradle --output resolution.json --trust-build
 archsonde graph studio resolution.json --output resolution.html
 ```
+
+### Join resolved components and artifacts
+Use the optional resolution file field in the existing classpath form. Select a resolution graph and classpath manifest collected for the same module/configuration/revision. The optional static graph preserves declared request links. In Studio follow `candidate_component_artifact` from a resolved component to its archive entry. Example paths are placeholders.
+
+```sh
+archsonde graph classpath /local/project snapshot.json --allow-root /local/gradle-cache --structure static.json --resolution resolution.json --output linked.json
+archsonde graph studio linked.json --output linked.html
+```

@@ -272,6 +272,10 @@
     "studio_direct_dependencies": "Root dependency edges",
     "studio_transitive_dependencies": "Non-root dependency edges",
     "studio_dependency_constraints": "Constraint edges",
-    "studio_unresolved_dependencies": "Unresolved edges"
+    "studio_unresolved_dependencies": "Unresolved edges",
+    "cli_classpath_resolution": "Optional Gradle component resolution graph",
+    "studio_resolution_artifact_matches": "Linked classpath entries",
+    "studio_resolution_artifact_ambiguous": "Ambiguous entries",
+    "studio_resolution_artifact_unmatched": "Entries without component match"
   }
 }

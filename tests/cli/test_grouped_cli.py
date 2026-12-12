@@ -123,3 +123,16 @@ class GroupedCliTests(unittest.TestCase):
             self.assertEqual(main(['graph','collect-resolution','project',':app','debugCompileClasspath',
                 '--gradle-executable','gradle','--output','graph.json','--trust-build']),0)
         self.assertEqual(collect.call_args.kwargs,dict(trust_build=True,resolution_only=True))
+
+    def test_classpath_resolution_link(self):
+        from tests.gradle.test_resolution_links import fixture
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            _, resolved = fixture(root)
+            resolution = root/'resolution.json'
+            resolution.write_text(json.dumps(resolved))
+            result = root/'linked.json'
+            self.assertEqual(main(['graph','classpath',temp,str(root/'cp.json'),'--resolution',str(resolution),'--output',str(result)]),0)
+            graph=json.loads(result.read_text())
+            self.assertEqual(graph['analysis'],'classpath_resolution')
+            self.assertEqual(graph['resolution_artifact_matches'],2)
