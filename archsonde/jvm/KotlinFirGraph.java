@@ -94,8 +94,14 @@ class KotlinFirGraph {
             int offset = d.getSource().getStartOffset();
             String id = "kt:"+path+":"+offset;
             if (d instanceof FirRegularClass c && !c.getName().isSpecial()) {
-                emit("class",id,c.getName().asString(),path,line(f,offset),parent,"",
-                        c.getSymbol().getClassId().asSingleFqName().asString());
+                var classId = c.getSymbol().getClassId();
+                String qualified = classId.asSingleFqName().asString();
+                if (clean) {
+                    boolean reference = !classId.isLocal() && !c.getStatus().isInline()
+                            && !c.getStatus().isExpect() && c.getTypeParameters().isEmpty();
+                    emit("class",id,c.getName().asString(),path,line(f,offset),parent,"",qualified,
+                            classId.asString(),reference ? "reference" : "unsupported");
+                } else emit("class",id,c.getName().asString(),path,line(f,offset),parent,"",qualified);
                 declarations(f,path,c.getDeclarations(),id,ids,bodies,clean);
             } else if (d instanceof FirSimpleFunction m && !m.getName().isSpecial()) {
                 ids.put(m.getSymbol(),id);
