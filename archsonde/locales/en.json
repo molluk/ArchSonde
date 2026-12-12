@@ -153,6 +153,25 @@
     "studio_error_source": "Source",
     "studio_error_nodes": "Affected nodes",
     "cli_group_mcp": "AI agent tool interface",
-    "cli_mcp_serve": "Serve the selected snapshot through local MCP"
+    "cli_mcp_serve": "Serve the selected snapshot through local MCP",
+    "cli_group_gui": "Desktop interface",
+    "cli_gui_launch": "Open the operations panel",
+    "gui_title": "Operations panel",
+    "gui_operations": "Operations",
+    "gui_language_note": "Result language; restart to change window language",
+    "gui_unavailable": "Tk or graphical display unavailable",
+    "gui_browse": "Browse…",
+    "gui_choose_directory": "Choose a directory? No — choose a file.",
+    "gui_config": "Create MCP configuration",
+    "gui_run": "Run",
+    "gui_help": "Help",
+    "gui_open_report": "Open report",
+    "gui_multi_note": "Separate lists with semicolons; use a dash for an empty project filter.",
+    "gui_confirm": "Run the selected operation with these parameters? Check paths, device and access authorization.",
+    "gui_running": "Operation running. For scrcpy, close its window; cancellation is not available yet.",
+    "gui_finished": "Exit code",
+    "gui_execution_failed": "Could not launch handler",
+    "gui_invalid": "Check arguments",
+    "gui_truncated": "Preview truncated. Use an output file."
   }
 }

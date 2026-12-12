@@ -45,3 +45,5 @@ First interactive offline Studio: `python -m archsonde studio GRAPH.json > studi
 Multi-project sessions (`workspace-create`, `workspace-view`, `workspace-update`) and tool discovery (`toolchains`). See getting started.
 
 Grouped CLI: `archsonde --help`, `archsonde project --help`, `archsonde graph --help`, `archsonde tree --help`. Legacy commands preserved; typos suggest corrections without executing them. See [getting started](docs/en/getting-started.md).
+
+Desktop operations panel: `archsonde gui launch` (Tk required). Forms use the shared CLI registry; full Studio remains under development.

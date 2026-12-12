@@ -45,3 +45,5 @@ GPL-3.0-only для приложения и ядра. Независимые SDK
 Мультипроектные сессии (`workspace-create`, `workspace-view`, `workspace-update`) и диагностика инструментов (`toolchains`). См. начало работы.
 
 Групповой CLI: `archsonde --help`, `archsonde project --help`, `archsonde graph --help`, `archsonde tree --help`. Прежние команды сохранены; опечатки дают подсказки, не выполняются автоматически. См. [начало работы](docs/ru/getting-started.md).
+
+Настольная панель операций: `archsonde --lang ru gui launch` (нужен Tk). Формы из общего реестра CLI; полноценный Studio ещё разрабатывается.

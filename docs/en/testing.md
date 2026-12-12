@@ -38,6 +38,7 @@ Living register; stable IDs shared with Russian version. Every PR adds new featu
 | TOOL-01 | P0 | OPEN | Multiple JDK/Gradle/SDK, C++/C# ABI, language/target versions, missing tools, drivers, OS/arch, no global changes |
 | CLI-01 | P0 | OPEN | All groups/help, legacy aliases, command/flag typos, exit codes, JSON/stdout, localization, install/PATH, PowerShell/CMD/Fish/Bash/Zsh, Unicode paths, Tab completion |
 | LOG-01 | P0 | OPEN | Log import, multiple errors, threads, frames, overloads, R8/native, unknown symbols, edges, graph filters, multiselect, persistence, localization, secrets and untrusted data |
+| GUI-01 | P0 | OPEN | All CLI/GUI operations, forms, help, confirmation, results, paths, cancellation, accessibility, OS and mobile parity |
 
 ## Previously recorded partial checks
 Prior stage docs record foundation 7 unit, Gradle 5 unit, Binary 4 synthetic, Remote 4 mock and mobile JVM 22 assertions. Historical records, not a fresh run on current HEAD. Real APIs, APKs, hardware, full UI, Windows/macOS and Android build remain OPEN.
@@ -88,3 +89,6 @@ Six of six isolated unit tests in test_log_batch.py passed on Linux with mocked 
 
 ### AGENT-01 — local MCP server
 2026-12-12, Linux, Python 3.13.5: `python -m unittest discover -s tests -v` (isolated mcp_server.py/test_mcp_server.py), 7/7 unit tests passed. Handshake, tool listing/calls, pagination, cycles/evidence, exclusion of arbitrary fields/raw log messages, hash mismatch, arbitrary file access rejection, malformed JSON and message budget tested. CLI subprocess regression added, not executed. Full real-client acceptance, modern protocols and complete suite remain open. Direct clone blocked by DNS.
+
+### GUI-01 — partial desktop validation
+2026-12-12, Linux x86_64, Python 3.13.5, Tk 8.6: `xvfb-run -a python -m unittest discover -s tests -v` (isolated desktop.py, cli_commands.py and test_desktop.py), 6/6 passed. All operations and actual CLI parser roundtrip, file lists, empty selection, invalid arguments, shell-free mocked execution and a real Tk window (all menu items and MCP config button) tested. Window test skips without a display. Full suite, actual handler launches from window, confirmations, Windows/macOS, mobile interface and accessibility remain unverified. Direct clone blocked by DNS.

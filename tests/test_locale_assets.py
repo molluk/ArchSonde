@@ -49,3 +49,9 @@ class LocaleAssetTests(unittest.TestCase):
         from archsonde.studio import LABELS
         c = Catalog(ROOT / "archsonde/locales")
         self.assertTrue({"studio_" + key for key in LABELS} <= set(c.catalogs["en"]["strings"]))
+
+    def test_desktop_keys(self):
+        c = Catalog(ROOT / "archsonde/locales")
+        source = (ROOT / "archsonde/desktop.py").read_text(encoding="utf-8")
+        keys = set(re.findall(r'\btr\(["\']([a-z_]+)["\']\)', source))
+        self.assertTrue(keys <= set(c.catalogs["en"]["strings"]))

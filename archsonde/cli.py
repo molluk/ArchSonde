@@ -128,6 +128,10 @@ def main(argv=None) -> int:
             snapshot = SnapshotTools(load_graph(args.graph), read_json(args.report) if args.report else None)
             serve(snapshot, sys.stdin.buffer, sys.stdout.buffer, __version__)
             return 0
+        elif args.command == "gui-launch":
+            from .desktop import launch
+            launch(tr, language, fallback, preliminary.locale_dir, catalog.languages())
+            return 0
         elif args.command == "neighbors":
             result = neighbors(json.loads(args.graph.read_text(encoding="utf-8")), args.node)
         elif args.command == "clone":

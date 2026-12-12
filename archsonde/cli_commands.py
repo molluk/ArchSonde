@@ -31,6 +31,7 @@ COMMANDS = (
     ('logs-studio', 'logs', 'studio', 'cli_logs_studio'),
     ('logs-report', 'logs', 'report', 'cli_logs_report'),
     ('mcp-serve', 'mcp', 'serve', 'cli_mcp_serve'),
+    ('gui-launch', 'gui', 'launch', 'cli_gui_launch'),
 )
 ALIASES = {'tree': {'build': 'build', 'show': 'neighbors', 'hierarchy': 'hierarchy', 'studio': 'studio'}}
 
