@@ -422,3 +422,11 @@ class KotlinPreflightGuiTests(unittest.TestCase):
         self.assertEqual(argv, ['tools', 'list', '--kotlin-home=/selected kotlin'])
         self.assertEqual(parse_args(build_parser(str, 'test'), argv).kotlin_home,
                          Path('/selected kotlin'))
+
+    def test_classpath_form_roundtrip(self):
+        op = next(c for c in operations() if c[0]=='classpath')
+        args = parse_args(build_parser(str,'test'),argv_for(op,{'path':'project root','manifest':'snapshot.json',
+            '--allow-root':['cache one','cache two'],'--output':'graph.json'}))
+        self.assertEqual(args.command,'classpath')
+        self.assertEqual(args.allow_root,[Path('cache one'),Path('cache two')])
+        self.assertEqual(args.manifest,Path('snapshot.json'))

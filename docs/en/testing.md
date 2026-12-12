@@ -166,3 +166,6 @@ Six isolated tests of `variants.py` and `test_variants.py` ran successfully on L
 
 ### JVM-01 — literal root replacements
 2026-12-12: 11/11 isolated tests passed (`python -m unittest discover -s tests -t . -v`, six new and five existing custom-root cases). Tested replacement implementation and test blobs: `223f7b801cd66a8083bf5020fe898c9d1fcc277c` and `dac9025c91536d360742c6c5ef38dc94eedaa9e3`; previous custom-root blobs unchanged. Order, empty lists, rejected expressions, module/language isolation, physical evidence and idempotence covered. Real-lexer/variant graph regression added, not executed here. Studio/MCP, wheel and full acceptance OPEN.
+
+### JVM-01 — local classpath snapshot
+2026-12-12, Linux / Python 3.13.5: 5/5 isolated tests executed with `python -m unittest discover -s tests -v`, testing manifest order, hashing, privacy of absolute paths, allowed-root validation and symlink escape rejection, duplicate/schema/budget checks and empty snapshot. Tested Git blobs: `89afc436f677a5fc133d6760e43695bd8ca61366` and `43ed4e7b86278f4d2d471e959ce3e88fa2e17bd1`. CLI/desktop and locale regression tests added, not executed on the complete repository; real Gradle export, compiler integration, Studio/MCP and full acceptance OPEN.

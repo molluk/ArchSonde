@@ -230,7 +230,7 @@ def launch(tr, language, fallback, locale_dir=None, languages=()):
                             except ValueError:
                                 messagebox.showerror('ArchSonde', tr('gui_invalid') + ': ' + name)
                                 return
-                        elif name == '--class-dir':
+                        elif name in ('--class-dir', '--allow-root'):
                             directory = filedialog.askdirectory()
                             if not directory:
                                 return
@@ -242,6 +242,8 @@ def launch(tr, language, fallback, locale_dir=None, languages=()):
                             except ValueError:
                                 messagebox.showerror('ArchSonde', tr('gui_invalid') + ': ' + name)
                                 return
+                        elif name == 'path' and current[0] == 'classpath':
+                            value = filedialog.askdirectory()
                         elif name == 'path' and current[0] == 'jvm':
                             value = filedialog.askopenfilename(filetypes=[('JVM', '*.class *.jar *.aar')])
                         elif name == 'path' and current[0] not in ('binary',):

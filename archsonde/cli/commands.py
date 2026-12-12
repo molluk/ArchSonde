@@ -12,6 +12,7 @@ COMMANDS = (
     ('remote-tree', 'project', 'remote-tree', 'cli_remote_tree'),
     ('build', 'graph', 'build', 'cli_build'),
     ('gradle', 'graph', 'gradle', 'cli_gradle'),
+    ('classpath', 'graph', 'classpath', 'cli_classpath'),
     ('java', 'graph', 'java', 'cli_java'),
     ('kotlin', 'graph', 'kotlin', 'cli_kotlin'),
     ('binary', 'graph', 'binary', 'cli_binary'),
@@ -70,10 +71,14 @@ class HintParser(argparse.ArgumentParser):
 def arguments(parser, command, tr):
     """Аргументы регистрируются один раз логически и доступны во всех алиасах."""
     add = parser.add_argument
-    if command in {'scan', 'gradle', 'java', 'binary', 'jvm', 'build', 'remote-tree', 'compare', 'neighbors', 'hierarchy', 'studio', 'workspace-view', 'workspace-studio', 'logs-analyze', 'logs-studio', 'logs-report', 'mapping', 'kotlin', 'merge'}:
+    if command in {'scan', 'gradle', 'java', 'binary', 'jvm', 'build', 'remote-tree', 'compare', 'neighbors', 'hierarchy', 'studio', 'workspace-view', 'workspace-studio', 'logs-analyze', 'logs-studio', 'logs-report', 'mapping', 'kotlin', 'merge', 'classpath'}:
         add('--output', type=Path, help=tr('cli_output_file'))
     if command in {'scan', 'gradle', 'binary', 'jvm', 'java', 'kotlin', 'build'}:
         add('path', type=Path, help=tr('cli_path'))
+    if command == 'classpath':
+        add('path', type=Path, help=tr('cli_classpath_root'))
+        add('manifest', type=Path, help=tr('cli_classpath_manifest'))
+        add('--allow-root', action='append', type=Path, help=tr('cli_classpath_extra_root'))
     if command in {'binary', 'build'}:
         add('--calls', action='store_true', help=tr('cli_dex_calls'))
     if command in {'java', 'kotlin', 'build'}:

@@ -42,3 +42,18 @@ class GroupedCliTests(unittest.TestCase):
         self.assertEqual(exc.exception.code, 2)
         scan.assert_not_called()
         java.assert_not_called()
+
+    def test_classpath_import(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root/'classes').mkdir()
+            manifest = root/'classpath.json'
+            manifest.write_text(json.dumps(dict(schema_version=1,module=':app',configuration='debugCompileClasspath',
+                entries=[dict(kind='class_dir',path='classes')])),encoding='utf-8')
+            out = root/'graph.json'
+            with patch.dict(os.environ, {'ARCHSONDE_CONFIG_DIR': temp}):
+                self.assertEqual(main(['graph','classpath',temp,str(manifest),'--output',str(out)]),0)
+            result=json.loads(out.read_text(encoding='utf-8'))
+            self.assertEqual(result['classpath_entry_count'],1)
+            self.assertEqual(result['analysis'],'classpath_manifest')
+            self.assertNotIn(temp,json.dumps(result))

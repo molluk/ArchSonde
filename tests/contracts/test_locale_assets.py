@@ -55,3 +55,9 @@ class LocaleAssetTests(unittest.TestCase):
         source = (ROOT / "archsonde/ui/desktop.py").read_text(encoding="utf-8")
         keys = set(re.findall(r'\btr\(["\']([a-z_]+)["\']\)', source))
         self.assertTrue(keys <= set(c.catalogs["en"]["strings"]))
+
+    def test_builtin_locale_no_misplaced_keys(self):
+        import json
+        for name in ('en','ru'):
+            raw=json.loads((ROOT/'archsonde/locales'/f'{name}.json').read_text(encoding='utf-8'))
+            self.assertEqual(set(raw),{'locale','name','strings'})

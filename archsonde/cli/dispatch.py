@@ -10,6 +10,7 @@ from .. import __version__
 from archsonde.integrations.adapters import clone_repo, devices, doctor, mirror
 from archsonde.core.graph import neighbors, scan
 from archsonde.gradle import gradle_graph
+from archsonde.gradle.classpath import classpath_graph
 from archsonde.bytecode.binary import binary_graph
 from archsonde.bytecode.jvm_binary import jvm_binary_graph
 from archsonde.bytecode.mapping import annotate_mapping
@@ -80,6 +81,8 @@ def main(argv=None) -> int:
             result = scan(args.path)
         elif args.command == "gradle":
             result = gradle_graph(args.path)
+        elif args.command == "classpath":
+            result = classpath_graph(args.manifest, args.path, args.allow_root)
         elif args.command == "merge":
             result = merge_files(args.structure, args.sources)
         elif args.command == "mapping":
