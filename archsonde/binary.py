@@ -1,14 +1,19 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Ограниченный read-only граф Android-артефакта; не верификатор и не декомпилятор."""
+import hashlib
 import re
 import struct
 import zipfile
 from pathlib import Path
+from .dex_calls import invocation_sites, read_code
 
 MAX_DEX = 32 * 1024 * 1024
 MAX_TOTAL = 128 * 1024 * 1024
 MAX_ENTRIES = 20000
 MAX_SYMBOLS = 100000
+MAX_CODE_TOTAL = 2_000_000
+MAX_CALL_SITES = 50_000
+MAX_CALL_TEXT = 8 * 1024 * 1024
 DEX_NAME = re.compile(r'classes(?:[2-9]|[1-9][0-9]+)?\.dex\Z')
 
 
@@ -86,7 +91,7 @@ class Dex:
         sig = '(' + ''.join(self.types(self.u32(proto + 8))) + ')' + self.typename(self.u32(proto + 4))
         return owner, name, sig
 
-    def classes(self):
+    def classes(self, include_code=False):
         """Извлекаем объявления классов, наследования и методов из class_data_item."""
         budget = MAX_SYMBOLS
         type_budget = MAX_SYMBOLS
@@ -121,18 +126,18 @@ class Dex:
                         delta, off = self.uleb(off)
                         index += delta
                         _, off = self.uleb(off)
-                        _, off = self.uleb(off)
+                        code_off, off = self.uleb(off)
                         actual_owner, name, sig = self.method(index)
                         if actual_owner != owner:
                             raise ValueError('Method owner mismatch')
                         signature_budget -= len(name) + len(sig)
                         if signature_budget < 0:
                             raise ValueError('DEX signature budget exceeded')
-                        methods.append((name, sig))
+                        methods.append((name, sig, code_off) if include_code else (name, sig))
             yield owner, parent, interfaces, methods
 
 
-def binary_graph(path: Path):
+def binary_graph(path: Path, include_calls=False):
     """Строим граф артефакта без распаковки на диск и выполнения приложения."""
     path = path.resolve(strict=True)
     suffix = path.suffix.lower()
@@ -141,6 +146,13 @@ def binary_graph(path: Path):
     nodes, edges, diagnostics = [], [], []
     seen = set()
     classes, relations = {}, []
+    definitions, pending = {}, []
+    code_left, text_left = MAX_CODE_TOTAL, MAX_CALL_TEXT
+    counts = dict(scanned_methods=0, skipped_methods=0, symbolic=0, external=0, ambiguous=0, dynamic=0)
+    def record_skip(origin, method):
+        counts['skipped_methods'] += 1
+        if counts['skipped_methods'] <= 1000:
+            diagnostics.append(dict(kind='code_skipped', path=origin, node=method))
 
     def node(key, kind, name, origin, **extra):
         if key not in seen:
@@ -150,19 +162,24 @@ def binary_graph(path: Path):
             nodes.append(dict(id=key, kind=kind, name=name, path=origin, evidence='declared', analyzer='android_binary', **extra))
         return key
 
-    def edge(source, target, kind, origin):
+    def edge(source, target, kind, origin, evidence='declared', **extra):
         if len(edges) >= MAX_SYMBOLS * 2:
             raise ValueError('Graph edge budget exceeded')
-        edges.append(dict(source=source, target=target, kind=kind, path=origin, evidence='declared', analyzer='android_binary'))
+        edges.append(dict(source=source, target=target, kind=kind, path=origin, evidence=evidence, analyzer='android_binary', **extra))
 
     node('project', 'binary_artifact', path.name, '.', format=suffix[1:])
 
     def dex(data, origin, owner):
-        did = node('dex:' + origin, 'dex', origin, origin)
+        nonlocal code_left, text_left
+        did = node('dex:' + origin, 'dex', origin, origin, sha256=hashlib.sha256(data).hexdigest())
         edge(owner, did, 'contains', origin)
         # Сначала разбираем DEX целиком, чтобы ошибка не оставила частичные декларации.
         try:
-            parsed = list(Dex(data).classes())
+            reader = Dex(data)
+            parsed = list(reader.classes(include_calls))
+            if len({item[0] for item in parsed}) != len(parsed) or any(
+                len({(m[0], m[1]) for m in item[3]}) != len(item[3]) for item in parsed):
+                raise ValueError('Duplicate DEX declaration')
         except (ValueError, IndexError, struct.error, UnicodeError):
             diagnostics.append(dict(kind='dex_skipped', path=origin))
             return
@@ -173,9 +190,34 @@ def binary_graph(path: Path):
             for target, kind in [(parent, 'inherits')] + [(t, 'implements') for t in interfaces]:
                 if target:
                     relations.append((cid, target, kind, origin))
-            for name, sig in methods:
+            for method in methods:
+                name, sig = method[:2]
                 mid = node(cid + '->' + name + sig, 'method', name, origin, signature=sig)
                 edge(cid, mid, 'contains', origin)
+                if not include_calls:
+                    continue
+                definitions.setdefault((desc, name, sig), set()).add(mid)
+                code_off = method[2]
+                if not code_off:
+                    continue
+                # Только после полного успешного разбора метода публикуем его вызовы.
+                try:
+                    code, units = read_code(data, code_off, code_left)
+                    code_left -= units
+                    found = []
+                    for offset, opcode, index in invocation_sites(code, int(data[4:7])):
+                        if len(pending)+len(found) >= MAX_CALL_SITES:
+                            raise ValueError('DEX call budget exceeded')
+                        target = None if opcode >= 0xfa else reader.method(index)
+                        text_left -= len(mid)+len(origin)+sum(map(len, target or ()))
+                        if text_left < 0:
+                            raise ValueError('DEX call text budget exceeded')
+                        found.append((mid, origin, code_off+16+offset*2, offset, opcode, index, target))
+                except (ValueError, IndexError, struct.error, UnicodeError):
+                    record_skip(origin, mid)
+                    continue
+                counts['scanned_methods'] += 1
+                pending.extend(found)
 
     if suffix == '.dex':
         with path.open('rb') as stream:
@@ -229,7 +271,29 @@ def binary_graph(path: Path):
             tid = 'type-ref:' + target
             node(tid, 'type_reference', target, '.', resolution='ambiguous' if candidates else 'unresolved')
         edge(cid, tid, kind, origin)
-    return dict(schema_version=1, analysis='android_binary', nodes=nodes, edges=edges, diagnostics=diagnostics,
-                limitations=['DEX 035, 037-040 declarations only; no instruction-level call graph',
+    for source, origin, file_offset, offset, opcode, index, target in pending:
+        extra = dict(offset=offset, offset_unit='dex_code_unit', dex_offset=file_offset, opcode=opcode, reference_index=index)
+        if target is None:
+            resolution = 'invoke_polymorphic' if opcode in (0xfa, 0xfb) else 'invoke_custom'
+            tid = node('dynamic:'+source+':'+str(offset), 'method_reference', resolution, origin)
+            edge(source, tid, 'unresolved_call', origin, 'unresolved', resolution=resolution, **extra)
+            counts['dynamic'] += 1
+            continue
+        desc, name, sig = target
+        candidates = definitions.get(target, set())
+        ambiguous = len(classes.get(desc, set())) > 1 or len(candidates) > 1
+        if len(candidates) == 1 and not ambiguous:
+            edge(source, next(iter(candidates)), 'calls', origin, resolution='bytecode_symbolic', **extra)
+            counts['symbolic'] += 1
+        else:
+            identity = desc+'->'+name+sig
+            tid = node('external:'+identity, 'method_reference', identity, '.')
+            edge(source, tid, 'candidate_call', origin, 'inferred', resolution='ambiguous' if ambiguous else 'inferred_external', **extra)
+            counts['ambiguous' if ambiguous else 'external'] += 1
+    return dict(schema_version=1, analysis='android_binary', complete=False, nodes=nodes, edges=edges, diagnostics=diagnostics,
+                call_analysis=dict(enabled=include_calls, **counts),
+                limitations=['DEX 035, 037-040 declarations and optional symbolic invoke operands; no runtime dispatch or reachability',
+                             'Only instruction framing checked, not a verifier; unsupported or over-budget methods skipped',
+                             'Dynamic invoke targets and exception control flow not resolved', 
                              'Bundle directories are not original Gradle modules',
                              'No signature verification, mapping, native analysis or decompilation'])

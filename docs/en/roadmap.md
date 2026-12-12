@@ -68,3 +68,5 @@ GUI-01 started: desktop operations panel generated from the shared command regis
 Cross-project calls: initial exact JVM matching and explicit class directories available; library version verification, Gradle classpath, Kotlin and structural graph merging remain pending.
 
 JAR/AAR Java signature resolution and standalone JVM bytecode graph implemented. REA is a technical reference for native analyzers only, not an external engine. Next: source line mapping, DEX invokes, JNI, Kotlin and Gradle.
+
+Initial DEX instruction call graph implemented; static links exposed in Studio and MCP contract. Next: debug_info source lines, control-flow graph, R8 mapping, native links and Kotlin analysis.

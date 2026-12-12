@@ -58,7 +58,11 @@ def main(argv=None) -> int:
         elif args.command == "build":
             if (args.java_executable is not None or args.class_dir or args.library) and args.analyzer != "java":
                 args.active_parser.error(tr("cli_java_only"))
-            if args.analyzer == "java":
+            if args.calls and args.analyzer != "binary":
+                args.active_parser.error(tr("cli_dex_calls_only"))
+            if args.analyzer == "binary":
+                result = binary_graph(args.path, args.calls)
+            elif args.analyzer == "java":
                 result = java_graph(args.path, args.java_executable, args.class_dir, args.library)
             else:
                 result = {"inventory": scan, "gradle": gradle_graph, "binary": binary_graph, "jvm": jvm_binary_graph}[args.analyzer](args.path)
@@ -69,7 +73,7 @@ def main(argv=None) -> int:
         elif args.command == "jvm":
             result = jvm_binary_graph(args.path)
         elif args.command == "binary":
-            result = binary_graph(args.path)
+            result = binary_graph(args.path, args.calls)
         elif args.command == "remote-tree":
             result = remote_tree(args.url, args.provider, args.ref, args.token_env)
         elif args.command == "compare":

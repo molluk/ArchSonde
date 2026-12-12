@@ -7,8 +7,8 @@ from collections import Counter, defaultdict, deque
 PROTOCOL = '2025-06-18'
 MAX_MESSAGE = 256 * 1024
 MAX_RESULT = 256 * 1024
-NODE_FIELDS = ('id', 'kind', 'name', 'path', 'line', 'evidence', 'project_id', 'jvm_descriptor', 'jvm_name', 'jvm_signature', 'descriptor', 'signature')
-EDGE_FIELDS = ('source', 'target', 'kind', 'evidence', 'path', 'line', 'resolution')
+NODE_FIELDS = ('id', 'kind', 'name', 'path', 'line', 'evidence', 'project_id', 'jvm_descriptor', 'jvm_name', 'jvm_signature', 'descriptor', 'signature', 'sha256', 'class_major', 'class_minor')
+EDGE_FIELDS = ('source', 'target', 'kind', 'evidence', 'path', 'line', 'resolution', 'link_status', 'offset', 'offset_unit', 'dex_offset', 'opcode', 'reference_index')
 CALLS = {'calls', 'candidate_call', 'unresolved_call', 'observed_call'}
 STR = {'type': 'string', 'minLength': 1, 'maxLength': 4096}
 LIMIT = {'type': 'integer', 'minimum': 1, 'maximum': 100, 'default': 30}

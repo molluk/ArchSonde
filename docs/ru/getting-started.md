@@ -228,3 +228,9 @@ archsonde graph studio sdk.json --output sdk.html
 archsonde graph compare source.json sdk.json --html --output compare.html
 ```
 Новая операция «Построить граф JVM-байткода» есть в настольном меню: выберите CLASS, JAR или AAR. JDK не нужен для анализа готового файла. Это самостоятельный граф библиотеки (в отличие от --library, который только дополняет classpath Java-анализатора). Сравнение сопоставляет идентичности, не тела методов. Используйте только доверенные артефакты. REA не требуется.
+
+```sh
+archsonde graph binary app.apk --calls --output android-graph.json
+archsonde graph studio android-graph.json --output android-graph.html
+```
+В настольной форме анализа APK/AAB/DEX либо построителя графа с анализатором binary включите флажок анализа вызовов. Без флажка сохраняется прежний режим деклараций. В списке связей доступны статические позиции инструкций, не фактическое выполнение.

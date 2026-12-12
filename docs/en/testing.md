@@ -106,3 +106,6 @@ Linux, Python 3.13, JDK 21: 13/13 isolated analyzer tests (5 new, 8 previous). R
 
 ### BIN-01 / GUI-01 — native JVM bytecode
 2026-12-12, Linux, Python 3.13.5, javac 21.0.12.1: 5/5 isolated test_jvm_binary tests passed. Real .class, JAR and AAR: hash, fields, exact overload, external call, invokedynamic, partial coverage; instruction boundaries, wide, tableswitch, malformed data and trailing bytes. 11/11 isolated GUI tests under Xvfb passed including artifact picker and all-form regression (mocked executors). Two source/DEX to JVM matching and ambiguity regressions added, not run on complete checkout. Full CLI/browser, real Android SDK, Kotlin bytecode and other OS acceptance open. REA not installed; no REA code incorporated.
+
+### BIN-01 / GUI-01 — DEX calls
+2026-12-12, Linux, Python 3.13.5: 13/13 isolated test_binary, test_dex_calls, test_dex_graph tests passed (4 existing, 9 new). Synthetic DEX: instruction boundaries, switch/array payloads, versions, multi-DEX archive, offsets, SHA-256, ambiguity, external/dynamic calls, malformed method without partial edges, budgets. Not installable APKs. JVM rerun: 5/5, hashes match 5bfb3ab. GUI: 12/12 under Xvfb, actual --calls checkboxes in both forms; external handlers mocked. Android SDK/D8 absent; real APKs, full CLI, new browser/MCP fields, full suite and other OS unverified. No GitHub Actions.

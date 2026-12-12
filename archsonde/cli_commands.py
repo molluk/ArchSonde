@@ -71,6 +71,8 @@ def arguments(parser, command, tr):
         add('--output', type=Path, help=tr('cli_output_file'))
     if command in {'scan', 'gradle', 'binary', 'jvm', 'java', 'build'}:
         add('path', type=Path, help=tr('cli_path'))
+    if command in {'binary', 'build'}:
+        add('--calls', action='store_true', help=tr('cli_dex_calls'))
     if command in {'java', 'build'}:
         add('--java-executable', type=Path, help=tr('cli_java_executable'))
         add('--class-dir', action='append', type=Path, help=tr('cli_class_dir'))

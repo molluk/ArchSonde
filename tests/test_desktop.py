@@ -286,3 +286,33 @@ class DesktopTests(unittest.TestCase):
                 launch(str, 'en', 'ru')
         finally:
             root.destroy()
+
+    def test_dex_call_checkbox(self):
+        """Флажок анализа DEX-вызовов формирует тот же аргумент, что CLI."""
+        try:
+            import tkinter as tk
+            from tkinter import ttk
+            root = tk.Tk()
+        except Exception:
+            self.skipTest('Tk display unavailable')
+        try:
+            def children(w):
+                for c in w.winfo_children():
+                    yield c
+                    yield from children(c)
+            def inspect():
+                root.update()
+                tree = next(w for w in children(root) if isinstance(w, ttk.Treeview))
+                for opid in ('binary', 'build'):
+                    tree.selection_set(opid); root.update()
+                    check = next(w for w in children(root) if w.winfo_name() == 'arg_calls')
+                    self.assertFalse(root.getboolean(root.getvar(check.cget('variable'))))
+                    check.invoke()
+                    op = next(c for c in operations() if c[0] == opid)
+                    values = {'path':'fixture.apk', '--calls':root.getboolean(root.getvar(check.cget('variable')))}
+                    if opid == 'build': values['--analyzer']='binary'
+                    self.assertTrue(parse_args(build_parser(str, 'test'), argv_for(op, values)).calls)
+            with patch('tkinter.Tk', return_value=root), patch.object(root, 'mainloop', side_effect=inspect):
+                launch(str, 'en', 'ru')
+        finally:
+            root.destroy()

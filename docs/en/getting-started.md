@@ -228,3 +228,9 @@ archsonde graph studio sdk.json --output sdk.html
 archsonde graph compare source.json sdk.json --html --output compare.html
 ```
 The new JVM bytecode graph action is in the desktop menu: pick CLASS, JAR or AAR. No JDK required for a compiled artifact. Unlike --library, which supplements Java analyzer classpath, this builds a standalone library graph. Compare matches identities, not method bodies. Trusted artifacts only. REA not required.
+
+```sh
+archsonde graph binary app.apk --calls --output android-graph.json
+archsonde graph studio android-graph.json --output android-graph.html
+```
+Enable the call analysis checkbox in the APK/AAB/DEX form or graph builder with analyzer binary. Without it the declaration-only mode remains. Relations display static instruction positions, not runtime execution.
