@@ -126,3 +126,5 @@ JVM-01: shared Kotlin helper record validation now requires explicit compiler co
 JVM-01: K2 helper compilation and analysis execution are separated with stage-specific diagnostics and an explicit JDK requirement. Runner regressions passed on real Java fixtures; opt-in K2 Java-source and Android variant acceptance cases added but not yet executed. Stable K2 remains OPEN.
 
 JVM-01: FIR 1.9 and pinned K2 helpers now emit qualified source declaration names (`kotlin_symbol_name`, `kotlin_symbol_evidence`). These are not overload identities or JVM signatures; existing source IDs and evidence rules remain unchanged. Protocol tests passed, FIR API probe compiled on 1.9.0. Full semantic acceptance and exact JVM identity mapping remain OPEN.
+
+JVM-01: FIR/K2 helpers now emit bounded compiler-rendered value parameter types (including vararg markers) and return types only for clean compiler coverage. Display metadata, not canonical identity; no JVM signature claims. Protocol tests 12/12 and two real FIR 1.9 helper fixtures passed. Receiver/context parameters, canonical JVM type mapping and real K2 acceptance remain OPEN.
