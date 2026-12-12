@@ -337,3 +337,11 @@ The Java/Kotlin/build forms expose source module and source variant fields. Supp
 archsonde graph java /local/project --source-module :app --source-variant freeDebug --classpath-manifest snapshot.json --allow-root /local/gradle-cache --output java.json
 archsonde graph kotlin /local/project --source-module :app --source-variant freeDebug --classpath-manifest snapshot.json --allow-root /local/gradle-cache --output kotlin.json
 ```
+
+### Inspect transitive dependencies
+Use the new collect-resolution desktop operation or the corresponding CLI. Select a trusted root project, module, resolvable configuration, installed Gradle, and a new output graph file. The operation requires explicit trust and offline cache availability. Open the resulting graph in Studio or read-only MCP. Example paths are illustrative.
+
+```sh
+archsonde graph collect-resolution /local/project :app debugCompileClasspath --gradle-executable /opt/gradle/bin/gradle --output resolution.json --trust-build
+archsonde graph studio resolution.json --output resolution.html
+```

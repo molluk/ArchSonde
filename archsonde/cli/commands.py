@@ -14,6 +14,7 @@ COMMANDS = (
     ('gradle', 'graph', 'gradle', 'cli_gradle'),
     ('classpath', 'graph', 'classpath', 'cli_classpath'),
     ('collect-classpath', 'graph', 'collect-classpath', 'cli_collect_classpath'),
+    ('collect-resolution', 'graph', 'collect-resolution', 'cli_collect_resolution'),
     ('java', 'graph', 'java', 'cli_java'),
     ('kotlin', 'graph', 'kotlin', 'cli_kotlin'),
     ('binary', 'graph', 'binary', 'cli_binary'),
@@ -76,7 +77,7 @@ def arguments(parser, command, tr):
         add('--output', type=Path, help=tr('cli_output_file'))
     if command in {'scan', 'gradle', 'binary', 'jvm', 'java', 'kotlin', 'build'}:
         add('path', type=Path, help=tr('cli_path'))
-    if command == 'collect-classpath':
+    if command in {'collect-classpath', 'collect-resolution'}:
         add('path', type=Path, help=tr('cli_path'))
         add('module', help=tr('cli_collect_module'))
         add('configuration', help=tr('cli_collect_configuration'))

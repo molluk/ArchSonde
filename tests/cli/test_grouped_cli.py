@@ -115,3 +115,11 @@ class GroupedCliTests(unittest.TestCase):
             main(['graph','java','project','--source-module',':app'])
         with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
             main(['graph','build','project','--analyzer','gradle','--source-module',':app','--source-variant','demoDebug'])
+
+    @patch('archsonde.cli.dispatch.collect_classpath')
+    def test_collect_resolution_dispatch(self, collect):
+        collect.return_value={'dependency_count':0}
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(main(['graph','collect-resolution','project',':app','debugCompileClasspath',
+                '--gradle-executable','gradle','--output','graph.json','--trust-build']),0)
+        self.assertEqual(collect.call_args.kwargs,dict(trust_build=True,resolution_only=True))

@@ -263,6 +263,15 @@
     "cli_source_classpath_exclusive": "Выберите снимок classpath без ручных каталогов классов и библиотек",
     "cli_source_module": "Модуль исходников Gradle (например, :app)",
     "cli_source_variant": "Явный кандидат варианта Android (например, demoDebug)",
-    "cli_source_scope_pair": "Укажите одновременно модуль исходников и вариант"
+    "cli_source_scope_pair": "Укажите одновременно модуль исходников и вариант",
+    "cli_collect_resolution": "Получить граф разрешения зависимостей Gradle",
+    "studio_requested_group": "Запрошенная группа",
+    "studio_requested_name": "Запрошенное имя артефакта",
+    "studio_dependency_origin": "Источник зависимости",
+    "studio_resolved_components": "Разрешённые компоненты",
+    "studio_direct_dependencies": "Прямые рёбра зависимостей",
+    "studio_transitive_dependencies": "Непрямые рёбра зависимостей",
+    "studio_dependency_constraints": "Рёбра ограничений",
+    "studio_unresolved_dependencies": "Неразрешённые рёбра"
   }
 }

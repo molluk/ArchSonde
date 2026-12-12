@@ -459,3 +459,10 @@ class KotlinPreflightGuiTests(unittest.TestCase):
             if name=='build': values['--analyzer']='java'
             args=parse_args(build_parser(str,'test'),argv_for(op,values))
             self.assertEqual((args.source_module,args.source_variant),(':app','freeDebug'))
+
+    def test_collect_resolution_form_roundtrip(self):
+        op=next(c for c in operations() if c[0]=='collect-resolution')
+        args=parse_args(build_parser(str,'test'),argv_for(op,{'path':'project','module':':app',
+            'configuration':'debugCompileClasspath','--gradle-executable':'gradle','--output':'graph.json','--trust-build':True}))
+        self.assertEqual(args.command,'collect-resolution')
+        self.assertTrue(args.trust_build)

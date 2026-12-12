@@ -263,6 +263,15 @@
     "cli_source_classpath_exclusive": "Select a classpath manifest without manual class directories or libraries",
     "cli_source_module": "Gradle source module (e.g. :app)",
     "cli_source_variant": "Explicit Android variant candidate (e.g. demoDebug)",
-    "cli_source_scope_pair": "Select both the source module and source variant"
+    "cli_source_scope_pair": "Select both the source module and source variant",
+    "cli_collect_resolution": "Collect Gradle dependency resolution graph",
+    "studio_requested_group": "Requested group",
+    "studio_requested_name": "Requested artifact name",
+    "studio_dependency_origin": "Dependency origin",
+    "studio_resolved_components": "Resolved components",
+    "studio_direct_dependencies": "Root dependency edges",
+    "studio_transitive_dependencies": "Non-root dependency edges",
+    "studio_dependency_constraints": "Constraint edges",
+    "studio_unresolved_dependencies": "Unresolved edges"
   }
 }

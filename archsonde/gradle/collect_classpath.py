@@ -8,6 +8,7 @@ import tempfile
 
 from .classpath import CONFIG, MODULE, MAX_ENTRIES, MAX_MANIFEST, _object, _path
 from .resolution import component_fields
+from . import dependency_graph
 
 TASK = 'archsondeExportClasspath'
 TIMEOUT = 180
@@ -85,10 +86,10 @@ def _validated_result(path, module, configuration):
     return raw, len(items)
 
 
-def collect_classpath(root, gradle, module, configuration, output, *, trust_build=False):
+def collect_classpath(root, gradle, module, configuration, output, *, trust_build=False, resolution_only=False):
     """Запускаем только явно доверенную сборку; offline не является песочницей."""
     if trust_build is not True:
-        raise ValueError('Classpath export requires --trust-build')
+        raise ValueError('Gradle export requires --trust-build')
     if not isinstance(module, str) or len(module) > 512 or not MODULE.fullmatch(module) or not isinstance(configuration, str) or not CONFIG.fullmatch(configuration):
         raise ValueError('Invalid module or configuration')
     root = Path(root).resolve(strict=True)
@@ -104,10 +105,10 @@ def collect_classpath(root, gradle, module, configuration, output, *, trust_buil
         work = Path(tmp)
         init = work / 'export.gradle'
         manifest = work / 'snapshot.json'
-        init.write_text(INIT, encoding='utf-8')
+        init.write_text(dependency_graph.INIT if resolution_only else INIT, encoding='utf-8')
         env = {**os.environ, 'ARCHSONDE_EXPORT_MODULE': module, 'ARCHSONDE_EXPORT_CONFIG': configuration,
                'ARCHSONDE_EXPORT_FILE': str(manifest)}
-        task = ('' if module == ':' else module) + ':' + TASK
+        task = ('' if module == ':' else module) + ':' + (dependency_graph.TASK if resolution_only else TASK)
         argv = [str(executable), '--offline', '--no-daemon', '--no-configuration-cache', '--no-build-cache',
                 '--no-configure-on-demand', '--console=plain', '--project-dir', str(root), '--project-cache-dir',
                 str(work / 'cache'), '--init-script', str(init), task]
@@ -115,12 +116,13 @@ def collect_classpath(root, gradle, module, configuration, output, *, trust_buil
             subprocess.run(argv, cwd=root, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                            stderr=subprocess.DEVNULL, shell=False, timeout=TIMEOUT, check=True)
         except subprocess.TimeoutExpired:
-            raise ValueError('Gradle classpath export timed out') from None
+            raise ValueError('Gradle export timed out') from None
         except subprocess.CalledProcessError:
-            raise ValueError('Gradle classpath export failed; check local installation and offline cache') from None
+            raise ValueError('Gradle export failed; check local installation and offline cache') from None
         if not manifest.is_file() or manifest.is_symlink():
             raise ValueError('Gradle did not produce an export manifest')
-        raw, count = _validated_result(manifest, module, configuration)
+        validator = dependency_graph.validated_resolution if resolution_only else _validated_result
+        raw, count = validator(manifest, module, configuration)
         # Публикуем готовый приватный файл без перезаписи и частичного результата.
         with tempfile.NamedTemporaryFile(dir=output.parent, prefix='.archsonde-', delete=False) as stream:
             staging = Path(stream.name)
@@ -130,4 +132,5 @@ def collect_classpath(root, gradle, module, configuration, output, *, trust_buil
                 os.link(staging, output)
             finally:
                 staging.unlink(missing_ok=True)
-    return dict(saved=str(output), module=module, configuration=configuration, entry_count=count, offline=True)
+    return dict(saved=str(output), module=module, configuration=configuration, offline=True,
+                **({'dependency_count': count} if resolution_only else {'entry_count': count}))

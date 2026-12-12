@@ -97,6 +97,11 @@ def main(argv=None) -> int:
             result = scan(args.path)
         elif args.command == "gradle":
             result = gradle_graph(args.path)
+        elif args.command == "collect-resolution":
+            result = collect_classpath(args.path, args.gradle_executable, args.module, args.configuration,
+                                       args.output, trust_build=args.trust_build, resolution_only=True)
+            emit_result(result)
+            return 0
         elif args.command == "collect-classpath":
             result = collect_classpath(args.path, args.gradle_executable, args.module, args.configuration,
                                        args.output, trust_build=args.trust_build)
