@@ -9,7 +9,14 @@ MAX_BYTES = 16 * 1024
 MODULE = re.compile(r'(?::|(?::[A-Za-z0-9_.-]+)+)\Z')
 VARIANT = re.compile(r'[a-z][A-Za-z0-9_]{0,511}\Z')
 REQUIRED = {'schema_version', 'kind', 'source_graph_sha256', 'artifact_sha256', 'module', 'variant'}
-OPTIONAL = {'classpath_sha256'}
+OPTIONAL = {'classpath_sha256', 'gradle_observation'}
+
+
+def observation_tasks(module, variant):
+    prefix = '' if module == ':' else module
+    suffix = variant[0].upper() + variant[1:]
+    return (prefix + ':compile' + suffix + 'Kotlin', prefix + ':package' + suffix,
+            prefix + ':assemble' + suffix)
 
 
 def _unique(pairs):
@@ -33,6 +40,13 @@ def validate_evidence(claim):
         value = claim[key]
         if not isinstance(value, str) or len(value) > 512 or not pattern.fullmatch(value):
             raise ValueError('Invalid build evidence scope: ' + key)
+    if 'gradle_observation' in claim:
+        obs = claim['gradle_observation']
+        compile_task, package_task, _ = observation_tasks(claim['module'], claim['variant'])
+        if (not isinstance(obs, dict) or set(obs) != {'kind','baseline_sha256','compile_task','package_task'}
+                or obs['kind'] != 'reported_task_work' or not _valid_hash(obs['baseline_sha256'])
+                or obs['compile_task'] != compile_task or obs['package_task'] != package_task):
+            raise ValueError('Invalid Gradle task observation')
     return dict(claim)
 
 
