@@ -41,6 +41,21 @@ def link_android_requests(graph):
             result.update(x.get('android_name') for x in items if x.get('kind') == 'android_filter_categories')
         return result
 
+    # Индексируем компоненты один раз: тысячи запросов не должны повторять обход фильтров.
+    component_index = {}
+    for matches in manifests.values():
+        for manifest in matches:
+            classes, launches = defaultdict(list), defaultdict(list)
+            for component in children[manifest['id']]:
+                if component.get('kind') != 'android_component':
+                    continue
+                cls = component.get('android_component_class')
+                if cls:
+                    classes[cls].append(component)
+                if component.get('android_component_type') in {'activity', 'activity-alias'}:
+                    for cat in categories(component):
+                        launches[cat].append(component)
+            component_index[manifest['id']] = (classes, launches)
     counts = Counter()
     for request in nodes.values():
         if request.get('kind') != 'android_package_request':
@@ -60,19 +75,14 @@ def link_android_requests(graph):
                 status = 'package_candidate'
         target = matches[0] if status == 'package_candidate' else None
         if target is not None and api != 'setPackage':
-            components = [n for n in children[target['id']] if n.get('kind') == 'android_component']
+            classes, launches = component_index[target['id']]
             if api in {'setClassName', 'ComponentName'}:
-                # Переданная строка класса должна быть точной; относительные имена
-                # не нормализуем как ComponentName.unflattenFromString().
-                cls = request.get('android_target_component')
-                candidates = [n for n in components if cls and cls == n.get('android_component_class')]
+                # Переданная строка класса должна быть точной.
+                candidates = classes.get(request.get('android_target_component'), [])
+            elif api == 'getLeanbackLaunchIntentForPackage':
+                candidates = launches.get(LEANBACK, [])
             else:
-                activities = [n for n in components if n.get('android_component_type') in {'activity', 'activity-alias'}]
-                cat = [(n, categories(n)) for n in activities]
-                if api == 'getLeanbackLaunchIntentForPackage':
-                    candidates = [n for n, c in cat if LEANBACK in c]
-                else:
-                    candidates = [n for n, c in cat if INFO in c] or [n for n, c in cat if LAUNCHER in c]
+                candidates = launches.get(INFO, []) or launches.get(LAUNCHER, [])
             if not candidates:
                 status, target = 'unmatched_component', None
             elif len(candidates) != 1:
