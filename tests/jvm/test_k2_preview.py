@@ -331,7 +331,39 @@ class K2PreviewAcceptanceTests(unittest.TestCase):
             for name, mangled in expected.items():
                 self.assertEqual(methods[name]['jvm_name_candidate'], mangled)
                 self.assertEqual(methods[name]['jvm_name_candidate_evidence'], 'fir_top_level_value_mangling')
-            for name in ('returnOnly','arrayOnly','renamed','internalName'):
+            self.assertEqual(methods['renamed']['jvm_name_candidate'], 'customName')
+            self.assertEqual(methods['renamed']['jvm_name_candidate_evidence'], 'fir_explicit_jvm_name')
+            for name in ('returnOnly','arrayOnly','internalName'):
                 self.assertNotIn('jvm_name_candidate', methods[name])
             self.assertFalse(any('jvm_name' in n or 'jvm_identity_evidence' in n for n in methods.values()))
+            self.assertFalse(list(root.rglob('*.class')))
+
+    def test_fir_declared_jvm_owners(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root/'Fixture.kt').write_text(
+                '@file:JvmName("MediaApi")\npackage demo\n'
+                '@JvmInline value class Id(val raw: Int)\n'
+                '@JvmName("playNative") fun play(x: Id): Id = x\n'
+                'fun regular(x: Int) = x\n'
+                'class Player { fun run(x: Int) = x; class Nested { fun go(x: Int) = x }; '
+                'companion object { fun create() = Player(); @JvmStatic fun staticCreate() = Player() } }\n',
+                encoding='utf-8')
+            (root/'lower_case.kt').write_text('package demo\nfun lower() = 1\n',encoding='utf-8')
+            (root/'Part.kt').write_text('@file:JvmName("Multi")\n@file:JvmMultifileClass\n'
+                                       'package demo\nfun multi() = 1\n',encoding='utf-8')
+            graph = kotlin_graph(root, kotlin_home=os.environ['ARCHSONDE_K2_HOME'], k2_preview=True)
+            self.assertTrue(graph['compiler_clean'], graph['diagnostics'])
+            methods = {n['name']: n for n in graph['nodes'] if n['kind'] == 'method'}
+            expected = {'play':'Ldemo/MediaApi;', 'regular':'Ldemo/MediaApi;',
+                        'run':'Ldemo/Player;', 'go':'Ldemo/Player$Nested;',
+                        'create':'Ldemo/Player$Companion;', 'lower':'Ldemo/Lower_caseKt;'}
+            for name, owner in expected.items():
+                self.assertEqual(methods[name]['jvm_owner_candidate'], owner)
+                self.assertEqual(methods[name]['jvm_owner_candidate_evidence'], 'fir_declared_owner_projection')
+            self.assertEqual(methods['play']['jvm_name_candidate'], 'playNative')
+            self.assertEqual(methods['play']['jvm_signature_candidate'], '(I)I')
+            for name in ('multi','staticCreate'):
+                self.assertNotIn('jvm_owner_candidate', methods[name])
+            self.assertFalse(any('jvm_identity_evidence' in n or 'jvm_name' in n for n in methods.values()))
             self.assertFalse(list(root.rglob('*.class')))
