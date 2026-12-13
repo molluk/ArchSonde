@@ -8,7 +8,8 @@ NAME = re.compile(r'[A-Za-z_][A-Za-z0-9_$-]*\Z')
 TYPE = r'\[*(?:[ZBSCIJFD]|L[^;\[.()\s]+;)'
 SIGNATURE = re.compile(r'\((?:' + TYPE + r')*\)(?:V|' + TYPE + r')\Z')
 NAME_EVIDENCE = {'fir_explicit_jvm_name', 'fir_top_level_value_mangling', 'fir_member_value_mangling',
-                 'fir_internal_top_level_name', 'fir_published_api_name', 'fir_internal_gradle_literal_module'}
+                 'fir_internal_top_level_name', 'fir_published_api_name', 'fir_internal_gradle_literal_module',
+                 'fir_ordinary_public_name'}
 SIGNATURE_EVIDENCE = {'fir_builtin_projection', 'fir_source_class_projection',
                       'fir_generic_erasure_projection', 'fir_value_class_projection'}
 
