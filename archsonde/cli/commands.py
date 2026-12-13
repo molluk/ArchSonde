@@ -29,6 +29,7 @@ COMMANDS = (
     ('observe-build', 'graph', 'observe-build', 'cli_observe_build'),
     ('neighbors', 'graph', 'neighbors', 'cli_neighbors'),
     ('hierarchy', 'graph', 'hierarchy', 'cli_hierarchy'),
+    ('audit', 'graph', 'audit', 'cli_audit'),
     ('studio', 'graph', 'studio', 'cli_studio'),
     ('demo', 'graph', 'demo', 'cli_demo'),
     ('explore', 'graph', 'explore', 'cli_explore'),
@@ -80,7 +81,7 @@ class HintParser(argparse.ArgumentParser):
 def arguments(parser, command, tr):
     """Аргументы регистрируются один раз логически и доступны во всех алиасах."""
     add = parser.add_argument
-    if command in {'scan', 'gradle', 'java', 'binary', 'jvm', 'build', 'remote-tree', 'compare', 'neighbors', 'hierarchy', 'studio', 'workspace-view', 'workspace-studio', 'logs-analyze', 'logs-studio', 'logs-report', 'mapping', 'kotlin', 'merge', 'classpath', 'jni', 'android-jni', 'capture-build-evidence', 'prepare-build-evidence', 'demo', 'explore'}:
+    if command in {'scan', 'gradle', 'java', 'binary', 'jvm', 'build', 'remote-tree', 'compare', 'neighbors', 'hierarchy', 'audit', 'studio', 'workspace-view', 'workspace-studio', 'logs-analyze', 'logs-studio', 'logs-report', 'mapping', 'kotlin', 'merge', 'classpath', 'jni', 'android-jni', 'capture-build-evidence', 'prepare-build-evidence', 'demo', 'explore'}:
         add('--output', type=Path, help=tr('cli_output_file'))
     if command == 'explore':
         add('--analyzer', choices=['inventory', 'gradle'], default='inventory', help=tr('cli_explore_analyzer'))
@@ -155,10 +156,16 @@ def arguments(parser, command, tr):
     if command == 'mapping':
         add('graph', type=Path, help=tr('cli_graph_file'))
         add('mapping', type=Path, help=tr('cli_mapping_file'))
-    if command in {'neighbors', 'hierarchy', 'studio'}:
+    if command in {'neighbors', 'hierarchy', 'audit', 'studio'}:
         add('graph', type=Path, help=tr('cli_graph_file'))
-    if command in {'neighbors', 'hierarchy'}:
+    if command in {'neighbors', 'hierarchy', 'audit'}:
         add('node', help=tr('cli_node'))
+    if command == 'audit':
+        add('--direction', choices=['incoming', 'outgoing'], default='outgoing', help=tr('cli_direction'))
+        add('--scope', choices=['calls', 'calls_and_interactions', 'all'], default='calls_and_interactions', help=tr('cli_audit_scope'))
+        add('--section', choices=['nodes', 'edges', 'issues'], default='issues', help=tr('cli_audit_section'))
+        add('--limit', type=int, default=30, help=tr('cli_limit'))
+        add('--offset', type=int, default=0, help=tr('cli_audit_offset'))
     if command == 'hierarchy':
         add('--direction', choices=['incoming', 'outgoing'], default='outgoing', help=tr('cli_direction'))
         add('--depth', type=int, default=3, help=tr('cli_depth'))

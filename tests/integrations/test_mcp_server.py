@@ -125,6 +125,8 @@ class McpTests(unittest.TestCase):
         r=snap.invoke('audit_call_chain',{'node':'0','limit':1})
         self.assertEqual((r['reachable_nodes'],r['reachable_edges'],r['max_distance']), (45,45,44))
         self.assertEqual(r['cross_project_edges'],1)
+        self.assertEqual((r['cyclic_groups'],r['cyclic_nodes']), (1,1))
+        self.assertEqual(r['issue_counts']['cyclic_dependency'],1)
         self.assertTrue(r['traversal_complete'])
         self.assertEqual(r['issue_counts']['unverified_interaction_contract'],1)
         self.assertEqual(r['items'][0]['edge']['contract'],'open_item')

@@ -240,3 +240,5 @@ Levels follow existing traversal edges. Local limits 80/240 remain. A synthetic 
 
 ### Ecosystem E01 and agent access
 - Workspace manifests now support optional typed `interactions` (exact namespaced endpoints, user_declared evidence) for Intent, deep link, ContentProvider, service, broadcast, HTTP and IPC. Build dependencies remain separate; hiding projects does not create shortcut edges. `audit_call_chain` MCP traverses complete reachable static snapshot scope with paginated nodes, edges and review signals. Skill documents coverage, safe source review and current limits. Next: automatic Android manifest/Intent/contract extraction, ambiguity handling, transport evidence, MCP parity for paths/SCC/impact and source-assisted review. Live client and actual private projects remain unverified.
+
+- E01 follow-up: `graph audit` uses the same snapshot query as MCP, with desktop command form generated from the shared CLI registry. Iterative SCC marks reachable cyclic internal edges in issue pages; static cycles remain review signals. CLI/MCP pagination is identical.

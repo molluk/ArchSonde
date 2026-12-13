@@ -173,6 +173,10 @@ def main(argv=None) -> int:
             result = kotlin_graph(args.path, args.kotlin_home, args.java_executable, args.class_dir, **source_cp)
         elif args.command == "java":
             result = java_graph(args.path, args.java_executable, args.class_dir, args.library, **source_cp)
+        elif args.command == "audit":
+            result = SnapshotTools(load_graph(args.graph)).invoke("audit_call_chain", dict(
+                node=args.node, direction=args.direction, scope=args.scope, section=args.section,
+                limit=args.limit, offset=args.offset))
         elif args.command == "hierarchy":
             result = hierarchy(load_graph(args.graph), args.node, args.direction, args.depth, args.limit)
         elif args.command in {'demo', 'explore'}:

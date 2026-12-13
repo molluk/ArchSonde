@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Регрессии обхода циклов, глубины и ограничений выдачи."""
 import unittest
-from archsonde.core.callgraph import hierarchy
+from archsonde.core.callgraph import hierarchy, cyclic_membership
 
 
 def fixture():
@@ -35,3 +35,20 @@ class HierarchyTests(unittest.TestCase):
         for args in [('missing',), ('a', 'bad'), ('a', 'outgoing', 21)]:
             with self.assertRaises(ValueError):
                 hierarchy(fixture(), *args)
+
+
+    def test_cyclic_membership_iterative(self):
+        nodes = [str(i) for i in range(20000)]
+        edges = [dict(source=str(i), target=str(i+1)) for i in range(19999)]
+        self.assertEqual(cyclic_membership(nodes, edges), {})
+        edges.append(dict(source='19999',target='0'))
+        result = cyclic_membership(nodes, edges)
+        self.assertEqual(len(result),20000)
+        self.assertEqual(len(set(result.values())),1)
+
+    def test_cyclic_membership_distinct_groups(self):
+        edges=[dict(source=a,target=b) for a,b in [('a','b'),('b','a'),('b','c'),('c','c'),('c','d')]]
+        r=cyclic_membership('abcd',edges)
+        self.assertEqual(r['a'],r['b'])
+        self.assertNotEqual(r['b'],r['c'])
+        self.assertNotIn('d',r)

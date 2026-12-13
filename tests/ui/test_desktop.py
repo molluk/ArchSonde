@@ -561,3 +561,12 @@ class KotlinPreflightGuiTests(unittest.TestCase):
         args=parse_args(build_parser(str,'test'),argv_for(op,{'path':'project','--k2-preview':True,'--kotlin-home':'Kotlin 2.2.20'}))
         self.assertTrue(args.k2_preview)
         self.assertEqual(args.kotlin_home,Path('Kotlin 2.2.20'))
+
+
+    def test_audit_form_arguments(self):
+        op = next(c for c in operations() if c[0]=='audit')
+        args = parse_args(build_parser(str,'test'), argv_for(op, {
+            'graph':'ecosystem.json','node':'app:run','--direction':'incoming',
+            '--scope':'calls_and_interactions','--section':'edges','--limit':'20','--offset':'40'}))
+        self.assertEqual((args.command,args.node,args.direction,args.scope,args.section,args.limit,args.offset),
+                         ('audit','app:run','incoming','calls_and_interactions','edges',20,40))

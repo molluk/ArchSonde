@@ -59,3 +59,45 @@ def audit_chain(nodes, index, node, direction='outgoing', scope='calls_and_inter
                 distances[other] = distances[current] + 1
                 queue.append(other)
     return distances, edges
+
+
+def cyclic_membership(nodes, edges):
+    """Итеративный SCC: отображение узлов циклических компонент в общий ID."""
+    forward, reverse = {n: [] for n in nodes}, {n: [] for n in nodes}
+    for e in edges:
+        a, b = e['source'], e['target']
+        forward[a].append(b)
+        reverse[b].append(a)
+    visited, order = set(), []
+    for root in forward:
+        if root in visited:
+            continue
+        visited.add(root)
+        stack = [(root, iter(forward[root]))]
+        while stack:
+            node, children = stack[-1]
+            other = next(children, None)
+            if other is None:
+                order.append(node)
+                stack.pop()
+            elif other not in visited:
+                visited.add(other)
+                stack.append((other, iter(forward[other])))
+    assigned, result = set(), {}
+    group_id = 0
+    for root in reversed(order):
+        if root in assigned:
+            continue
+        assigned.add(root)
+        members, stack = [], [root]
+        while stack:
+            node = stack.pop()
+            members.append(node)
+            for other in reverse[node]:
+                if other not in assigned:
+                    assigned.add(other)
+                    stack.append(other)
+        if len(members) > 1 or root in forward[root]:
+            group_id += 1
+            result.update((node, group_id) for node in members)
+    return result

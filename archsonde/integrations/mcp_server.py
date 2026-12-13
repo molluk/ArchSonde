@@ -3,7 +3,7 @@
 import hashlib
 import json
 from collections import Counter, defaultdict, deque
-from archsonde.core.callgraph import audit_chain, INTERACTIONS
+from archsonde.core.callgraph import audit_chain, INTERACTIONS, cyclic_membership
 
 PROTOCOL = '2025-06-18'
 MAX_MESSAGE = 256 * 1024
@@ -132,6 +132,7 @@ class SnapshotTools:
             section = args.get('section', 'issues')
             distances, edges = audit_chain(self.nodes, self.inc if direction == 'incoming' else self.out,
                                            args['node'], direction, scope)
+            cycles = cyclic_membership(distances, edges)
             issues = []
             counts = Counter()
             cross_project = 0
@@ -148,6 +149,8 @@ class SnapshotTools:
                     flags.append('non_verified_evidence')
                 if edge['source'] == edge['target']:
                     flags.append('self_reference')
+                if edge['source'] in cycles and cycles[edge['source']] == cycles.get(edge['target']):
+                    flags.append('cyclic_dependency')
                 if self.nodes[edge['source']].get('project_id') != self.nodes[edge['target']].get('project_id'):
                     cross_project += 1
                 if flags:
@@ -159,6 +162,7 @@ class SnapshotTools:
                         graph_sha256=self.hash, source_complete=self.meta['complete'],
                         reachable_nodes=len(distances), reachable_edges=len(edges),
                         max_distance=max(distances.values()), cross_project_edges=cross_project,
+                        cyclic_groups=len(set(cycles.values())), cyclic_nodes=len(cycles),
                         issue_counts=dict(counts), evidence_counts=dict(Counter(str(e.get('evidence') or 'unknown') for e in edges)),
                         traversal_complete=True, **page(items, offset, limit),
                         limitation='Complete only within the selected static snapshot and scope; issues are review signals, not proven defects or runtime execution.')
