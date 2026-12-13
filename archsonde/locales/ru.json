@@ -305,6 +305,27 @@
     "report_kotlin_candidates": "Кандидаты соответствия Kotlin ↔ байткод",
     "report_kotlin_candidate_limits": "Совпадение владельца, имени и дескриптора не подтверждает соответствие сборки исходникам. Не добавляет связи вызовов. Synthetic/bridge и R8-псевдонимы исключены.",
     "status_candidate_match": "Совпадение-кандидат",
-    "status_candidate_unmatched": "Кандидат не подтверждён"
+    "status_candidate_unmatched": "Кандидат не подтверждён",
+    "report_candidate_coverage": "Покрытие методов исходников",
+    "coverage_source_methods": "Методов исходников",
+    "coverage_projected_methods": "Спроецировано",
+    "coverage_matched_methods": "Совпадений-кандидатов",
+    "coverage_ambiguous_methods": "Неоднозначных методов",
+    "coverage_unmatched_methods": "Без совпадения",
+    "coverage_unprojected_methods": "Без проекции",
+    "coverage_binary_declaration_skip_diagnostics": "Диагностик пропуска объявлений байткода",
+    "coverage_reason_existing_identity": "Уже есть свидетельство идентичности",
+    "coverage_reason_missing_fir_types": "Нет типов FIR",
+    "coverage_reason_missing_signature": "Нет дескриптора",
+    "coverage_reason_missing_owner": "Нет JVM-владельца",
+    "coverage_reason_missing_name": "Нет JVM-имени",
+    "coverage_reason_unsupported_candidate_evidence_or_format": "Неподдерживаемое свидетельство или формат",
+    "report_candidate_provenance": "Отпечатки входных снимков",
+    "report_provenance_limits": "SHA-256 идентифицирует переданные снимки графов и записанные хеши файлов, а не подтверждённую сборку. Учитываются только индексированные .kt и прочитанные DEX, не весь APK/AAB.",
+    "provenance_source_graph_sha256": "SHA-256 графа исходников",
+    "provenance_binary_graph_sha256": "SHA-256 графа байткода",
+    "provenance_binary_artifact_sha256": "SHA-256 артефакта (если записан)",
+    "provenance_kotlin_files": "Индексированные Kotlin-файлы с хешами",
+    "provenance_dex_entries": "Прочитанные DEX с хешами"
   }
 }
