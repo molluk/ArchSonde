@@ -6,8 +6,8 @@ import re
 from archsonde.jvm.kotlin_type_mapper import type_descriptor
 
 NAME = re.compile(r'[A-Za-z_][A-Za-z0-9_]*\Z')
-TOP_LEVEL = {'public_top_level_unannotated', 'internal_top_level_unannotated'}
-MEMBER = {'public_member_unannotated', 'internal_member_unannotated'}
+TOP_LEVEL = {'public_top_level_unannotated', 'internal_top_level_unannotated', 'published_internal_top_level'}
+MEMBER = {'public_member_unannotated', 'internal_member_unannotated', 'published_internal_member'}
 SCOPES = TOP_LEVEL | MEMBER
 
 
@@ -74,7 +74,7 @@ def mangled_name_candidate(meta, *, values, classes=None, generic_classes=None):
     if scope == 'internal_member_unannotated':
         return None
     base = _name_base(meta, values=values, classes=classes, generic_classes=generic_classes)
-    if base == meta.get('name') and scope != 'internal_top_level_unannotated':
+    if base == meta.get('name') and scope not in {'internal_top_level_unannotated', 'published_internal_member', 'published_internal_top_level'}:
         return None
     return base
 
