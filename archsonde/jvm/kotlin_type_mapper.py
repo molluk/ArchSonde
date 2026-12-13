@@ -72,6 +72,25 @@ def source_class_index(nodes):
             if shape == 'reference' and counts[key] == 1}
 
 
+def _generic_bound_descriptor(bound, generic_classes):
+    """Стираем только внешний известный тип; аргументы F-bound не раскрываем."""
+    outer, sep, tail = bound.removesuffix('?').partition('<')
+    if not sep or not tail.endswith('>'):
+        return None
+    args = _arguments(tail[:-1])
+    if args is None:
+        return None
+    if outer == 'kotlin/Comparable' and len(args) == 1:
+        return 'Ljava/lang/Comparable;'
+    if outer in COLLECTIONS:
+        owner, arity = COLLECTIONS[outer]
+        return 'L'+owner+';' if len(args) == arity else None
+    if generic_classes and outer in generic_classes:
+        desc, arity = generic_classes[outer]
+        return desc if len(args) == arity else None
+    return None
+
+
 def type_descriptor(text, *, returns=False, boxed=False, classes=None, generic_classes=None, bounds=None, _depth=0):
     """Только известные встроенные типы и уникальные классы снимка. None означает отсутствие кандидата."""
     if not isinstance(text, str) or not text or len(text) > 4096 or _depth > 16:
@@ -80,7 +99,8 @@ def type_descriptor(text, *, returns=False, boxed=False, classes=None, generic_c
     name = text[:-1] if nullable else text
     if bounds and name in bounds:
         return parameter_descriptor(name, bounds, lambda bound: type_descriptor(
-            bound, classes=classes, generic_classes=generic_classes, _depth=_depth+1))
+            bound, classes=classes, generic_classes=generic_classes, _depth=_depth+1),
+            lambda bound: _generic_bound_descriptor(bound, generic_classes))
     if name.startswith('kotlin/'):
         short = name.removeprefix('kotlin/')
         if short in PRIMITIVES:
