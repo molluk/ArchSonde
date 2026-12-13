@@ -31,6 +31,11 @@ def literal_identity(tokens):
                 stack.pop()
         elif t.kind == 'identifier' and ((t.value == 'namespace' and stack == ['android'])
                 or (t.value == 'applicationId' and stack == ['android', 'defaultConfig'])):
+            prev = i - 1
+            while prev >= 0 and ts[prev].kind == 'newline':
+                prev -= 1
+            if prev >= 0 and ts[prev].value == '.':
+                continue
             j = i + 1
             paren = j < len(ts) and ts[j].value == '('
             if j < len(ts) and ts[j].value in ('=', '('):
@@ -44,6 +49,7 @@ def literal_identity(tokens):
                     if k < len(ts) and ts[k].value == ')':
                         k += 1
                     else:
+                        values.setdefault(t.value, []).append(None)
                         continue
                 if k == len(ts) or ts[k].kind == 'newline' or ts[k].value in (';', '}'):
                     value = (ts[j].value, t.line)
@@ -108,6 +114,9 @@ def attach_android_contracts(graph, root, tokenize, identities):
     files = [n for n in nodes if n.get('kind') == 'file']
     modules = {n['path']: n['id'] for n in nodes if n.get('kind') == 'module_candidate'}
     remaining = MAX_READ
+    manifest_files = [n for n in files if Path(n['path']).name == 'AndroidManifest.xml']
+    if not manifest_files:
+        return graph
     counts = dict(manifests=0, components=0, filters=0, package_requests=0, skipped=0)
     def read(rel):
         nonlocal remaining
@@ -117,9 +126,10 @@ def attach_android_contracts(graph, root, tokenize, identities):
                 raise ValueError('unsafe input')
             with path.open('rb') as stream:
                 raw = stream.read(min(MAX_FILE, remaining)+1)
-            if len(raw) > min(MAX_FILE, remaining):
+            allowed = min(MAX_FILE, remaining)
+            remaining = max(0, remaining-len(raw))
+            if len(raw) > allowed:
                 raise ValueError('input budget')
-            remaining -= len(raw)
             return raw.decode('utf-8-sig')
         except (OSError, ValueError, UnicodeError):
             counts['skipped'] += 1
@@ -134,10 +144,11 @@ def attach_android_contracts(graph, root, tokenize, identities):
         edges.append(dict(source=parent,target=key,kind='contains',path=rel,evidence=evidence,
                           analyzer='android_contract_literals'))
         return key
-    for n in sorted(files,key=lambda n:n['path']):
+    for n in sorted(manifest_files,key=lambda n:n['path']):
         rel, path = n['path'], Path(n['path'])
-        if path.name != 'AndroidManifest.xml':
-            continue
+        if remaining <= 0:
+            counts['skipped'] += 1
+            break
         # Не объединяем main, flavor, debug и test как один фактический manifest.
         module_path, source_set = None, 'unknown'
         if path.parent.parent.name == 'src':
@@ -159,6 +170,12 @@ def attach_android_contracts(graph, root, tokenize, identities):
         context = dict(source_set=source_set, module_id=modules.get(module_path, ''),
                        android_manifest_package=package, android_namespace=namespace,
                        android_application_id=application_id)
+        if namespace or application_id:
+            context['android_identity_source'] = info['path']
+            if application_id:
+                context['android_application_id_line'] = info['applicationId'][1]
+            if namespace:
+                context['android_namespace_line'] = info['namespace'][1]
         base = 'android_manifest:'+rel
         if not emit(base,n['id'],'android_manifest',path.name,rel,**context):
             break

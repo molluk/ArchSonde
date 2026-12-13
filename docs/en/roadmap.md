@@ -247,3 +247,5 @@ Levels follow existing traversal edges. Local limits 80/240 remain. A synthetic 
 
 ### E02 — source manifest contracts and explicit package requests (initial E03)
 - Existing Gradle graph analysis adds unmerged manifests, distinct component/filter/data declarations, package queries, literal namespace/base applicationId and lexical candidates for getLaunchIntentForPackage, getLeanbackLaunchIntentForPackage, setPackage, setClassName and ComponentName. Preserve placeholders and source-set separation; no effective variant/installed identity, no confirmed invocation or matching yet. Next: exact package/explicit component candidate linking across Workspace snapshots with ambiguity and variant guards; then constants/Intent flow. Bounded UTF-8 local reads, DTD rejection, no build. Synthetic tests added, repository acceptance OPEN.
+
+- E02 input hardening: source scans only when a manifest is indexed; shared read budget counts rejected reads too. Gradle base identity carries declaration path and line. No new command; existing Gradle analysis exposes the data.

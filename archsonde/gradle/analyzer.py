@@ -318,7 +318,7 @@ def gradle_graph(root: Path) -> dict:
                 edge(source, target, "candidate_depends_on", "inferred", rel, line, configuration=config)
         script_tokens = tokens(text)
         if sum((path.parent / name).as_posix() in files for name in ('build.gradle', 'build.gradle.kts')) == 1:
-            android_identities[parent] = literal_identity(script_tokens)
+            android_identities[parent] = dict(literal_identity(script_tokens), path=rel)
         if source:
             single_script = sum((path.parent / name).as_posix() in files for name in ('build.gradle', 'build.gradle.kts')) == 1
             operations = []

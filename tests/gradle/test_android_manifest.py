@@ -55,6 +55,8 @@ val fake = "getLaunchIntentForPackage(fake)"
             main = next(n for n in g['nodes'] if n['kind']=='android_component' and n['name']=='demo.ns.Main')
             self.assertEqual((main['android_manifest_package'],main['android_namespace'],main['android_application_id']), ('demo.legacy','demo.ns','demo.app'))
             self.assertEqual(main['android_exported'],'true')
+            self.assertEqual(main['android_identity_source'],'app/build.gradle.kts')
+            self.assertEqual(main['android_application_id_line'],1)
             self.assertTrue(any(n['kind']=='android_component' and n['source_set']=='debug' for n in g['nodes']))
             self.assertTrue(any(n.get('android_authorities')=='${applicationId}.catalog' for n in g['nodes']))
             self.assertTrue(any(n['kind']=='android_package_request' and n['evidence']=='inferred' for n in g['nodes']))
