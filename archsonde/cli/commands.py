@@ -30,6 +30,8 @@ COMMANDS = (
     ('neighbors', 'graph', 'neighbors', 'cli_neighbors'),
     ('hierarchy', 'graph', 'hierarchy', 'cli_hierarchy'),
     ('studio', 'graph', 'studio', 'cli_studio'),
+    ('demo', 'graph', 'demo', 'cli_demo'),
+    ('explore', 'graph', 'explore', 'cli_explore'),
     ('workspace-create', 'workspace', 'create', 'cli_workspace_create'),
     ('workspace-view', 'workspace', 'view', 'cli_workspace_view'),
     ('workspace-update', 'workspace', 'update', 'cli_workspace_update'),
@@ -78,9 +80,11 @@ class HintParser(argparse.ArgumentParser):
 def arguments(parser, command, tr):
     """Аргументы регистрируются один раз логически и доступны во всех алиасах."""
     add = parser.add_argument
-    if command in {'scan', 'gradle', 'java', 'binary', 'jvm', 'build', 'remote-tree', 'compare', 'neighbors', 'hierarchy', 'studio', 'workspace-view', 'workspace-studio', 'logs-analyze', 'logs-studio', 'logs-report', 'mapping', 'kotlin', 'merge', 'classpath', 'jni', 'android-jni', 'capture-build-evidence', 'prepare-build-evidence'}:
+    if command in {'scan', 'gradle', 'java', 'binary', 'jvm', 'build', 'remote-tree', 'compare', 'neighbors', 'hierarchy', 'studio', 'workspace-view', 'workspace-studio', 'logs-analyze', 'logs-studio', 'logs-report', 'mapping', 'kotlin', 'merge', 'classpath', 'jni', 'android-jni', 'capture-build-evidence', 'prepare-build-evidence', 'demo', 'explore'}:
         add('--output', type=Path, help=tr('cli_output_file'))
-    if command in {'scan', 'gradle', 'binary', 'jvm', 'java', 'kotlin', 'build'}:
+    if command == 'explore':
+        add('--analyzer', choices=['inventory', 'gradle'], default='inventory', help=tr('cli_explore_analyzer'))
+    if command in {'scan', 'gradle', 'binary', 'jvm', 'java', 'kotlin', 'build', 'explore'}:
         add('path', type=Path, help=tr('cli_path'))
     if command in {'collect-classpath', 'collect-resolution'}:
         add('path', type=Path, help=tr('cli_path'))
