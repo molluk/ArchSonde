@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Строгий протокол вывода Kotlin-адаптеров (K1 и FIR/K2)."""
 import base64
+import re
 from archsonde.jvm.kotlin_generic import parse_type_parameter_tag, class_parameter_bounds
 
 FIELDS = {'diagnostic': 4, 'coverage': 3, 'class': 7, 'method': 10, 'call': 11}
@@ -9,6 +10,8 @@ CALL_STATES = {'resolved', 'inferred', 'unresolved', 'unindexed_target',
 
 MAX_FIR_TYPE = 4096
 MAX_FIR_PARAMETERS = 255
+OWNER_HINT = re.compile(r'L(?:[A-Za-z_][A-Za-z0-9_]*/)*[A-Za-z_][A-Za-z0-9_$]*;\Z')
+EXPLICIT_NAME = re.compile(r'[A-Za-z_][A-Za-z0-9_]*\Z')
 
 
 def _valid_type(value):
@@ -35,6 +38,16 @@ def fir_type_metadata(values, version):
         if scope != 'public_top_level_unannotated':
             raise ValueError('Invalid FIR mangling scope')
         result['kotlin_mangling_scope'] = scope
+    for tag, field, pattern in (
+            ('owner_hint', 'kotlin_jvm_owner_hint', OWNER_HINT),
+            ('explicit_jvm_name', 'kotlin_jvm_name_annotation', EXPLICIT_NAME)):
+        if shape and pairs and pairs[0][1] == tag:
+            value, _ = pairs.pop(0)
+            if not _valid_type(value) or not pattern.fullmatch(value):
+                raise ValueError('Invalid FIR JVM name or owner hint')
+            result[field] = value
+    if 'kotlin_mangling_scope' in result and 'kotlin_jvm_name_annotation' in result:
+        raise ValueError('Contradictory FIR explicit name and mangling scope')
     if len(pairs) > MAX_FIR_PARAMETERS:
         raise ValueError('Too many FIR parameters')
     context_tag = 'context_receiver' if version == '1.9.0' else 'context_parameter'
