@@ -52,6 +52,13 @@ def render_comparison_html(report, text, language):
                 item = provenance[key]
                 candidate_section += '<li>' + tr('provenance_' + key) + ': ' + esc(item['hashed_count']) + '/' + esc(item['count']) + ' <code>' + esc(item.get('sha256') or '—') + '</code></li>'
             candidate_section += '</ul>'
+        if 'build_evidence' in candidates:
+            evidence = candidates['build_evidence']
+            candidate_section += '<h3>' + tr('report_build_evidence') + '</h3><p>' + tr('report_build_evidence_limits') + '</p>'
+            candidate_section += '<p>' + tr('build_evidence_' + evidence['status']) + ' · <code>' + esc(evidence['claim_sha256']) + '</code></p><ul>'
+            for key, status in evidence['checks'].items():
+                candidate_section += '<li>' + tr('build_field_' + key) + ': ' + tr('build_check_' + status) + '</li>'
+            candidate_section += '</ul>'
         candidate_headers = headers.replace(tr('report_rows'), tr('report_kotlin_candidates'), 1)
         candidate_section += candidate_headers + ''.join(map(row, candidates['rows'])) + '</tbody></table>'
     return head + summary + headers + ''.join(map(row, report['rows'])) + '</tbody></table>' + candidate_section + '<h2>' + tr('report_unknown') + '</h2><table><thead><tr><th scope="col">' + tr('report_left') + '</th><th scope="col">' + tr('report_right') + '</th></tr></thead><tbody><tr><td>' + cell(report['uncomparable']['left']) + '</td><td>' + cell(report['uncomparable']['right']) + '</td></tr></tbody></table></html>'
