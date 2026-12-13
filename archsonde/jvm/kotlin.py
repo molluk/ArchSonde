@@ -16,7 +16,7 @@ from archsonde.jvm.kotlin_type_mapper import signature_candidate, source_class_i
 from archsonde.jvm.kotlin_generic import generic_class_index, class_parameter_bounds, scoped_methods
 from archsonde.jvm.kotlin_runner import run_k2_helper
 from archsonde.jvm.kotlin_value import value_class_index
-from archsonde.jvm.kotlin_mangling import mangled_name_candidate
+from archsonde.jvm.kotlin_mangling import mangled_name_candidate, internal_member_base_candidate
 from archsonde.jvm.kotlin_owner import owner_index
 
 MAX_FILES = 1500
@@ -222,9 +222,20 @@ def kotlin_graph(root, kotlin_home=None, java_executable=None, class_dirs=(), *,
                 if explicit := node.get('kotlin_jvm_name_annotation'):
                     node.update(jvm_name_candidate=explicit, jvm_name_candidate_evidence='fir_explicit_jvm_name')
                 else:
+                    scope = node.get('kotlin_mangling_scope')
+                    if scope in {'public_member_unannotated', 'internal_member_unannotated'} and not owners.get(node['id']):
+                        continue
                     name_candidate = mangled_name_candidate(node, values=value_classes, classes=classes,
                                                             generic_classes=generics)
                     if name_candidate is not None:
-                        node.update(jvm_name_candidate=name_candidate,
-                                    jvm_name_candidate_evidence='fir_top_level_value_mangling')
-    return dict(schema_version=1,analysis='kotlin_source',nodes=nodes,edges=edges,diagnostics=diagnostics,complete=False,compiler_clean=clean and not diagnostics,compiler_version=version,compiler_frontend=frontend,explicit_class_dirs=dir_count,libraries=library_records,classpath_snapshot=classpath_meta, source_scope=source_scope,java_source_roots=len(java_roots),java_source_roots_skipped=java_roots_skipped,limitations=[('Kotlin 2.2.20 K2 preview; language/API 2.2, runtime acceptance pending; no project build or code generation' if k2_preview else 'Experimental FIR in Kotlin 1.9.0; language 2.0 preview, API 1.9; no project build or code generation' if experimental_fir else 'Kotlin K1 1.9.0 only; no project build or code generation'), 'Named top-level/member declarations and explicit calls; no lambda/local/constructor/initializer/accessor bodies', 'Compiler-selected targets, not runtime dispatch; manual or imported compile classpath, compiler stdlib first; optional static variant source selection', ('FIR preview emits no JVM identities; builtin, unique source class and limited generic erasure and value-class projections and restricted top-level mangled names, explicit names and declared owners are candidates only, not links; direct class-level type variables are scoped; nested generic scopes are excluded; compiler-rendered value parameter/return types are display metadata only, extension/context types and suspend flag when present; language feature settings not inferred; local declaration initializers, non-regular calls and generated symbols are omitted' if (experimental_fir or k2_preview) else 'JVM identities are conservative: member functions only; suspend, value-class and @JvmName cases are excluded'), 'Java source roots are inferred from package/path; mismatches are skipped. Java-to-Kotlin needs explicit compiled Kotlin classes', ('Only pinned Kotlin 2.2.20 preview; project language settings not applied' if k2_preview else 'Kotlin 2.x not analyzed')])
+                        name_evidence = {'public_member_unannotated': 'fir_member_value_mangling',
+                                         'internal_top_level_unannotated': 'fir_internal_top_level_name'}.get(
+                                             scope, 'fir_top_level_value_mangling')
+                        node.update(jvm_name_candidate=name_candidate, jvm_name_candidate_evidence=name_evidence)
+                    base_name = internal_member_base_candidate(node, values=value_classes, classes=classes,
+                                                               generic_classes=generics)
+                    if base_name is not None:
+                        node.update(jvm_name_base_candidate=base_name,
+                                    jvm_name_base_candidate_evidence='fir_internal_member_base',
+                                    kotlin_module_suffix_required=True)
+    return dict(schema_version=1,analysis='kotlin_source',nodes=nodes,edges=edges,diagnostics=diagnostics,complete=False,compiler_clean=clean and not diagnostics,compiler_version=version,compiler_frontend=frontend,explicit_class_dirs=dir_count,libraries=library_records,classpath_snapshot=classpath_meta, source_scope=source_scope,java_source_roots=len(java_roots),java_source_roots_skipped=java_roots_skipped,limitations=[('Kotlin 2.2.20 K2 preview; language/API 2.2, runtime acceptance pending; no project build or code generation' if k2_preview else 'Experimental FIR in Kotlin 1.9.0; language 2.0 preview, API 1.9; no project build or code generation' if experimental_fir else 'Kotlin K1 1.9.0 only; no project build or code generation'), 'Named top-level/member declarations and explicit calls; no lambda/local/constructor/initializer/accessor bodies', 'Compiler-selected targets, not runtime dispatch; manual or imported compile classpath, compiler stdlib first; optional static variant source selection', ('FIR preview emits no JVM identities; builtin, unique source class and limited generic erasure and value-class projections and restricted top-level/member mangled names, internal member bases, explicit names and declared owners are candidates only, not links; direct class-level type variables are scoped; nested generic scopes are excluded; compiler-rendered value parameter/return types are display metadata only, extension/context types and suspend flag when present; language feature settings not inferred; local declaration initializers, non-regular calls and generated symbols are omitted' if (experimental_fir or k2_preview) else 'JVM identities are conservative: member functions only; suspend, value-class and @JvmName cases are excluded'), 'Java source roots are inferred from package/path; mismatches are skipped. Java-to-Kotlin needs explicit compiled Kotlin classes', ('Only pinned Kotlin 2.2.20 preview; project language settings not applied' if k2_preview else 'Kotlin 2.x not analyzed')])
