@@ -352,6 +352,9 @@
     "report_gradle_observation_limits": "The claim reports task outcomes and a baseline hash. These are not independently authenticated or proof of actual compiler inputs.",
     "report_mapping_aliases": "Matching original mapping identities",
     "report_mapping_alias_limits": "Only explicitly mapped methods are considered. Residual owner, name and descriptor remain unchanged. No fallback to residual names; mapping and build correspondence are unverified.",
-    "report_mapping_unsupported": "Unsupported R8 mapping metadata: method aliases are excluded."
+    "report_mapping_unsupported": "Unsupported R8 mapping metadata: method aliases are excluded.",
+    "cli_demo": "Open interactive Android TV demo (illustrative data)",
+    "cli_explore": "Explore local project in Studio (no build)",
+    "cli_explore_analyzer": "Project structure: inventory or static Gradle declarations"
   }
 }
