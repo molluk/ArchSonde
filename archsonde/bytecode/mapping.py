@@ -10,9 +10,10 @@ MAX_BYTES = 16 * 1024 * 1024
 MAX_ROWS = 200000
 MAX_ALIAS_TEXT = 8 * 1024 * 1024
 NAME = r'[A-Za-z_$][A-Za-z0-9_$]*'
+METHOD_NAME = r'[A-Za-z_$][A-Za-z0-9_$-]*'
 CLASS = NAME + r'(?:\.' + NAME + r')*'
 CLASS_ROW = re.compile(r'(' + CLASS + r') -> (' + CLASS + r'):\Z')
-MEMBER = re.compile(r'(?:(\d+):(\d+):)?([^\s]+) ([^\s(]+)(?:\(([^()]*)\)(?::\d+(?::\d+)?)?)? -> (' + NAME + r'|<init>|<clinit>)\Z')
+MEMBER = re.compile(r'(?:(\d+):(\d+):)?([^\s]+) ([^\s(]+)(?:\(([^()]*)\)(?::\d+(?::\d+)?)?)? -> (' + METHOD_NAME + r'|<init>|<clinit>)\Z')
 PRIMITIVE = dict(zip(('boolean', 'byte', 'char', 'short', 'int', 'long', 'float', 'double', 'void'), 'ZBCSIJFDV'))
 
 
@@ -93,7 +94,7 @@ def parse_mapping(raw):
             continue
         try:
             for typ, member, args in identities:
-                if not re.fullmatch(NAME + r'|<init>|<clinit>', member):
+                if not re.fullmatch((METHOD_NAME if kind == 'method' else NAME) + r'|<init>|<clinit>', member):
                     raise ValueError('Unsupported member name')
                 def signature(types):
                     ret = type_descriptor(typ, types, kind == 'method')
@@ -113,6 +114,8 @@ def annotate_mapping(graph, path):
     nodes, edges = graph['nodes'], graph['edges']
     if len(nodes) > 100000 or len(edges) > 200000:
         raise ValueError('Graph size limit exceeded')
+    if any({'original_descriptor', 'original_name', 'original_signature', 'mapping_evidence'} & n.keys() for n in nodes):
+        raise ValueError('Expected binary nodes without existing mapping aliases')
     by_id = {n['id']: n for n in nodes}
     if len(by_id) != len(nodes):
         raise ValueError('Duplicate graph node')
