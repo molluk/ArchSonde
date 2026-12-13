@@ -399,3 +399,21 @@ archsonde graph kotlin /local/project --kotlin-home /opt/kotlin-2.2.20 --k2-prev
 Compare a clean pinned K2 source graph and an existing JVM or Android binary graph with `archsonde graph compare source.json binary.json --html --output comparison.html` (or choose Compare in the desktop panel and enable HTML). JSON includes a separate `kotlin_binary_candidates` section. A complete candidate owner/name/descriptor must match a unique binary declaration; ambiguous owners, missing declarations and synthetic/bridge methods are not matches. No source/build verification, R8 alias matching or call edges. Ordinary public unannotated nongeneric functions with supported ABI shapes now also receive name candidates. Generic, vararg, override and other unsupported shapes remain uncomparable when a name cannot be established.
 
 The candidate report includes per-source-method coverage, reasons for unprojected methods and input snapshot fingerprints in JSON/HTML. Counts of method nodes differ from counts of distinct identity groups when duplicates occur. Graph hashes identify the supplied snapshots; file-set hashes use recorded hashes of indexed `.kt` files and read DEX entries only. New Android binary graphs also record SHA-256 of the entire APK/AAB/DEX. Archives are copied into a bounded temporary snapshot (up to 512 MiB), hashed and parsed from that same snapshot; earlier saved graphs may omit the hash. This identifies the analyzed artifact bytes, not source/build attestation. Existing Compare desktop form and CLI need no additional option.
+
+### Optional build evidence
+
+Use `archsonde graph compare source.json binary.json --build-evidence build-evidence.json --html --output comparison.html` or select the optional build evidence JSON file in the existing Compare desktop form. The source graph must be a clean pinned K2 graph; select its Gradle module and variant when creating it. The binary graph must be JVM or Android. The evidence format is strict JSON, at most 16 KiB:
+
+```json
+{
+  "schema_version": 1,
+  "kind": "archsonde_build_evidence",
+  "source_graph_sha256": "<64 lowercase hex characters>",
+  "artifact_sha256": "<64 lowercase hex characters>",
+  "module": ":app",
+  "variant": "debug",
+  "classpath_sha256": "<64 lowercase hex characters>"
+}
+```
+
+The hashes above are placeholders, not valid values. `classpath_sha256` is optional; if supplied, it must match the source classpath manifest fingerprint for that module and variant. The source graph hash uses the comparison's canonical JSON fingerprint (sorted object keys, preserved array order, ASCII escapes, compact separators), not the raw JSON file hash. The artifact hash is the whole file SHA-256 recorded by the binary analyzer. An external build producer should supply this claim; copying hashes from a comparison only creates a self-consistent claim, not evidence of an actual build. Results: consistent_claim, conflict, insufficient, with per-field checks. Malformed input or unsupported graph pair is rejected. No trust upgrade or signature verification, no build execution, and no change to candidate match counts. Existing comparison without the option is unchanged.
