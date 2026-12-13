@@ -86,15 +86,17 @@ class KotlinK2Graph {
         }
         return typeText(concrete == null ? first : concrete);
     }
-    // Restrict name projection to unannotated public top-level functions.
-    static boolean manglingScope(FirSimpleFunction m) {
+    // Modern JVM ABI; explicit annotations and overrides need separate handling.
+    static String manglingScope(FirSimpleFunction m) {
         var status = m.getStatus();
-        return m.getSymbol().getCallableId().getClassId() == null
-                && status.getVisibility() == org.jetbrains.kotlin.descriptors.Visibilities.Public.INSTANCE
-                && m.getAnnotations().isEmpty() && m.getTypeParameters().isEmpty()
-                && m.getContextParameters().isEmpty() && !status.isExpect() && !status.isActual()
-                && !status.isExternal() && !status.isOverride()
-                && m.getValueParameters().size() + (m.getReceiverParameter() == null ? 0 : 1) < 255;
+        boolean member = m.getSymbol().getCallableId().getClassId() != null;
+        String visibility = status.getVisibility() == org.jetbrains.kotlin.descriptors.Visibilities.Public.INSTANCE ? "public"
+                : status.getVisibility() == org.jetbrains.kotlin.descriptors.Visibilities.Internal.INSTANCE ? "internal" : null;
+        if (visibility == null || !m.getAnnotations().isEmpty() || !m.getTypeParameters().isEmpty()
+                || !m.getContextParameters().isEmpty() || status.isExpect() || status.isActual()
+                || status.isExternal() || status.isOverride()
+                || m.getValueParameters().size() + (m.getReceiverParameter() == null ? 0 : 1) >= 255) return null;
+        return visibility + (member ? "_member_unannotated" : "_top_level_unannotated");
     }
     static String annotationId(FirAnnotation a) {
         if (a.getAnnotationTypeRef() instanceof FirResolvedTypeRef ref && ref.getConeType() instanceof ConeClassLikeType cls)
@@ -138,8 +140,9 @@ class KotlinK2Graph {
         fields.add(result);
         fields.add(m.getStatus().isSuspend() ? "suspend" : "regular");
         fields.add("function_kind");
-        if (manglingScope(m)) {
-            fields.add("public_top_level_unannotated");
+        String scope = manglingScope(m);
+        if (scope != null) {
+            fields.add(scope);
             fields.add("mangling_scope");
         }
         if (m.getTypeParameters().size() + m.getValueParameters().size() + m.getContextParameters().size()
