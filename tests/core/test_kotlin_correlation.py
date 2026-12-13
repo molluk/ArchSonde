@@ -83,3 +83,51 @@ class CorrelationTests(unittest.TestCase):
         self.assertIn('&lt;script&gt;Player.kt&lt;/script&gt;',html)
         self.assertNotIn('<script>',html)
         self.assertNotIn('report_kotlin_candidates',render_comparison_html(compare(b,b),str,'en'))
+
+
+    def test_coverage_counts_methods_not_identity_groups(self):
+        s=source(); b, groups=binary()
+        s['nodes'].append(dict(s['nodes'][0],id='duplicate'))
+        s['nodes'].append(dict(s['nodes'][0],id='missing',jvm_name_candidate=None))
+        s['nodes'].append(dict(id='file',kind='file',path='Player.kt'))
+        b['diagnostics']=[dict(kind='class_skipped'),dict(kind='debug_metadata_skipped')]
+        r=correlate_k2(s,b,groups,source_side='left')
+        self.assertEqual(r['counts']['ambiguous'],1)
+        self.assertEqual(r['coverage'],dict(source_methods=3,projected_methods=2,matched_methods=0,
+            ambiguous_methods=2,unmatched_methods=0,unprojected_methods=1,
+            unprojected_reasons={'missing_name':1},binary_declaration_skip_diagnostics=1,
+            binary_declaration_coverage='known_skips'))
+
+    def test_provenance_hashes_bind_inputs_not_build(self):
+        s=source(); b, groups=binary('android_binary')
+        s['nodes'].append(dict(id='f',kind='file',path='Player.kt',sha256='a'*64))
+        b['nodes'].append(dict(id='dex',kind='dex',path='classes.dex',sha256='b'*64))
+        b['artifact_sha256']='c'*64
+        def result():
+            return correlate_k2(s,b,groups,source_side='left')['provenance']
+        first=result()
+        self.assertFalse(first['source_build_verified'])
+        self.assertEqual(first['binary_artifact_sha256'],'c'*64)
+        self.assertEqual(first['kotlin_files']['hashed_count'],1)
+        self.assertEqual(first['dex_entries']['count'],1)
+        self.assertEqual(first,result())
+        s['nodes'][1]['sha256']='d'*64
+        self.assertNotEqual(first['source_graph_sha256'],result()['source_graph_sha256'])
+        self.assertNotEqual(first['kotlin_files']['sha256'],result()['kotlin_files']['sha256'])
+        self.assertEqual(first['binary_graph_sha256'],result()['binary_graph_sha256'])
+        b['nodes'][-1]['sha256']='e'*64
+        self.assertNotEqual(first['dex_entries']['sha256'],result()['dex_entries']['sha256'])
+        self.assertNotEqual(first['binary_graph_sha256'],result()['binary_graph_sha256'])
+
+    def test_incomplete_hashes_and_duplicate_paths(self):
+        s=source(); b, groups=binary()
+        s['nodes'] += [dict(id='f1',kind='file',path='Player.kt',sha256='a'*64),
+                       dict(id='f2',kind='file',path='Player.kt',sha256='b'*64)]
+        b['artifact_sha256']='invalid'
+        p=correlate_k2(s,b,groups,source_side='left')['provenance']
+        self.assertIsNone(p['kotlin_files']['sha256'])
+        self.assertIsNone(p['binary_artifact_sha256'])
+        s['nodes'][-1].update(path='Other.kt',sha256=None)
+        p=correlate_k2(s,b,groups,source_side='left')['provenance']
+        self.assertEqual(p['kotlin_files']['hashed_count'],1)
+        self.assertIsNone(p['kotlin_files']['sha256'])
