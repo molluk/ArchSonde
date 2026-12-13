@@ -218,7 +218,7 @@ def launch(tr, language, fallback, locale_dir=None, languages=()):
                     def browse(var=var, name=name, multi=multi):
                         if name in ('--output', 'destination'):
                             value = filedialog.asksaveasfilename()
-                        elif name == 'metadata' and current[0] == 'prepare-build-evidence':
+                        elif name == 'metadata' and current[0] in {'prepare-build-evidence', 'observe-build'}:
                             value = filedialog.asksaveasfilename(initialfile='output-metadata.json', defaultextension='.json')
                         elif name in ('--kotlin-home', '--classpath-root'):
                             value = filedialog.askdirectory()
@@ -245,7 +245,7 @@ def launch(tr, language, fallback, locale_dir=None, languages=()):
                             except ValueError:
                                 messagebox.showerror('ArchSonde', tr('gui_invalid') + ': ' + name)
                                 return
-                        elif name == 'path' and current[0] in ('classpath', 'collect-classpath', 'collect-resolution', 'capture-build-evidence', 'prepare-build-evidence'):
+                        elif name == 'path' and current[0] in ('classpath', 'collect-classpath', 'collect-resolution', 'capture-build-evidence', 'prepare-build-evidence', 'observe-build'):
                             value = filedialog.askdirectory()
                         elif name == 'path' and current[0] == 'jvm':
                             value = filedialog.askopenfilename(filetypes=[('JVM', '*.class *.jar *.aar')])
@@ -294,7 +294,7 @@ def launch(tr, language, fallback, locale_dir=None, languages=()):
             if not help_only and current[0] == 'mcp-serve':
                 show(json.dumps({'command': sys.executable, 'args': ['-m', 'archsonde', *globals_(), *args]}, ensure_ascii=False, indent=2))
                 return
-            if not help_only and not messagebox.askyesno('ArchSonde', tr('gui_collect_confirm' if current[0] in {'collect-classpath', 'collect-resolution'} else 'gui_confirm')):
+            if not help_only and not messagebox.askyesno('ArchSonde', tr('gui_observe_build_confirm' if current[0] == 'observe-build' else 'gui_collect_confirm' if current[0] in {'collect-classpath', 'collect-resolution'} else 'gui_confirm')):
                 return
             report = None
             open_button.configure(state='disabled')
