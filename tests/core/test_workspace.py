@@ -85,3 +85,27 @@ class WorkspaceTests(unittest.TestCase):
             self.assertEqual(result['kotlin_analysis']['version'], '2.2.20')
             self.assertEqual(result['tools']['kotlinc']['status'], 'missing')
             run.assert_not_called()
+
+
+    def test_explicit_interactions_keep_namespaces_and_no_shortcuts(self):
+        s=fixture()
+        s['interactions']=[
+            dict(**{'from':'app','to':'sdk'},from_node='method:1',to_node='method:1',kind='android_intent',contract='open_item'),
+            dict(**{'from':'sdk','to':'adv'},from_node='method:1',to_node='method:1',kind='http_api',contract='catalog')]
+        g=workspace_graph(s)
+        edges=[e for e in g['edges'] if e['kind'].startswith('interaction_')]
+        self.assertEqual([(e['source'],e['target'],e['evidence']) for e in edges],
+                         [('app:method:1','sdk:method:1','user_declared'),('sdk:method:1','adv:method:1','user_declared')])
+        self.assertEqual(edges[0]['contract'],'open_item')
+        self.assertFalse(any(e['kind'].startswith('interaction_') for e in workspace_graph(s,['app','adv'])['edges']))
+        self.assertEqual(len([e for e in workspace_graph(s,link_jvm=True)['edges'] if e['kind'].startswith('interaction_')]),2)
+
+    def test_invalid_interaction_is_rejected_even_when_hidden(self):
+        s=fixture()
+        s['interactions']=[dict(**{'from':'app','to':'sdk'},from_node='missing',to_node='method:1',kind='android_intent')]
+        with self.assertRaises(ValueError):
+            workspace_graph(s,['adv'])
+        s['interactions'][0]['from_node']='method:1'
+        s['interactions'][0]['kind']='calls'
+        with self.assertRaises(ValueError):
+            workspace_graph(s)

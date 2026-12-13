@@ -3,12 +3,13 @@
 import hashlib
 import json
 from collections import Counter, defaultdict, deque
+from archsonde.core.callgraph import audit_chain, INTERACTIONS
 
 PROTOCOL = '2025-06-18'
 MAX_MESSAGE = 256 * 1024
 MAX_RESULT = 256 * 1024
 NODE_FIELDS = ('id', 'kind', 'name', 'path', 'line', 'evidence', 'project_id', 'jvm_descriptor', 'jvm_name', 'jvm_signature', 'descriptor', 'signature', 'sha256', 'class_major', 'class_minor', 'original_name', 'original_signature', 'original_descriptor', 'mapping_evidence', 'jvm_identity_evidence', 'external_identity', 'source_set', 'source_root_kind', 'source_root_status', 'module_id', 'artifact_group', 'artifact_name', 'requested_version', 'requested_version_count', 'plugin_id', 'build_type', 'flavor_dimension', 'configuration', 'classpath_entry_kind', 'classpath_index', 'resolved_group', 'resolved_name', 'resolved_version', 'compiler_frontend', 'elf_machine', 'elf_bits', 'native_abi', 'access', 'language', 'source_analysis', 'source_node_id', 'semantic_analysis', 'semantic_node_id', 'semantic_sha256', 'file_match')
-EDGE_FIELDS = ('source', 'target', 'kind', 'evidence', 'path', 'line', 'configuration', 'classpath_index', 'variant_scope', 'dependency_bucket', 'catalog_path', 'catalog_alias', 'catalog_key', 'catalog_bundle', 'plugin_apply', 'request_count', 'requested_group', 'requested_name', 'requested_version', 'dependency_origin', 'resolution', 'link_status', 'offset', 'offset_unit', 'dex_offset', 'opcode', 'reference_index', 'source_line', 'source_file', 'line_evidence', 'source_analysis', 'source_edge_index', 'analyzer', 'external_reference', 'original_resolution')
+EDGE_FIELDS = ('source', 'target', 'kind', 'evidence', 'path', 'line', 'configuration', 'classpath_index', 'variant_scope', 'dependency_bucket', 'catalog_path', 'catalog_alias', 'catalog_key', 'catalog_bundle', 'plugin_apply', 'request_count', 'requested_group', 'requested_name', 'requested_version', 'dependency_origin', 'resolution', 'link_status', 'offset', 'offset_unit', 'dex_offset', 'opcode', 'reference_index', 'source_line', 'source_file', 'line_evidence', 'source_analysis', 'source_edge_index', 'analyzer', 'external_reference', 'original_resolution', 'contract')
 CALLS = {'calls', 'candidate_call', 'unresolved_call', 'observed_call'}
 STR = {'type': 'string', 'minLength': 1, 'maxLength': 4096}
 LIMIT = {'type': 'integer', 'minimum': 1, 'maximum': 100, 'default': 30}
@@ -25,6 +26,7 @@ TOOLS = [
     tool('find_nodes', 'Search graph identifiers, names, kinds and source locations.', {'query': STR, 'limit': LIMIT, 'offset': OFFSET}, ('query',)),
     tool('get_neighbors', 'Read direct incoming and outgoing graph edges.', {'node': STR, 'limit': LIMIT, 'offset': OFFSET}, ('node',)),
     tool('call_hierarchy', 'Traverse call edges, preserving static/candidate/observed evidence.', {'node': STR, 'direction': {'type': 'string', 'enum': ['incoming', 'outgoing'], 'default': 'outgoing'}, 'depth': {'type': 'integer', 'minimum': 0, 'maximum': 10, 'default': 3}, 'limit': LIMIT}, ('node',)),
+    tool('audit_call_chain', 'Traverse every reachable edge in the selected snapshot, including optional cross-app interaction contracts. Paginate nodes, edges or potential evidence issues; not a runtime trace.', {'node': STR, 'direction': {'type': 'string', 'enum': ['incoming', 'outgoing'], 'default': 'outgoing'}, 'scope': {'type': 'string', 'enum': ['calls', 'calls_and_interactions', 'all'], 'default': 'calls_and_interactions'}, 'section': {'type': 'string', 'enum': ['nodes', 'edges', 'issues'], 'default': 'issues'}, 'limit': LIMIT, 'offset': OFFSET}, ('node',)),
     tool('list_errors', 'List saved error summaries without raw messages. Matches are not causal proof.', {'category': {'type': 'string', 'enum': ['system', 'player', 'network', 'other']}, 'limit': LIMIT, 'offset': OFFSET}),
     tool('get_error', 'Read matched symbols and existing edges for one error; no raw log messages.', {'error': STR}, ('error',)),
 ]
@@ -124,6 +126,42 @@ class SnapshotTools:
                         distances[other] = distances[current] + 1
                         todo.append(other)
             return dict(nodes=[dict(self.nodes[n], distance=d) for n,d in distances.items()], edges=edges, truncated=truncated, source_complete=self.meta['complete'])
+        if name == 'audit_call_chain':
+            direction = args.get('direction', 'outgoing')
+            scope = args.get('scope', 'calls_and_interactions')
+            section = args.get('section', 'issues')
+            distances, edges = audit_chain(self.nodes, self.inc if direction == 'incoming' else self.out,
+                                           args['node'], direction, scope)
+            issues = []
+            counts = Counter()
+            cross_project = 0
+            for edge in edges:
+                flags = []
+                kind, evidence = edge.get('kind'), edge.get('evidence')
+                if kind == 'unresolved_call' or edge.get('resolution') == 'unresolved':
+                    flags.append('unresolved_call')
+                if edge.get('link_status') in {'ambiguous', 'unmatched', 'budget_exceeded'}:
+                    flags.append('link_' + edge['link_status'])
+                if kind in INTERACTIONS:
+                    flags.append('unverified_interaction_contract')
+                elif evidence not in {'declared', 'resolved', 'observed'}:
+                    flags.append('non_verified_evidence')
+                if edge['source'] == edge['target']:
+                    flags.append('self_reference')
+                if self.nodes[edge['source']].get('project_id') != self.nodes[edge['target']].get('project_id'):
+                    cross_project += 1
+                if flags:
+                    counts.update(flags)
+                    issues.append(dict(edge=edge, flags=flags))
+            items = (list(dict(self.nodes[n], distance=d) for n, d in distances.items()) if section == 'nodes'
+                     else edges if section == 'edges' else issues)
+            return dict(root=args['node'], direction=direction, scope=scope, section=section,
+                        graph_sha256=self.hash, source_complete=self.meta['complete'],
+                        reachable_nodes=len(distances), reachable_edges=len(edges),
+                        max_distance=max(distances.values()), cross_project_edges=cross_project,
+                        issue_counts=dict(counts), evidence_counts=dict(Counter(str(e.get('evidence') or 'unknown') for e in edges)),
+                        traversal_complete=True, **page(items, offset, limit),
+                        limitation='Complete only within the selected static snapshot and scope; issues are review signals, not proven defects or runtime execution.')
         if self.errors is None:
             raise ValueError('No error report selected at startup')
         if name == 'list_errors':

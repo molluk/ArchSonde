@@ -3,6 +3,8 @@
 from collections import defaultdict, deque
 
 CALLS = {'calls', 'candidate_call', 'unresolved_call', 'observed_call'}
+INTERACTIONS = {'interaction_' + kind for kind in ('android_intent', 'android_deep_link',
+                'android_content_provider', 'android_service', 'android_broadcast', 'http_api', 'ipc')}
 
 
 def hierarchy(graph, node_id, direction='outgoing', depth=3, limit=500):
@@ -38,3 +40,22 @@ def hierarchy(graph, node_id, direction='outgoing', depth=3, limit=500):
     return dict(schema_version=1, analysis='call_hierarchy', root=node_id, direction=direction,
                 depth=depth, truncated=truncated, source_complete=graph.get('complete'),
                 nodes=[dict(nodes[n], distance=d) for n, d in distances.items()], edges=result)
+
+
+def audit_chain(nodes, index, node, direction='outgoing', scope='calls_and_interactions'):
+    """Полный обход доступного снимка без глубинного ограничения; не runtime-трасса."""
+    if node not in nodes or direction not in {'incoming', 'outgoing'} or scope not in {'calls', 'calls_and_interactions', 'all'}:
+        raise ValueError('Invalid chain parameters')
+    kinds = CALLS | INTERACTIONS if scope == 'calls_and_interactions' else CALLS
+    distances, queue, edges = {node: 0}, deque([node]), []
+    while queue:
+        current = queue.popleft()
+        for edge in index.get(current, ()):
+            if scope != 'all' and edge.get('kind') not in kinds:
+                continue
+            other = edge['source' if direction == 'incoming' else 'target']
+            edges.append(edge)
+            if other not in distances:
+                distances[other] = distances[current] + 1
+                queue.append(other)
+    return distances, edges

@@ -10,6 +10,8 @@ from archsonde.core.workspace_links import link_calls
 MAX_BYTES = 64 * 1024 * 1024
 MAX_NODES = 50000
 MAX_EDGES = 100000
+INTERACTION_KINDS = frozenset({'android_intent', 'android_deep_link', 'android_content_provider',
+                               'android_service', 'android_broadcast', 'http_api', 'ipc'})
 ID = re.compile(r'[a-zA-Z0-9_-]{1,64}\Z')
 
 
@@ -37,6 +39,8 @@ def make_session(manifest, base):
         if size > MAX_BYTES:
             raise ValueError('Workspace input budget exceeded')
         result['projects'].append(dict(id=p['id'], name=p.get('name', p['id']), graph=read_json(path)))
+    if 'interactions' in manifest:
+        result['interactions'] = manifest['interactions']
     result['view'] = manifest.get('view', dict(projects=[p['id'] for p in projects], focus=None, search=''))
     workspace_graph(result)
     return result
@@ -102,13 +106,39 @@ def workspace_graph(session, visible=None, link_jvm=False):
         seen.add((a,b))
         if a in selected and b in selected:
             edges.append(dict(source=a+':@project', target=b+':@project', kind='project_depends_on', evidence='declared', analyzer='workspace_user'))
+    # Межпроцессные контракты не являются зависимостями компиляции JVM.
+    interactions = session.get('interactions', [])
+    if not isinstance(interactions, list) or total_edges + len(links) + len(interactions) > MAX_EDGES:
+        raise ValueError('Invalid interaction count')
+    interaction_keys = set()
+    for item in interactions:
+        if not isinstance(item, dict) or not set(item) <= {'from', 'to', 'from_node', 'to_node', 'kind', 'contract'}:
+            raise ValueError('Invalid interaction fields')
+        a, b = item.get('from'), item.get('to')
+        source, target, kind = item.get('from_node'), item.get('to_node'), item.get('kind')
+        contract = item.get('contract', '')
+        if not all(isinstance(v, str) for v in (a, b, source, target, kind, contract)):
+            raise ValueError('Invalid interaction values')
+        if a not in by_id or b not in by_id or a == b or kind not in INTERACTION_KINDS or len(contract) > 256:
+            raise ValueError('Invalid interaction contract')
+        source_id, target_id = a + ':' + source, b + ':' + target
+        if source_id not in all_ids or target_id not in all_ids:
+            raise ValueError('Unknown interaction endpoint')
+        identity = (source_id, target_id, kind, contract)
+        if identity in interaction_keys:
+            raise ValueError('Duplicate interaction')
+        interaction_keys.add(identity)
+        if a in selected and b in selected:
+            edges.append(dict(source=source_id, target=target_id, kind='interaction_' + kind,
+                              evidence='user_declared', analyzer='workspace_user', contract=contract))
     focus = session['view'].get('focus')
     if focus is not None and (not isinstance(focus, str) or focus not in all_ids):
         raise ValueError('Invalid focus node')
     result = dict(schema_version=1, analysis='workspace', complete=False, nodes=nodes, edges=edges,
                 projects=[dict(id=k,name=p['name'], revision=p['graph'].get('revision'), complete=p['graph'].get('complete')) for k,p in by_id.items()],
                 view=dict(projects=selected, focus=focus if any(n['id']==focus for n in nodes) else None, search=session['view'].get('search','')),
-                limitations=['Project links are user declarations, not resolved cross-project calls', 'Hidden projects do not create shortcut edges'])
+                limitations=['Project links are user declarations, not resolved cross-project calls', 'Hidden projects do not create shortcut edges',
+                             'Interaction contracts are user declarations; dispatch and runtime unverified'])
     if not link_jvm:
         return result
     # Решение о неоднозначности принимаем до фильтра отображения проектов.

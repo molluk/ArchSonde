@@ -426,6 +426,7 @@
     "studio_cycles_prev": "Previous",
     "studio_cycles_next": "Next",
     "studio_cycles_help": "Strongly connected components of the filtered directed graph; a single node counts only with a self-loop. Select a group to highlight its nodes and internal edges in amber. A group is not a single ordered cycle. A self-loop may only be visible as a highlighted node. Path and log-error edge colors take precedence.",
+    "studio_interaction_contract": "Interaction contract",
     "studio_layout_mode": "View",
     "studio_layout_tree": "Tree ↓",
     "studio_layout_network": "Network",

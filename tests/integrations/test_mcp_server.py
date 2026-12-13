@@ -104,7 +104,7 @@ class McpTests(unittest.TestCase):
         self.assertEqual([x['id'] for x in r],list(range(6)))
         self.assertEqual(r[0]['error']['code'],-32002)
         self.assertEqual(r[1]['result']['protocolVersion'],PROTOCOL)
-        self.assertEqual(len(r[2]['result']['tools']),6)
+        self.assertEqual(len(r[2]['result']['tools']),7)
         self.assertEqual(json.loads(r[3]['result']['content'][0]['text'])['nodes'],2)
         self.assertTrue(r[4]['result']['isError'])
 
@@ -112,3 +112,34 @@ class McpTests(unittest.TestCase):
         out = io.BytesIO()
         serve(self.snapshot,io.BytesIO(b'not-json\n'+b'x'*(MAX_MESSAGE+1)+b'\n'),out,'test')
         self.assertEqual([json.loads(l)['error']['code'] for l in out.getvalue().splitlines()],[-32700,-32600])
+
+
+    def test_full_call_chain_across_projects_and_pagination(self):
+        graph,_=fixture()
+        graph['nodes']=[dict(id=str(i),kind='method',project_id='app' if i<20 else 'sdk') for i in range(45)]
+        graph['edges']=[dict(source=str(i),target=str(i+1),kind='calls',evidence='resolved') for i in range(44)]
+        graph['edges'][19].update(kind='interaction_android_intent',evidence='user_declared',contract='open_item')
+        graph['edges'][30].update(kind='unresolved_call',evidence='unresolved')
+        graph['edges'].append(dict(source='44',target='44',kind='calls',evidence='resolved'))
+        snap=SnapshotTools(graph)
+        r=snap.invoke('audit_call_chain',{'node':'0','limit':1})
+        self.assertEqual((r['reachable_nodes'],r['reachable_edges'],r['max_distance']), (45,45,44))
+        self.assertEqual(r['cross_project_edges'],1)
+        self.assertTrue(r['traversal_complete'])
+        self.assertEqual(r['issue_counts']['unverified_interaction_contract'],1)
+        self.assertEqual(r['items'][0]['edge']['contract'],'open_item')
+        self.assertEqual(r['next_offset'],1)
+        next_page=snap.invoke('audit_call_chain',{'node':'0','section':'edges','offset':44,'limit':1})
+        self.assertEqual(next_page['items'][0]['target'],'44')
+        self.assertIsNone(next_page['next_offset'])
+        self.assertEqual(snap.invoke('audit_call_chain',{'node':'0','scope':'calls'})['reachable_nodes'],20)
+        self.assertEqual(snap.invoke('audit_call_chain',{'node':'44','direction':'incoming'})['reachable_nodes'],45)
+        with self.assertRaises(ValueError): snap.invoke('audit_call_chain',{'node':'missing'})
+
+    def test_audit_only_selected_snapshot_fields(self):
+        g,_=fixture()
+        g['edges'][0]['secret']='PRIVATE'
+        r=SnapshotTools(g).invoke('audit_call_chain',{'node':'a','section':'edges'})
+        self.assertNotIn('PRIVATE',str(r))
+        with self.assertRaises(ValueError):
+            self.snapshot.invoke('audit_call_chain',{'node':'a','path':'/etc/passwd'})
