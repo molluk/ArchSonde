@@ -171,7 +171,8 @@ class K2PreviewAcceptanceTests(unittest.TestCase):
             methods = {n['name']: n for n in graph['nodes'] if n['kind'] == 'method'}
             classes = {n['kotlin_class_id']: n for n in graph['nodes'] if n['kind'] == 'class'}
             self.assertEqual(classes['demo/Outer.Nested']['kotlin_class_shape'], 'reference')
-            self.assertEqual(classes['demo/Id']['kotlin_class_shape'], 'unsupported')
+            self.assertEqual(classes['demo/Id']['kotlin_class_shape'], 'value_class')
+            self.assertEqual(classes['demo/Id']['kotlin_value_underlying_type'], 'kotlin/Int')
             self.assertEqual(classes['demo/Generic']['kotlin_class_shape'], 'generic_reference')
             self.assertEqual(classes['demo/Generic']['kotlin_type_parameter_count'], 1)
             expected = {
@@ -195,7 +196,8 @@ class K2PreviewAcceptanceTests(unittest.TestCase):
             self.assertEqual(methods['scoped']['jvm_signature_candidate'], '(Ljava/lang/Object;)Ljava/lang/Object;')
             self.assertEqual(methods['scoped']['kotlin_inherited_type_parameter_bounds'], {'T':'kotlin/Any?'})
             self.assertEqual(methods['multiple']['jvm_signature_candidate'], '(Ljava/lang/CharSequence;)Ljava/lang/CharSequence;')
-            self.assertNotIn('jvm_signature_candidate', methods['excluded'])
+            self.assertEqual(methods['excluded']['jvm_signature_candidate'], '(I)I')
+            self.assertEqual(methods['excluded']['jvm_signature_candidate_evidence'], 'fir_value_class_projection')
             self.assertFalse(any('jvm_identity_evidence' in n for n in graph['nodes']))
             self.assertFalse(list(root.rglob('*.class')))
 
@@ -258,4 +260,44 @@ class K2PreviewAcceptanceTests(unittest.TestCase):
                 self.assertEqual(methods[name]['jvm_signature_candidate'], '('+desc+')'+desc)
                 self.assertEqual(methods[name]['jvm_signature_candidate_evidence'], 'fir_generic_erasure_projection')
             self.assertFalse(any('jvm_identity_evidence' in n for n in graph['nodes']))
+            self.assertFalse(list(root.rglob('*.class')))
+
+    def test_fir_value_class_projection(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root/'Fixture.kt').write_text(
+                'package demo\n@JvmInline value class Id(val raw: Int)\n'
+                '@JvmInline value class Text(val raw: String)\n'
+                '@JvmInline value class Maybe(val raw: String?)\n'
+                '@JvmInline value class NumberBox(val raw: Int?)\n'
+                '@JvmInline value class Generic<T>(val raw: T)\n'
+                'fun id(x: Id): Id = x\n'
+                'fun nullableId(x: Id?): Id? = x\n'
+                'fun text(x: Text): Text = x\n'
+                'fun nullableText(x: Text?): Text? = x\n'
+                'fun maybe(x: Maybe): Maybe = x\n'
+                'fun nullableMaybe(x: Maybe?): Maybe? = x\n'
+                'fun numberBox(x: NumberBox): NumberBox = x\n'
+                'fun nullableNumberBox(x: NumberBox?): NumberBox? = x\n'
+                'fun array(x: Array<Id>): Array<Id> = x\n'
+                'fun list(x: List<Id>): List<Id> = x\n'
+                'fun Id.ext(): Id = this\n'
+                'suspend fun suspended(x: Id): Id = x\n'
+                'fun unsupported(x: Generic<String>): Generic<String> = x\n',
+                encoding='utf-8')
+            graph = kotlin_graph(root, kotlin_home=os.environ['ARCHSONDE_K2_HOME'], k2_preview=True)
+            self.assertTrue(graph['compiler_clean'], graph['diagnostics'])
+            methods = {n['name']: n for n in graph['nodes'] if n['kind'] == 'method'}
+            expected = {'id':'I', 'nullableId':'Ldemo/Id;', 'text':'Ljava/lang/String;',
+                        'nullableText':'Ljava/lang/String;', 'maybe':'Ljava/lang/String;',
+                        'nullableMaybe':'Ldemo/Maybe;', 'numberBox':'Ljava/lang/Integer;',
+                        'nullableNumberBox':'Ldemo/NumberBox;', 'array':'[Ldemo/Id;',
+                        'list':'Ljava/util/List;', 'ext':'I'}
+            for name, desc in expected.items():
+                self.assertEqual(methods[name]['jvm_signature_candidate'], '('+desc+')'+desc)
+                self.assertEqual(methods[name]['jvm_signature_candidate_evidence'], 'fir_value_class_projection')
+            self.assertEqual(methods['suspended']['jvm_signature_candidate'],
+                             '(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;')
+            self.assertNotIn('jvm_signature_candidate', methods['unsupported'])
+            self.assertFalse(any('jvm_identity_evidence' in n or 'jvm_name' in n for n in methods.values()))
             self.assertFalse(list(root.rglob('*.class')))
