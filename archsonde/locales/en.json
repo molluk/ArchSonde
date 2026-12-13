@@ -343,6 +343,8 @@
     "build_check_missing_observation": "Missing observation",
     "build_check_not_claimed": "Not claimed",
     "cli_capture_build_evidence": "Capture build evidence from existing AGP APK metadata (no build)",
-    "cli_agp_output_metadata": "AGP output-metadata.json for the selected module and variant"
+    "cli_agp_output_metadata": "AGP output-metadata.json for the selected module and variant",
+    "cli_prepare_build_evidence": "Prepare pre-build source and APK baseline",
+    "cli_build_baseline": "Optional pre-build baseline JSON (reject unchanged APK bytes)"
   }
 }
