@@ -4,6 +4,7 @@ from collections import defaultdict
 import json
 from pathlib import Path
 import re
+from archsonde.core.kotlin_correlation import correlate_k2
 
 MAX_BYTES = 64 * 1024 * 1024
 MAX_NODES = 100000
@@ -82,9 +83,15 @@ def compare(left, right):
     def meta(g):
         return dict(analysis=g['analysis'], revision=g.get('revision'), complete=g.get('complete'), diagnostics_count=len(g.get('diagnostics', [])))
     counts = {s: sum(r['status'] == s for r in rows) for s in ('matched', 'ambiguous', 'left_only', 'right_only')}
-    return dict(schema_version=1, analysis='comparison', left=meta(left), right=meta(right), counts=counts, rows=rows,
+    result = dict(schema_version=1, analysis='comparison', left=meta(left), right=meta(right), counts=counts, rows=rows,
                 uncomparable=dict(left=ua, right=ub),
                 limitations=['Exact identity only, not equivalent implementation or build correspondence',
                              'Only-left/right is not proof of removal/addition; coverage may differ',
                              'No mapping, heuristic, edge or runtime comparison yet'])
+    candidates = correlate_k2(left, right, b, source_side='left')
+    if candidates is None:
+        candidates = correlate_k2(right, left, a, source_side='right')
+    if candidates is not None:
+        result['kotlin_binary_candidates'] = candidates
+    return result
 
