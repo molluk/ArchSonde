@@ -22,6 +22,7 @@ from archsonde.bytecode.android_native import android_jni_graph
 from archsonde.bytecode.mapping import annotate_mapping
 from archsonde.integrations.remote import remote_tree
 from archsonde.core.compare import compare, load_graph
+from archsonde.core.build_evidence import load_build_evidence
 from archsonde.ui.report import render_html
 from archsonde.jvm.java import java_graph
 from archsonde.jvm.kotlin import kotlin_graph
@@ -144,7 +145,8 @@ def main(argv=None) -> int:
         elif args.command == "remote-tree":
             result = remote_tree(args.url, args.provider, args.ref, args.token_env)
         elif args.command == "compare":
-            result = compare(load_graph(args.left), load_graph(args.right))
+            evidence = load_build_evidence(args.build_evidence) if args.build_evidence else None
+            result = compare(load_graph(args.left), load_graph(args.right), build_evidence=evidence)
             if args.html:
                 page = render_html(result, catalog, language, fallback)
                 if args.output is None:
