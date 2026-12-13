@@ -7,7 +7,7 @@ import shutil
 import sys
 import unittest
 
-MIN_TESTS = 12
+MIN_TESTS = 13
 
 
 def run_gate(suite, stream):
