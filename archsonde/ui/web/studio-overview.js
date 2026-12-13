@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* Bounded global display partitions; aggregate only original edges. */
 'use strict';
-function createStudioOverview({nodes,outgoing,shown,name,labels,affected,limit=80,edgeLimit=240}){
+function createStudioOverview({nodes,outgoing,shown,name,labels,affected,limit=80,edgeLimit=240,expansionLimit=limit}){
     // A display partition, never a modification of the analyzed graph.
     const cmp=(a,b)=>a<b?-1:a>b?1:0;
     const visible=[...nodes.values()].filter(shown).sort((a,b)=>cmp(a.id,b.id));
@@ -93,7 +93,7 @@ function createStudioOverview({nodes,outgoing,shown,name,labels,affected,limit=8
             }
             collapse(id);return true;
         }
-        if(state.ids.length+groups.get(id).children.length>limit)return false;
+        if(state.ids.length+groups.get(id).children.length>expansionLimit)return false;
         expanded.add(id);return true;
     }
     function reveal(id,inline){
@@ -112,7 +112,7 @@ function createStudioOverview({nodes,outgoing,shown,name,labels,affected,limit=8
         scope=groups.get(parents.get(id));expanded.clear();
     }
     function restore(state,inline){
-        if(!state||!groups.has(state.scope)||!Array.isArray(state.expanded)||state.expanded.length>limit||(!inline&&state.expanded.length))return false;
+        if(!state||!groups.has(state.scope)||!Array.isArray(state.expanded)||state.expanded.length>expansionLimit||(!inline&&state.expanded.length))return false;
         if(new Set(state.expanded).size!==state.expanded.length)return false;
         const oldScope=scope, oldExpanded=[...expanded];
         scope=groups.get(state.scope);expanded.clear();

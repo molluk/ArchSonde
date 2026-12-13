@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* Mouse gestures and safe previews for the existing graph canvas. */
 'use strict';
-function createStudioPointer({canvas, nodes, outgoing, incoming, shown, name, labels, getView, setView, zoom, move, rotate, is3d, canMove, overviewInfo, onHover}) {
+function createStudioPointer({canvas, nodes, outgoing, incoming, shown, name, labels, getView, setView, zoom, move, rotate, is3d, canMove, overviewInfo, onHover, onGesture}) {
     const tip=document.getElementById('layout-preview');
     let drag=null, suppress=false, hovered=null;
     const nodeAt=e=>e.target.closest('g[data-id]')?.dataset.id;
@@ -10,7 +10,7 @@ function createStudioPointer({canvas, nodes, outgoing, incoming, shown, name, la
         return matrix?new DOMPoint(x,y).matrixTransform(matrix.inverse()):null;
     }
     function clear(){
-        const changed=hovered!==null;hovered=null;tip.hidden=true;if(changed)onHover?.(null);
+        const changed=hovered!==null;hovered=null;tip.hidden=true;if(!changed)return;onHover?.(null);
         for(const el of canvas.querySelectorAll('.layout-highlight,.layout-dim'))el.classList.remove('layout-highlight','layout-dim');
     }
     function preview(id,x,y){
@@ -62,7 +62,7 @@ function createStudioPointer({canvas, nodes, outgoing, incoming, shown, name, la
         if(!drag){const id=nodeAt(e);if(id)preview(id,e.clientX,e.clientY);else clear();return;}
         if(e.pointerId!==drag.pointer)return;
         if(!drag.active&&Math.hypot(e.clientX-drag.startX,e.clientY-drag.startY)<4)return;
-        if(!drag.active){drag.active=true;suppress=true;canvas.setPointerCapture(e.pointerId);}
+        if(!drag.active){drag.active=true;suppress=true;canvas.setPointerCapture(e.pointerId);if(drag.action==='node'||drag.action==='rotate')onGesture?.(true);}
         const p=point(e.clientX,e.clientY),last=point(drag.x,drag.y);
         if(!p||!last)return;
         const dx=p.x-last.x,dy=p.y-last.y;
@@ -71,7 +71,7 @@ function createStudioPointer({canvas, nodes, outgoing, incoming, shown, name, la
         else{const v=getView();setView([v[0]-dx,v[1]-dy,v[2],v[3]]);}
         drag.x=e.clientX;drag.y=e.clientY;
     });
-    function finish(e){if(drag&&e.pointerId===drag.pointer){drag=null;clear();}}
+    function finish(e){if(drag&&e.pointerId===drag.pointer){const active=drag.active;drag=null;clear();if(active)onGesture?.(false);}}
     for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,finish);
     window.addEventListener('pointerup',finish);window.addEventListener('pointercancel',finish);
     canvas.addEventListener('pointerleave',()=>{if(!drag)clear();});

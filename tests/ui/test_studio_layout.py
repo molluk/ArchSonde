@@ -366,3 +366,41 @@ class StudioLayoutTests(unittest.TestCase):
         self.assertFalse(p.locator('#graph').evaluate("(e)=>e.classList.contains('gpu-active')"))
         self.assertEqual(self.world_positions(),before)
         self.assertEqual(self.errors,[])
+
+    def test_extended_spatial_budget_and_state_roundtrip(self):
+        g=dict(schema_version=1,nodes=[dict(id='project',kind='project',name='Root')],edges=[])
+        for i in range(400):
+            g['nodes'].append(dict(id=str(i),kind='file',name='File'+str(i)))
+            g['edges'].append(dict(source='project',target=str(i),kind='contains',evidence='declared'))
+        self.open(g);p=self.page
+        self.assertTrue(p.locator('#layout-budget').is_disabled())
+        p.locator('#layout-mode').select_option('space-tree')
+        self.assertEqual(len(self.world_positions()),80)
+        p.locator('#layout-budget').select_option('320')
+        self.assertEqual(len(self.world_positions()),320)
+        self.assertIn('studio_limit',p.locator('#limit').inner_text())
+        self.assertIn('studio_layout_frame_cpu',p.locator('#layout-metrics').inner_text())
+        p.locator('#layout-state-details summary').click()
+        p.locator('#layout-state-export').click()
+        p.locator('#layout-budget').select_option('80')
+        self.assertEqual(len(self.world_positions()),80)
+        p.locator('#layout-state-import').click()
+        self.assertEqual(len(self.world_positions()),320)
+        self.assertEqual(p.locator('#layout-budget').input_value(),'320')
+        p.locator('#layout-mode').select_option('tree')
+        self.assertEqual(p.locator('#graph g[data-id]').count(),80)
+        self.assertEqual(self.errors,[])
+
+    def test_motion_reuses_dom_and_restores_labels(self):
+        self.open(demo_graph());p=self.page
+        p.locator('#layout-mode').select_option('space')
+        p.evaluate("window.originalNode=document.querySelector('#graph g[data-id=project]')")
+        canvas=p.locator('#graph');box=canvas.bounding_box()
+        x=box['x']+8;y=box['y']+8
+        p.mouse.move(x,y);p.mouse.down();p.mouse.move(x+90,y+30,steps=10)
+        p.wait_for_function("document.querySelector('#graph').classList.contains('layout-moving')")
+        self.assertTrue(p.evaluate("window.originalNode===document.querySelector('#graph g[data-id=project]')"))
+        p.mouse.up()
+        p.wait_for_function("!document.querySelector('#graph').classList.contains('layout-moving')")
+        self.assertGreater(p.locator('#graph .layout-label').count(),0)
+        self.assertEqual(self.errors,[])

@@ -3,6 +3,8 @@
 'use strict';
 function createStudioWebGL(canvas, overlay, onLoss){
     let gl=null,program=null,buffer=null,loc=null,failed=false;
+    let vertices=new Float32Array(16384),used=0;
+    const circle=Array.from({length:25},(_,i)=>[Math.cos(i*Math.PI/12),Math.sin(i*Math.PI/12)]);
     function hide(){canvas.hidden=true;overlay.classList.remove('gpu-active');}
     function lose(){failed=true;hide();onLoss();}
     canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();lose();});
@@ -40,15 +42,19 @@ function createStudioWebGL(canvas, overlay, onLoss){
             const xy=p=>[(p[0]-view[0])*scale+ox,(p[1]-view[1])*scale+oy];
             const style=getComputedStyle(overlay),theme=(k,fallback)=>style.getPropertyValue(k).trim()||fallback;
             const accent=theme('--accent','#60a5fa'),panel=theme('--panel','#111827'),edge=theme('--edge','#64748b');
-            const v=[];const vert=(p,c)=>v.push(2*p[0]/w-1,1-2*p[1]/h,...c);
+            used=0;const vert=(p,c)=>{
+                if(used+6>vertices.length){const next=new Float32Array(vertices.length*2);next.set(vertices);vertices=next;}
+                vertices[used++]=2*p[0]/w-1;vertices[used++]=1-2*p[1]/h;
+                for(let i=0;i<4;i++)vertices[used++]=c[i];
+            };
             const tri=(a,b,c,color)=>{vert(a,color);vert(b,color);vert(c,color);};
             function line(a,b,width,color){const dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy);if(l<.01)return;const x=-dy/l*width/2,y=dx/l*width/2,p=[a[0]+x,a[1]+y],q=[a[0]-x,a[1]-y],r=[b[0]+x,b[1]+y],s=[b[0]-x,b[1]-y];tri(p,q,r,color);tri(q,r,s,color);}
-            function disk(p,r,color){for(let i=0;i<24;i++){const a=i*Math.PI/12,b=(i+1)*Math.PI/12;tri(p,[p[0]+r*Math.cos(a),p[1]+r*Math.sin(a)],[p[0]+r*Math.cos(b),p[1]+r*Math.sin(b)],color);}}
+            function disk(p,r,color){if(p[0]+r<0||p[0]-r>w||p[1]+r<0||p[1]-r>h)return;const step=r<5?2:1;for(let i=0;i<24;i+=step){const a=circle[i],b=circle[i+step];tri(p,[p[0]+r*a[0],p[1]+r*a[1]],[p[0]+r*b[0],p[1]+r*b[1]],color);}}
             function segment(e,guide=false){
-                const a=xy(e.a),b=xy(e.b),dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy);if(l<.1)return;
+                const a=xy(e.a),b=xy(e.b),dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy);if(l<.1||Math.max(a[0],b[0])<-12||Math.min(a[0],b[0])>w+12||Math.max(a[1],b[1])<-12||Math.min(a[1],b[1])>h+12)return;
                 const active=hover!==null&&(e.source===hover||e.target===hover),alpha=hover!==null&&!active?.14:guide?.35:.8;
                 const color=rgba(e.error?'#dc2626':active?accent:guide?'#8357d9':edge,alpha),width=Math.max(.8,Math.min(8,(e.error?3.5:active?2.5:e.width||1.1)*scale));
-                if(guide||e.candidate){const step=Math.max(5,7*scale, l/160),dash=step*.55;for(let t=0;t<l;t+=step){const end=Math.min(l,t+dash);line([a[0]+dx*t/l,a[1]+dy*t/l],[a[0]+dx*end/l,a[1]+dy*end/l],width,color);}}
+                if(guide||e.candidate){const step=Math.max(5,7*scale, l/48),dash=step*.55;for(let t=0;t<l;t+=step){const end=Math.min(l,t+dash);line([a[0]+dx*t/l,a[1]+dy*t/l],[a[0]+dx*end/l,a[1]+dy*end/l],width,color);}}
                 else line(a,b,width,color);
                 if(!guide&&l>5){const u=dx/l,z=dy/l,k=Math.min(l/2,Math.max(4,6*scale));tri(b,[b[0]-u*k-z*k*.55,b[1]-z*k+u*k*.55],[b[0]-u*k+z*k*.55,b[1]-z*k-u*k*.55],color);}
             }
@@ -56,8 +62,8 @@ function createStudioWebGL(canvas, overlay, onLoss){
             for(const e of model.guides)segment(e,true);for(const e of model.edges)segment(e);
             for(const n of model.nodes){const p=xy(n.p),r=Math.max(1,n.radius*scale),a=hover===null||linked.has(n.id)?1:.17,c=colors[n.kind]||colors.other;
                 disk(p,r+Math.max(2,6*scale),rgba(c,.12*a));disk(p,r+Math.max(.8,1.5*scale),rgba(n.error|| (n.selected||n.id===hover?accent:n.open?'#b99af7':panel),a));disk(p,r,rgba(n.open||n.selected?panel:c,a));}
-            gl.viewport(0,0,W,H);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.useProgram(program);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(v),gl.DYNAMIC_DRAW);
-            gl.enableVertexAttribArray(loc[0]);gl.vertexAttribPointer(loc[0],2,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(loc[1]);gl.vertexAttribPointer(loc[1],4,gl.FLOAT,false,24,8);gl.drawArrays(gl.TRIANGLES,0,v.length/6);
+            gl.viewport(0,0,W,H);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.useProgram(program);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,vertices.subarray(0,used),gl.DYNAMIC_DRAW);
+            gl.enableVertexAttribArray(loc[0]);gl.vertexAttribPointer(loc[0],2,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(loc[1]);gl.vertexAttribPointer(loc[1],4,gl.FLOAT,false,24,8);gl.drawArrays(gl.TRIANGLES,0,used/6);
             canvas.hidden=false;overlay.classList.add('gpu-active');return true;
         }catch{failed=true;hide();return false;}
     }

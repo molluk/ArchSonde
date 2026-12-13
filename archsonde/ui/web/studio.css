@@ -53,3 +53,7 @@ svg g[data-expanded=true] circle.layout-shape{fill:var(--panel);stroke:#b99af7;s
 .canvas #graph.gpu-active .layout-shape{pointer-events:all}
 .canvas #graph.gpu-active .layout-node:focus-visible .layout-shape{opacity:1;fill:transparent}
 #layout-gpu-status{font-size:.8rem;color:var(--muted)}
+
+/* Motion frames update existing hit targets; labels return on release. */
+#graph.layout-moving .layout-label{visibility:hidden}
+#layout-metrics{font-size:.78rem;color:var(--muted);font-variant-numeric:tabular-nums}

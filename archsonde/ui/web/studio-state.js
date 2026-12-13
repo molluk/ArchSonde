@@ -11,16 +11,18 @@ function parseStudioState(raw,fingerprint,visibility){
     const rect=r=>Array.isArray(r)&&r.length===4&&r.every(number)&&r[2]>=.001&&r[3]>=.001;
     if(!rect(s.base)||!rect(s.view)||!number(s.yaw)||!number(s.pitch)||Math.abs(s.pitch)>1.45)return null;
     const dims=['space','space-tree','overview'].includes(s.mode)?3:2;
-    if(!Array.isArray(s.positions)||s.positions.length>80)return null;
+    const budget=s.budget===undefined?80:s.budget;
+    if(![80,320].includes(budget)||(dims===2&&budget!==80))return null;
+    if(!Array.isArray(s.positions)||s.positions.length>budget)return null;
     const seen=new Set();
     for(const entry of s.positions){
         if(!Array.isArray(entry)||entry.length!==2||typeof entry[0]!=='string'||seen.has(entry[0])||!Array.isArray(entry[1])||entry[1].length!==dims||!entry[1].every(number))return null;
         seen.add(entry[0]);
     }
     if(s.mode==='overview'){
-        if(!s.overview||typeof s.overview.scope!=='string'||!Array.isArray(s.overview.expanded)||s.overview.expanded.length>80||s.overview.expanded.some(id=>typeof id!=='string'))return null;
+        if(!s.overview||typeof s.overview.scope!=='string'||!Array.isArray(s.overview.expanded)||s.overview.expanded.length>budget||s.overview.expanded.some(id=>typeof id!=='string'))return null;
     }else if(s.overview!==null)return null;
-    return s;
+    return {...s,budget};
 }
 function createStudioStateControls({labels,fingerprint,visibility,snapshot,restore}){
     const $=id=>document.getElementById(id), key=()=> 'archsonde.studio.v1:'+fingerprint+':'+visibility();
