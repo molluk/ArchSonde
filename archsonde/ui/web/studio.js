@@ -106,3 +106,5 @@ const savedLayout=createStudioStateControls({labels:t,fingerprint:data.layout_fi
     current=root.id;history=[current];cursor=0;render();return true;
   }});
 savedLayout.autoRestore();
+
+createStudioWorkspace({labels:t});

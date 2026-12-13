@@ -228,3 +228,6 @@ Levels follow existing traversal edges. Local limits 80/240 remain. A synthetic 
 
 ### Studio UX-07 — bounded dense scenes and motion optimization
 - Spatial modes offer explicit 80/320 node budgets (up to 240/960 dependency edges), independent of GPU availability. Overview keeps its original 80-item partition size but allows more simultaneous expansions; changing the budget resets overview scope. State v1 accepts the optional budget field, defaulting old files to 80. Rotation and node drag update existing SVG shapes rather than recreating them; labels and depth order are recomputed at release. WebGL reuses typed vertex storage and culls offscreen geometry. CPU frame preparation time and recent motion frame cadence (not GPU execution time or monitor refresh rate) are reported. Hardware benchmarks and browser acceptance remain open.
+
+### Studio UX-08 — workspace and scene minimap
+- Independent node/details/relation panel toggles, map focus mode with Escape exit and a browser fullscreen request with focus fallback. Camera and graph selection are not reset. The minimap displays the current projected scene (not the entire hidden project), its viewport and selected node; click/drag and arrow keys pan without changing scale. The minimap is optional and disabled in legacy neighbor mode. Workspace flags are session-only. Browser acceptance remains open.
