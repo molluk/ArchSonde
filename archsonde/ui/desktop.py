@@ -17,7 +17,8 @@ MAX_PREVIEW = 256 * 1024
 
 def operations():
     """Алиасы CLI не дублируем; запуск самой оболочки не является операцией."""
-    return [c for c in COMMANDS if c[0] != 'gui-launch']
+    entries = [c for c in COMMANDS if c[0] != 'gui-launch']
+    return sorted(entries, key=lambda c: {'demo': 0, 'explore': 1}.get(c[0], 2))
 
 
 def specs(command, tr=str):
@@ -85,7 +86,7 @@ def parse_list(value, allow_empty=False):
 
 def is_html_operation(command, values):
     """Отчёт должен сохраняться в файл, а не теряться в предпросмотре HTML."""
-    return command in {'studio', 'workspace-studio', 'logs-studio'} or (
+    return command in {'studio', 'workspace-studio', 'logs-studio', 'demo', 'explore'} or (
         command in {'compare', 'logs-report'} and values.get('--html') is True)
 
 
@@ -245,7 +246,7 @@ def launch(tr, language, fallback, locale_dir=None, languages=()):
                             except ValueError:
                                 messagebox.showerror('ArchSonde', tr('gui_invalid') + ': ' + name)
                                 return
-                        elif name == 'path' and current[0] in ('classpath', 'collect-classpath', 'collect-resolution', 'capture-build-evidence', 'prepare-build-evidence', 'observe-build'):
+                        elif name == 'path' and current[0] in ('classpath', 'collect-classpath', 'collect-resolution', 'capture-build-evidence', 'prepare-build-evidence', 'observe-build', 'explore'):
                             value = filedialog.askdirectory()
                         elif name == 'path' and current[0] == 'jvm':
                             value = filedialog.askopenfilename(filetypes=[('JVM', '*.class *.jar *.aar')])
@@ -344,7 +345,7 @@ def launch(tr, language, fallback, locale_dir=None, languages=()):
             root.destroy()
     root.protocol('WM_DELETE_WINDOW', close)
     tree.bind('<<TreeviewSelect>>', select)
-    tree.selection_set('scan')
+    tree.selection_set('demo')
     select()
     poll_token = root.after(100, poll)
     try:
