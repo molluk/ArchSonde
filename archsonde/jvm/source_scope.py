@@ -78,8 +78,12 @@ def select_variant(graph, module, variant):
             selected.add(path.as_posix())
             if len(selected) > MAX_SELECTED:
                 raise ValueError('Variant source file budget exceeded')
-    return tuple(sorted(selected)), dict(module=module, variant=variant, source_root_count=len(roots),
-                                         selected_file_count=len(selected), source_scope_verified=False)
+    scope = dict(module=module, variant=variant, source_root_count=len(roots),
+                 selected_file_count=len(selected), source_scope_verified=False)
+    hint = nodes[owner].get('kotlin_module_name_hint')
+    if isinstance(hint, dict) and hint.get('path') in script_paths:
+        scope['kotlin_module_name_hint'] = dict(hint)
+    return tuple(sorted(selected)), scope
 
 
 def prepare_source_scope(root, module=None, variant=None):
