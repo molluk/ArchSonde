@@ -502,8 +502,45 @@ class KotlinTests(unittest.TestCase):
                 self.assertEqual(methods[name]['jvm_name_base_candidate_evidence'],'fir_internal_member_base')
                 self.assertTrue(methods[name]['kotlin_module_suffix_required'])
                 self.assertNotIn('jvm_name_candidate', methods[name])
-            for name in ('published','returnTop'):
+            self.assertEqual(methods['published']['jvm_name_candidate'], 'published-ZtHG-uU')
+            self.assertEqual(methods['published']['jvm_name_candidate_evidence'], 'fir_published_api_name')
+            self.assertNotIn('jvm_name_base_candidate', methods['published'])
+            for name in ('returnTop',):
                 self.assertNotIn('jvm_name_candidate', methods[name])
                 self.assertNotIn('jvm_name_base_candidate', methods[name])
             self.assertFalse(any('jvm_name' in n or 'jvm_identity_evidence' in n for n in methods.values()))
+            self.assertFalse(list(root.rglob('*.class')))
+
+    @unittest.skipUnless(ready(), 'Kotlin 1.9.0 and JDK required')
+    def test_fir_literal_module_name_and_published_api(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root/'settings.gradle').write_text("include ':app'", encoding='utf-8')
+            module = root/'app'
+            source = module/'src/main/kotlin/Fixture.kt'
+            source.parent.mkdir(parents=True)
+            (module/'build.gradle').write_text(
+                'android { buildTypes { debug {} } }\n'
+                'kotlin { compilerOptions { moduleName.set("player_debug") } }\n',
+                encoding='utf-8')
+            source.write_text(
+                'package demo\n@JvmInline value class Id(val raw: Int)\n'
+                'class Player { internal fun play(x: Id): Id = x; '
+                '@PublishedApi internal fun publishedPlain(x: Int): Int = x }\n'
+                '@PublishedApi internal fun publishedTop(x: Id): Id = x\n',
+                encoding='utf-8')
+            graph = kotlin_graph(root, experimental_fir=True,
+                                 source_module=':app', source_variant='debug')
+            self.assertTrue(graph['compiler_clean'], graph['diagnostics'])
+            methods = {n['name']: n for n in graph['nodes'] if n['kind'] == 'method'}
+            hint = graph['source_scope']['kotlin_module_name_hint']
+            self.assertEqual(hint['name'], 'player_debug')
+            self.assertEqual(hint['path'], 'app/build.gradle')
+            self.assertEqual(methods['play']['jvm_name_candidate'], 'play-ZtHG-uU$player_debug')
+            self.assertEqual(methods['play']['jvm_name_candidate_evidence'], 'fir_internal_gradle_literal_module')
+            self.assertFalse(methods['play']['kotlin_module_suffix_verified'])
+            self.assertEqual(methods['publishedPlain']['jvm_name_candidate'], 'publishedPlain')
+            self.assertEqual(methods['publishedTop']['jvm_name_candidate'], 'publishedTop-5zXfNuc')
+            self.assertNotIn('kotlin_module_suffix_required', methods['publishedPlain'])
+            self.assertFalse(any('jvm_identity_evidence' in n for n in methods.values()))
             self.assertFalse(list(root.rglob('*.class')))
