@@ -59,6 +59,12 @@ def render_comparison_html(report, text, language):
             for key, status in evidence['checks'].items():
                 candidate_section += '<li>' + tr('build_field_' + key) + ': ' + tr('build_check_' + status) + '</li>'
             candidate_section += '</ul>'
+            observation = evidence.get('claim', {}).get('gradle_observation')
+            if observation:
+                candidate_section += '<h4>' + tr('report_gradle_observation') + '</h4><p>' + tr('report_gradle_observation_limits') + '</p><ul>'
+                for key in ('compile_task', 'package_task', 'baseline_sha256'):
+                    candidate_section += '<li><code>' + esc(observation[key]) + '</code></li>'
+                candidate_section += '</ul>'
         candidate_headers = headers.replace(tr('report_rows'), tr('report_kotlin_candidates'), 1)
         candidate_section += candidate_headers + ''.join(map(row, candidates['rows'])) + '</tbody></table>'
     return head + summary + headers + ''.join(map(row, report['rows'])) + '</tbody></table>' + candidate_section + '<h2>' + tr('report_unknown') + '</h2><table><thead><tr><th scope="col">' + tr('report_left') + '</th><th scope="col">' + tr('report_right') + '</th></tr></thead><tbody><tr><td>' + cell(report['uncomparable']['left']) + '</td><td>' + cell(report['uncomparable']['right']) + '</td></tr></tbody></table></html>'
