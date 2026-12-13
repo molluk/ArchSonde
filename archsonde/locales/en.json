@@ -355,6 +355,27 @@
     "report_mapping_unsupported": "Unsupported R8 mapping metadata: method aliases are excluded.",
     "cli_demo": "Open interactive Android TV demo (illustrative data)",
     "cli_explore": "Explore local project in Studio (no build)",
-    "cli_explore_analyzer": "Project structure: inventory or static Gradle declarations"
+    "cli_explore_analyzer": "Project structure: inventory or static Gradle declarations",
+    "studio_layout_mode": "View",
+    "studio_layout_tree": "Tree ↓",
+    "studio_layout_network": "Network",
+    "studio_layout_neighbors": "Neighbors",
+    "studio_layout_depth": "Depth",
+    "studio_layout_relation": "Relations",
+    "studio_layout_contains": "Structure",
+    "studio_layout_calls": "Calls",
+    "studio_layout_fit": "Fit",
+    "studio_layout_zoom_in": "Zoom in",
+    "studio_layout_zoom_out": "Zoom out",
+    "studio_layout_help": "Click a node to focus it; drag the background to pan; Ctrl + wheel to zoom. Color marks node type, not detected community.",
+    "studio_layout_shown": "Visible nodes / edges",
+    "studio_layout_no_children": "No children of the selected relation type",
+    "studio_layout_project": "Project",
+    "studio_layout_module": "Module",
+    "studio_layout_file": "File",
+    "studio_layout_class": "Class",
+    "studio_layout_method": "Method / field",
+    "studio_layout_artifact": "Artifact",
+    "studio_layout_other": "Other"
   }
 }
