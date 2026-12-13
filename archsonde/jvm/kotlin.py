@@ -13,7 +13,7 @@ from archsonde.jvm.source_scope import prepare_source_scope, source_walk, check_
 from archsonde.jvm.kotlin_toolchain import K1_JARS as JARS, require_k1, require_k2
 from archsonde.jvm.kotlin_protocol import helper_records, fir_type_metadata
 from archsonde.jvm.kotlin_type_mapper import signature_candidate, source_class_index
-from archsonde.jvm.kotlin_generic import generic_class_index
+from archsonde.jvm.kotlin_generic import generic_class_index, class_parameter_bounds, scoped_methods
 from archsonde.jvm.kotlin_runner import run_k2_helper
 
 MAX_FILES = 1500
@@ -146,8 +146,11 @@ def kotlin_graph(root, kotlin_home=None, java_executable=None, class_dirs=(), *,
                             extra.update(kotlin_symbol_name=values[7], kotlin_symbol_evidence='fir_qualified_name')
                         if len(values) >= 10:
                             extra.update(kotlin_class_id=values[8], kotlin_class_shape=values[9])
-                        if len(values) == 11:
+                        if len(values) >= 11:
                             extra['kotlin_type_parameter_count'] = int(values[10])
+                            bounds = class_parameter_bounds(values)
+                            if bounds is not None:
+                                extra['kotlin_class_type_parameter_bounds'] = bounds
                         if jvm_descriptor: extra.update(jvm_descriptor=jvm_descriptor,jvm_identity_evidence='k1_conservative')
                         add(key,kind,name,path,**extra)
                         edge(parent,key,'contains',path,line=int(line))
@@ -182,19 +185,14 @@ def kotlin_graph(root, kotlin_home=None, java_executable=None, class_dirs=(), *,
     if clean and not diagnostics and (experimental_fir or k2_preview):
         classes = source_class_index(nodes)
         generics = generic_class_index(nodes)
-        # Parent declarations precede children. Class-level type variables need separate scope metadata.
-        parents = {e['target']: e['source'] for e in edges if e['kind'] == 'contains'}
-        generic_scope = set()
-        for node in nodes:
-            parent = parents.get(node['id'])
-            if parent in generic_scope or (node['kind'] == 'class' and
-                    (node.get('kotlin_type_parameter_count', 0) > 0 or
-                     node.get('kotlin_class_shape') == 'unsupported')):
-                generic_scope.add(node['id'])
-            if node['kind'] != 'method' or node['id'] in generic_scope:
-                continue
-            if 'kotlin_type_parameter_bounds' in node:
-                candidate = signature_candidate(node, classes=classes, generic_classes=generics, use_bounds=True)
+        for node, effective, inherited in scoped_methods(nodes, edges):
+            if inherited is not None:
+                node['kotlin_inherited_type_parameter_bounds'] = {
+                    name: bound for name, bound in inherited.items()
+                    if name not in node.get('kotlin_type_parameter_bounds', {})
+                }
+            if 'kotlin_type_parameter_bounds' in effective:
+                candidate = signature_candidate(effective, classes=classes, generic_classes=generics, use_bounds=True)
                 evidence = 'fir_generic_erasure_projection'
             else:
                 candidate = signature_candidate(node)
@@ -207,4 +205,4 @@ def kotlin_graph(root, kotlin_home=None, java_executable=None, class_dirs=(), *,
                     evidence = 'fir_generic_erasure_projection'
             if candidate is not None:
                 node.update(jvm_signature_candidate=candidate, jvm_signature_candidate_evidence=evidence)
-    return dict(schema_version=1,analysis='kotlin_source',nodes=nodes,edges=edges,diagnostics=diagnostics,complete=False,compiler_clean=clean and not diagnostics,compiler_version=version,compiler_frontend=frontend,explicit_class_dirs=dir_count,libraries=library_records,classpath_snapshot=classpath_meta, source_scope=source_scope,java_source_roots=len(java_roots),java_source_roots_skipped=java_roots_skipped,limitations=[('Kotlin 2.2.20 K2 preview; language/API 2.2, runtime acceptance pending; no project build or code generation' if k2_preview else 'Experimental FIR in Kotlin 1.9.0; language 2.0 preview, API 1.9; no project build or code generation' if experimental_fir else 'Kotlin K1 1.9.0 only; no project build or code generation'), 'Named top-level/member declarations and explicit calls; no lambda/local/constructor/initializer/accessor bodies', 'Compiler-selected targets, not runtime dispatch; manual or imported compile classpath, compiler stdlib first; optional static variant source selection', ('FIR preview emits no JVM identities; builtin, unique source class and limited generic erasure projections are candidates only, not links; class-level type variable scope is excluded; compiler-rendered value parameter/return types are display metadata only, extension/context types and suspend flag when present; language feature settings not inferred; local declaration initializers, non-regular calls and generated symbols are omitted' if (experimental_fir or k2_preview) else 'JVM identities are conservative: member functions only; suspend, value-class and @JvmName cases are excluded'), 'Java source roots are inferred from package/path; mismatches are skipped. Java-to-Kotlin needs explicit compiled Kotlin classes', ('Only pinned Kotlin 2.2.20 preview; project language settings not applied' if k2_preview else 'Kotlin 2.x not analyzed')])
+    return dict(schema_version=1,analysis='kotlin_source',nodes=nodes,edges=edges,diagnostics=diagnostics,complete=False,compiler_clean=clean and not diagnostics,compiler_version=version,compiler_frontend=frontend,explicit_class_dirs=dir_count,libraries=library_records,classpath_snapshot=classpath_meta, source_scope=source_scope,java_source_roots=len(java_roots),java_source_roots_skipped=java_roots_skipped,limitations=[('Kotlin 2.2.20 K2 preview; language/API 2.2, runtime acceptance pending; no project build or code generation' if k2_preview else 'Experimental FIR in Kotlin 1.9.0; language 2.0 preview, API 1.9; no project build or code generation' if experimental_fir else 'Kotlin K1 1.9.0 only; no project build or code generation'), 'Named top-level/member declarations and explicit calls; no lambda/local/constructor/initializer/accessor bodies', 'Compiler-selected targets, not runtime dispatch; manual or imported compile classpath, compiler stdlib first; optional static variant source selection', ('FIR preview emits no JVM identities; builtin, unique source class and limited generic erasure projections are candidates only, not links; direct class-level type variables are scoped; nested generic scopes are excluded; compiler-rendered value parameter/return types are display metadata only, extension/context types and suspend flag when present; language feature settings not inferred; local declaration initializers, non-regular calls and generated symbols are omitted' if (experimental_fir or k2_preview) else 'JVM identities are conservative: member functions only; suspend, value-class and @JvmName cases are excluded'), 'Java source roots are inferred from package/path; mismatches are skipped. Java-to-Kotlin needs explicit compiled Kotlin classes', ('Only pinned Kotlin 2.2.20 preview; project language settings not applied' if k2_preview else 'Kotlin 2.x not analyzed')])
