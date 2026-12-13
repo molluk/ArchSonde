@@ -87,8 +87,11 @@ class KotlinToolchainTests(unittest.TestCase):
             self.assertEqual((report['status'], report['adapter'], report['experimental_adapters']),
                              ('preview_available', None, [ADAPTER]))
             self.assertFalse(report['verified'])
+            self.assertEqual(report['adapter_maturity'], 'stable_pinned')
+            self.assertEqual(report['acceptance_baseline'], 'dfc1eb37fdf243ccea647d817a8b3922403d08f5')
             self.assertEqual(require_k2(root), [root/'lib'/name for name in JARS])
             with self.assertRaises(ValueError): require_k1(root)
             (root/'build.txt').write_text('2.2.21')
             self.assertEqual(inspect_distribution(root)['status'],'unsupported_version')
+            self.assertNotIn('adapter_maturity', inspect_distribution(root))
             with self.assertRaises(ValueError): require_k2(root)
