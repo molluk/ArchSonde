@@ -29,7 +29,14 @@ def render_comparison_html(report, text, language):
     summary = '<p>' + ', '.join(tr('status_' + k) + ': ' + esc(v) for k, v in report['counts'].items()) + '</p><p>' + tr('report_limits') + '</p>'
     summary += metadata('left') + metadata('right')
     headers = '<table><caption>' + tr('report_rows') + '</caption><thead><tr><th scope="col">' + tr('report_identity') + '</th><th scope="col">' + tr('report_left') + ': ' + esc(report['left']['analysis']) + '</th><th scope="col">' + tr('report_right') + ': ' + esc(report['right']['analysis']) + '</th></tr></thead><tbody>'
-    return head + summary + headers + ''.join(map(row, report['rows'])) + '</tbody></table><h2>' + tr('report_unknown') + '</h2><table><thead><tr><th scope="col">' + tr('report_left') + '</th><th scope="col">' + tr('report_right') + '</th></tr></thead><tbody><tr><td>' + cell(report['uncomparable']['left']) + '</td><td>' + cell(report['uncomparable']['right']) + '</td></tr></tbody></table></html>'
+    candidate_section = ''
+    if 'kotlin_binary_candidates' in report:
+        candidates = report['kotlin_binary_candidates']
+        candidate_section = '<h2>' + tr('report_kotlin_candidates') + '</h2><p>' + tr('report_kotlin_candidate_limits') + '</p>'
+        candidate_section += '<p>' + ', '.join(tr('status_' + k) + ': ' + esc(v) for k, v in candidates['counts'].items()) + '</p>'
+        candidate_headers = headers.replace(tr('report_rows'), tr('report_kotlin_candidates'), 1)
+        candidate_section += candidate_headers + ''.join(map(row, candidates['rows'])) + '</tbody></table>'
+    return head + summary + headers + ''.join(map(row, report['rows'])) + '</tbody></table>' + candidate_section + '<h2>' + tr('report_unknown') + '</h2><table><thead><tr><th scope="col">' + tr('report_left') + '</th><th scope="col">' + tr('report_right') + '</th></tr></thead><tbody><tr><td>' + cell(report['uncomparable']['left']) + '</td><td>' + cell(report['uncomparable']['right']) + '</td></tr></tbody></table></html>'
 
 def render_html(report, catalog=None, language='en', fallback='en'):
     """Локализуем представление отдельно от вычисления сравнения."""
