@@ -417,7 +417,9 @@ class KotlinTests(unittest.TestCase):
                 self.assertEqual(methods[name]['jvm_name_candidate_evidence'], 'fir_top_level_value_mangling')
             self.assertEqual(methods['renamed']['jvm_name_candidate'], 'customName')
             self.assertEqual(methods['renamed']['jvm_name_candidate_evidence'], 'fir_explicit_jvm_name')
-            for name in ('returnOnly','arrayOnly','internalName'):
+            self.assertEqual(methods['internalName']['jvm_name_candidate'], 'internalName-5zXfNuc')
+            self.assertEqual(methods['internalName']['jvm_name_candidate_evidence'], 'fir_internal_top_level_name')
+            for name in ('returnOnly','arrayOnly'):
                 self.assertNotIn('jvm_name_candidate', methods[name])
             self.assertFalse(any('jvm_name' in n or 'jvm_identity_evidence' in n for n in methods.values()))
             self.assertFalse(list(root.rglob('*.class')))
@@ -451,4 +453,57 @@ class KotlinTests(unittest.TestCase):
             for name in ('multi','staticCreate'):
                 self.assertNotIn('jvm_owner_candidate', methods[name])
             self.assertFalse(any('jvm_identity_evidence' in n or 'jvm_name' in n for n in methods.values()))
+            self.assertFalse(list(root.rglob('*.class')))
+
+    @unittest.skipUnless(ready(), 'Kotlin 1.9.0 and JDK required')
+    def test_fir_member_and_internal_mangling(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root/'Fixture.kt').write_text(
+                'package demo\n@JvmInline value class Id(val raw: Int)\n'
+                '@JvmInline value class Text(val raw: String)\n'
+                'class Player {\n'
+                'fun direct(x: Id): Id = x\n'
+                'fun nullable(x: Id?): Id? = x\n'
+                'fun returnOnly(): Id = Id(1)\n'
+                'fun mixed(x: Int, y: Id): Text = Text("x")\n'
+                'fun Id.ext(x: Text): Id = this\n'
+                'suspend fun suspended(x: Id): Id = x\n'
+                'suspend fun suspendedReturn(): Id = Id(1)\n'
+                'internal fun internalId(x: Id): Id = x\n'
+                'internal fun internalPlain(x: Int): Int = x\n'
+                '@PublishedApi internal fun published(x: Id): Id = x\n'
+                'companion object { fun create(x: Id): Id = x }\n}\n'
+                'object Singleton { fun singleton(x: Id): Id = x }\n'
+                'interface Api { fun get(x: Id): Id }\n'
+                'fun returnTop(): Id = Id(1)\n'
+                'internal fun internalTop(x: Id): Id = x\n'
+                'internal fun internalTopPlain(x: Int): Int = x\n'
+                'internal class InternalClass { fun publicMethod(x: Id): Id = x; internal fun internalMethod(x: Int): Int = x }\n',
+                encoding='utf-8')
+            graph = kotlin_graph(root, experimental_fir=True)
+            self.assertTrue(graph['compiler_clean'], graph['diagnostics'])
+            methods = {n['name']: n for n in graph['nodes'] if n['kind'] == 'method'}
+            expected = {'direct':'direct-ZtHG-uU', 'nullable':'nullable-7RZe-pc',
+                        'returnOnly':'returnOnly-kwL1ITc', 'mixed':'mixed-mDC_A90',
+                        'ext':'ext-RuyIZ44', 'suspended':'suspended-VgMy5ro',
+                        'suspendedReturn':'suspendedReturn-g7eVkVg', 'create':'create-ZtHG-uU',
+                        'singleton':'singleton-ZtHG-uU', 'get':'get-ZtHG-uU',
+                        'publicMethod':'publicMethod-ZtHG-uU'}
+            for name, candidate in expected.items():
+                self.assertEqual(methods[name]['jvm_name_candidate'], candidate)
+                self.assertEqual(methods[name]['jvm_name_candidate_evidence'], 'fir_member_value_mangling')
+            for name, candidate in {'internalTop':'internalTop-5zXfNuc','internalTopPlain':'internalTopPlain'}.items():
+                self.assertEqual(methods[name]['jvm_name_candidate'], candidate)
+                self.assertEqual(methods[name]['jvm_name_candidate_evidence'], 'fir_internal_top_level_name')
+            for name, base in {'internalId':'internalId-ZtHG-uU','internalPlain':'internalPlain',
+                               'internalMethod':'internalMethod'}.items():
+                self.assertEqual(methods[name]['jvm_name_base_candidate'], base)
+                self.assertEqual(methods[name]['jvm_name_base_candidate_evidence'],'fir_internal_member_base')
+                self.assertTrue(methods[name]['kotlin_module_suffix_required'])
+                self.assertNotIn('jvm_name_candidate', methods[name])
+            for name in ('published','returnTop'):
+                self.assertNotIn('jvm_name_candidate', methods[name])
+                self.assertNotIn('jvm_name_base_candidate', methods[name])
+            self.assertFalse(any('jvm_name' in n or 'jvm_identity_evidence' in n for n in methods.values()))
             self.assertFalse(list(root.rglob('*.class')))
