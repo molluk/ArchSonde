@@ -188,7 +188,8 @@ class KotlinProtocolTests(unittest.TestCase):
 
     def test_extended_mangling_scopes(self):
         base = (*METHOD, 'demo.run', 'kotlin/Unit', 'regular', 'function_kind')
-        for scope in ('public_member_unannotated','internal_top_level_unannotated','internal_member_unannotated'):
+        for scope in ('public_member_unannotated','internal_top_level_unannotated','internal_member_unannotated',
+                      'published_internal_member','published_internal_top_level'):
             row = (*base,scope,'mangling_scope')
             self.assertEqual(fir_type_metadata(self.parse(CLEAN,row)[-1],'2.2.20')['kotlin_mangling_scope'],scope)
             with self.assertRaises(ValueError):
