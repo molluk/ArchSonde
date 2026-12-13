@@ -192,3 +192,14 @@ Developer Preview checkpoint: prioritize hands-on usability alongside JVM-01. De
 - [ ] Source ↔ Bytecode visual candidate links, coverage and provenance.
 - [ ] Acceptance on large real Android projects and interaction performance.
 Graphify is a UX reference (interactive network and color groups), not an external analysis engine. Continue JVM-01 independently. Current network is a bounded focused neighborhood, not community detection; limits 80/240. Four new browser tests passed.
+
+### Studio UX-02
+
+- [x] Pointer-centered wheel zoom; right/middle-button pan.
+- [x] Node and visible branch dragging with updated edges.
+- [x] Hover contents and related-edge highlighting.
+- [x] Rotatable orthographic SVG projection of spatial network.
+- [x] Muted secondary edges and approximate collision-aware labels.
+- [ ] Global map with module/package aggregation, community colors and expansion.
+- [ ] Saved positions, advanced filters, minimap and accelerated large-scene rendering.
+Next priority: global overview rather than increasing local neighborhood limits. Spatial mode is not WebGL; positions reset on focus/layout/depth changes.
