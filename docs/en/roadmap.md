@@ -216,3 +216,6 @@ Levels follow existing traversal edges. Local limits 80/240 remain. A synthetic 
 
 ### Studio UX-04 — global project map
 - Added an offline 3D overview partitioned by workspace project, known module (containment or module ID) and source directory, not inferred semantic packages. Click a group to drill down; Up / Whole map navigate back. Large groups are paged (80 visible nodes per scene). Directed aggregate edges count original edges only; intra-group edges are counted separately; at most 240 aggregate pairs are rendered, with the total displayed. Original selection, analysis and graph facts are unchanged. Browser acceptance and real-project performance remain open.
+
+### Studio UX-05 — in-place expansion
+- Optional Expand on map mode keeps cluster anchors and surrounding nodes in one scene; click again or Collapse all to close branches. Shift-drag moves visible descendants. Camera and existing world positions are preserved during in-place changes within a scope. Only disjoint leaf groups represent original nodes when aggregating edges; dotted guides are visual grouping only. Expansion is atomic within the 80-node budget; separate drill-down remains available. Positions are not persisted across reloads. Browser acceptance remains open.

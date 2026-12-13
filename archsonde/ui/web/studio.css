@@ -29,3 +29,12 @@ svg .kind-cluster circle.layout-shape{stroke:#d2bcff;stroke-width:2.5;stroke-das
 .kind-cluster .layout-halo{fill:#8357d9;opacity:.18}
 
 .layout-legend span[hidden]{display:none}
+
+/* Expanded cluster anchors and layout-only guides, never dependency edges. */
+.overview-inline{display:inline-flex;align-items:center;gap:.35rem}
+.overview-inline input{width:auto;min-height:0;margin:0}
+.overview-inline-help,#layout-overview-notice{flex-basis:100%;overflow-wrap:anywhere}
+#layout-overview-notice:empty{display:none}
+#layout-overview-notice{color:var(--ink)}
+.canvas #graph .cluster-guide{stroke:var(--kind,#8357d9);stroke-width:1.2;stroke-dasharray:2 6;opacity:.35;pointer-events:none}
+svg g[data-expanded=true] circle.layout-shape{fill:var(--panel);stroke:#b99af7;stroke-dasharray:none;stroke-width:3}

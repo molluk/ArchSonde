@@ -36,7 +36,7 @@ $('search').addEventListener('input',list);$('home').addEventListener('click',()
 function resetVisible(){
   if(current&&shown(nodes.get(current))){history=[current];cursor=0;render();}
   else {current=null;history=[];cursor=-1;const n=first();if(n)select(n.id);else{
-    $('focus-name').textContent=t.empty;$('focus-meta').textContent='';$('graph').replaceChildren();$('details').replaceChildren();$('incoming').replaceChildren();$('outgoing').replaceChildren();$('limit').textContent='';$('coverage').textContent=t.empty;$('layout-overview-scope').textContent=t.empty;$('layout-overview-up').disabled=true;$('layout-overview-home').disabled=true;$('back').disabled=true;$('forward').disabled=true;list();
+    layout.clear();$('layout-overview-collapse').disabled=true;$('layout-overview-notice').textContent='';$('focus-name').textContent=t.empty;$('focus-meta').textContent='';$('graph').replaceChildren();$('details').replaceChildren();$('incoming').replaceChildren();$('outgoing').replaceChildren();$('limit').textContent='';$('coverage').textContent=t.empty;$('layout-overview-scope').textContent=t.empty;$('layout-overview-up').disabled=true;$('layout-overview-home').disabled=true;$('back').disabled=true;$('forward').disabled=true;list();
   }}
   $('home').disabled=!first();
   if(projectMode){$('view-json').hidden=true;$('view-label').hidden=true;}

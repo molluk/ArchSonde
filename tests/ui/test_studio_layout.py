@@ -225,3 +225,58 @@ class StudioLayoutTests(unittest.TestCase):
         self.assertGreater(p.locator('#graph g[data-id]').count(),0)
         self.assertLessEqual(p.locator('#graph g[data-id]').count(),80)
         self.assertEqual(self.errors,[])
+
+    def test_inline_expansion_preserves_context_camera_and_edges(self):
+        self.open(demo_graph());p=self.page
+        p.locator('#layout-mode').select_option('overview')
+        p.locator('#layout-overview-inline').check()
+        app=p.locator('#graph g[data-cluster]').filter(has=p.locator('title',has_text=':app'))
+        app_id=app.get_attribute('data-id')
+        app=p.locator('#graph g[data-id="'+app_id+'"]')
+        player=p.locator('#graph g[data-cluster]').filter(has=p.locator('title',has_text=':player'))
+        player_id=player.get_attribute('data-id')
+        before={n['id']:n['p'] for n in self.world_positions()}
+        p.locator('#layout-zoom-in').click()
+        camera=p.locator('#graph').get_attribute('viewBox')
+        app.press('Enter')
+        self.assertEqual(app.get_attribute('aria-expanded'),'true')
+        after={n['id']:n['p'] for n in self.world_positions()}
+        self.assertTrue(all(after[id]==pos for id,pos in before.items()))
+        self.assertEqual(p.locator('#graph').get_attribute('viewBox'),camera)
+        self.assertGreater(p.locator('#graph line[data-cluster-parent]').count(),0)
+        self.assertEqual(p.locator('#graph path[data-source="'+app_id+'"]').count(),0)
+        self.assertGreater(p.locator('#graph path[data-target="'+player_id+'"]').count(),0)
+        folder=p.locator('#graph g[data-cluster]').filter(has=p.locator('title',has_text='app/src/main/kotlin/demo'))
+        folder.press('Enter')
+        self.assertEqual(p.locator('#graph g[data-id="file:PlayerActivity"]').count(),1)
+        p.locator('#graph g[data-id="file:PlayerActivity"]').press('Enter')
+        self.assertEqual(app.get_attribute('aria-expanded'),'true')
+        self.assertEqual(p.locator('#graph').get_attribute('viewBox'),camera)
+        app.press('Enter')
+        self.assertEqual(app.get_attribute('aria-expanded'),'false')
+        self.assertEqual(p.locator('#graph g[data-id="file:PlayerActivity"]').count(),0)
+        self.assertEqual({n['id']:n['p'] for n in self.world_positions()},before)
+        self.assertEqual(self.errors,[])
+
+    def test_inline_budget_is_atomic_and_drill_down_remains_available(self):
+        g=dict(schema_version=1,nodes=[dict(id='project',kind='project',name='Root'),
+            dict(id='module',kind='module_candidate',name='app')],edges=[
+            dict(source='project',target='module',kind='contains',evidence='declared')])
+        for i in range(79):
+            g['nodes'].append(dict(id=str(i),kind='file',name='File'+str(i),path='app/src/F'+str(i)+'.kt'))
+            g['edges'].append(dict(source='module',target=str(i),kind='contains',evidence='declared'))
+        self.open(g);p=self.page
+        p.locator('#layout-mode').select_option('overview')
+        p.locator('#layout-overview-inline').check()
+        p.locator('#graph g[data-cluster]').first.press('Enter')
+        folder=p.locator('#graph g[data-cluster]').filter(has=p.locator('title',has_text='app/src'))
+        before=p.locator('#graph g[data-id]').count()
+        folder.press('Enter')
+        self.assertEqual(folder.get_attribute('aria-expanded'),'false')
+        self.assertEqual(p.locator('#graph g[data-id]').count(),before)
+        self.assertIn('studio_layout_overview_budget',p.locator('#layout-overview-notice').inner_text())
+        p.locator('#layout-overview-inline').uncheck()
+        p.locator('#graph g[data-cluster]').first.press('Enter')
+        p.locator('#graph g[data-cluster]').first.press('Enter')
+        self.assertEqual(p.locator('#graph g[data-id]').count(),79)
+        self.assertEqual(self.errors,[])

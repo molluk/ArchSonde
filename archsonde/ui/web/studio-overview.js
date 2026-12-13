@@ -66,10 +66,54 @@ function createStudioOverview({nodes,outgoing,shown,name,labels,affected,limit=8
     }
     finish(root);
     let scope=root;
+    const expanded=new Set();
     const lookup=id=>groups.get(id)||nodes.get(id);
-    function view(){
-        const ids=scope.children.slice(), representative=new Map(), pairs=new Map();
-        for(const id of ids)for(const member of groups.get(id)?.members||[id])representative.set(member,id);
+    function frontier(inline){
+        const ids=[], leaves=[], levels=new Map(), children=new Map(), visualParents=new Map();
+        function visit(id,level,parent){
+            ids.push(id);levels.set(id,level);
+            if(parent)visualParents.set(id,parent);
+            if(inline&&expanded.has(id)){
+                const kids=groups.get(id).children;
+                children.set(id,kids);
+                for(const child of kids)visit(child,level+1,id);
+            }else leaves.push(id);
+        }
+        for(const id of scope.children)visit(id,0,null);
+        return {ids,leaves,levels,children,visualParents,scopeId:scope.id};
+    }
+    function toggle(id){
+        const state=frontier(true);
+        if(!groups.has(id)||!state.ids.includes(id))return false;
+        if(expanded.has(id)){
+            function collapse(key){
+                expanded.delete(key);
+                for(const child of state.children.get(key)||[])if(expanded.has(child))collapse(child);
+            }
+            collapse(id);return true;
+        }
+        if(state.ids.length+groups.get(id).children.length>limit)return false;
+        expanded.add(id);return true;
+    }
+    function reveal(id,inline){
+        if(!real.has(id)||!parents.has(id))return;
+        if(inline){
+            const chain=[];let parent=parents.get(id);
+            while(parent&&parent!==scope.id){chain.push(parent);parent=parents.get(parent);}
+            if(parent===scope.id){
+                const before=new Set(expanded);
+                let ok=true;
+                for(const key of chain.reverse())if(!expanded.has(key)&&!toggle(key)){ok=false;break;}
+                if(ok)return;
+                expanded.clear();for(const key of before)expanded.add(key);
+            }
+        }
+        scope=groups.get(parents.get(id));expanded.clear();
+    }
+    function view(inline=false){
+        const state=frontier(inline), representative=new Map(), pairs=new Map();
+        // Expanded anchors are controls, not endpoints: only the disjoint leaves own graph members.
+        for(const id of state.leaves)for(const member of groups.get(id)?.members||[id])representative.set(member,id);
         let internal=0,cross=0;
         for(const member of scope.members){
             const source=representative.get(member);
@@ -87,9 +131,9 @@ function createStudioOverview({nodes,outgoing,shown,name,labels,affected,limit=8
             }
         }
         const links=[...pairs.values()].sort((a,b)=>Number(b.highlight)-Number(a.highlight)||b.count-a.count||a.source.localeCompare(b.source)||a.target.localeCompare(b.target)).slice(0,edgeLimit).map(e=>({...e,kind:[...e.kinds].sort().join(', ')}));
-        return {ids,links,levels:new Map(ids.map(id=>[id,0])),children:new Map(),truncated:pairs.size>edgeLimit,edgePairs:pairs.size,internal,cross,total:scope.members.length,scopeName:scope.name};
+        return {...state,links,truncated:pairs.size>edgeLimit,edgePairs:pairs.size,internal,cross,total:scope.members.length,scopeName:scope.name};
     }
-    return {view,lookup,isGroup:id=>groups.has(id),enter:id=>{if(!scope.children.includes(id)||!groups.has(id))return false;scope=groups.get(id);return true;},
-        up:()=>{if(scope===root)return false;scope=groups.get(parents.get(scope.id));return true;},
-        home:()=>{scope=root;},reveal:id=>{if(real.has(id)&&parents.has(id))scope=groups.get(parents.get(id));},atRoot:()=>scope===root};
+    return {view,lookup,isGroup:id=>groups.has(id),enter:id=>{if(!scope.children.includes(id)||!groups.has(id))return false;scope=groups.get(id);expanded.clear();return true;},
+        up:()=>{if(scope===root)return false;scope=groups.get(parents.get(scope.id));expanded.clear();return true;},
+        home:()=>{scope=root;expanded.clear();},reveal,toggle,collapseAll:()=>expanded.clear(),hasExpanded:()=>expanded.size>0,atRoot:()=>scope===root};
 }
