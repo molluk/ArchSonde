@@ -33,7 +33,7 @@ function createStudioOverview({nodes,outgoing,shown,name,labels,affected,limit=8
     for(const n of visible){
         let parent=root;parent.members.push(n.id);
         if(hasProjects){const p=n.project_id??'';parent=group(parent,'p:'+p,projectNames.get(p)||p||labels.layout_other);parent.members.push(n.id);}
-        if(n.kind==='project'||n.kind==='workspace_project'){parent.children.push(n.id);continue;}
+        if(n.kind==='project'||n.kind==='workspace_project'){parent.children.push(n.id);parents.set(n.id,parent.id);continue;}
         const module=moduleOf.get(n.id)||n.module_id;
         parent=group(parent,module?'m:'+module:'other',module?(nodes.has(module)&&real.has(module)?name(nodes.get(module)):String(module)):labels.layout_other);
         parent.members.push(n.id);
@@ -42,7 +42,7 @@ function createStudioOverview({nodes,outgoing,shown,name,labels,affected,limit=8
         if(dir&&dir!=='.'&&!moduleKinds.has(n.kind)){
             parent=group(parent,'d:'+dir,dir);parent.members.push(n.id);
         }
-        parent.children.push(n.id);
+        parent.children.push(n.id);parents.set(n.id,parent.id);
     }
     // Recursively partition oversized sibling lists; every node remains reachable.
     function finish(g){
@@ -56,7 +56,7 @@ function createStudioOverview({nodes,outgoing,shown,name,labels,affected,limit=8
                 page.children=children.slice(i,i+size);
                 for(const id of page.children){
                     if(groups.has(id)){parents.set(id,page.id);for(const member of groups.get(id).members)page.members.push(member);}
-                    else page.members.push(id);
+                    else {page.members.push(id);parents.set(id,page.id);}
                 }
                 // A page may itself exceed the limit for very large inputs.
                 if(page.children.length>limit)finish(page);
@@ -91,5 +91,5 @@ function createStudioOverview({nodes,outgoing,shown,name,labels,affected,limit=8
     }
     return {view,lookup,isGroup:id=>groups.has(id),enter:id=>{if(!scope.children.includes(id)||!groups.has(id))return false;scope=groups.get(id);return true;},
         up:()=>{if(scope===root)return false;scope=groups.get(parents.get(scope.id));return true;},
-        home:()=>{scope=root;},atRoot:()=>scope===root};
+        home:()=>{scope=root;},reveal:id=>{if(real.has(id)&&parents.has(id))scope=groups.get(parents.get(id));},atRoot:()=>scope===root};
 }

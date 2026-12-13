@@ -23,5 +23,9 @@ fieldset{min-width:0;border:1px solid var(--line);border-radius:8px;padding:.65r
 /* Global map clusters are display groups, not analyzed symbols. */
 #layout-overview-controls[hidden]{display:none}
 #layout-overview-scope{overflow-wrap:anywhere;font-size:.85rem}
-.kind-cluster .layout-shape{fill:#8357d9;stroke:#d2bcff;stroke-width:2.5;stroke-dasharray:4 2}
+.kind-cluster{--kind:#8357d9}
+svg .kind-cluster circle.layout-shape{stroke:#d2bcff;stroke-width:2.5;stroke-dasharray:4 2}
+.canvas #graph .edge[data-count]:not(.layout-highlight):not(.error-edge){stroke-width:var(--edge-weight,1.4)}
 .kind-cluster .layout-halo{fill:#8357d9;opacity:.18}
+
+.layout-legend span[hidden]{display:none}

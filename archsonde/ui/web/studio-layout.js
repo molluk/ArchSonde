@@ -15,6 +15,7 @@ function createStudioLayout({canvas, nodes, incoming, outgoing, shown, select, n
     function controls(){
         depth.disabled = ['neighbors','overview'].includes(mode.value);
         $('layout-overview-controls').hidden=mode.value!=='overview';
+        $('layout-cluster-legend').hidden=mode.value!=='overview';
         relation.disabled = !['tree','space-tree'].includes(mode.value);
         $('layout-isolate').disabled = !['network','space'].includes(mode.value);
         $('layout-legend').hidden = mode.value === 'neighbors';
@@ -170,7 +171,7 @@ function createStudioLayout({canvas, nodes, incoming, outgoing, shown, select, n
             const distance=Math.max(1,Math.hypot(a-x,b-y)), start=radius(e.source), end=radius(e.target)+4;
             const d=flatTree?`M${x} ${y+22} C${x} ${y+62} ${a} ${b-62} ${a} ${b-22}`:`M${x+(a-x)*start/distance} ${y+(b-y)*start/distance} L${a-(a-x)*end/distance} ${b-(b-y)*end/distance}`;
             const path=svg('path',{d,class:'edge'+(['resolved','declared'].includes(e.evidence)?'':' candidate')+((scene.overview?e.highlight:affected(e))?' error-edge':''),'marker-end':'url(#layout-arrow)','data-source':e.source,'data-target':e.target});
-            if(scene.overview){path.setAttribute('data-count',e.count);path.setAttribute('stroke-width',Math.min(5,1+Math.log2(e.count+1)));}
+            if(scene.overview){path.setAttribute('data-count',e.count);path.style.setProperty('--edge-weight',String(Math.min(5,1+Math.log2(e.count+1))));}
             path.append(svg('title',{},e.kind+' · '+(scene.overview?labels.layout_overview_cross+': '+e.count:e.evidence||'')));canvas.append(path);
         }
         const placed=[], circles=[...pos.values()];
@@ -201,5 +202,5 @@ function createStudioLayout({canvas, nodes, incoming, outgoing, shown, select, n
         }
         $('limit').textContent=labels.layout_shown+': '+graph.ids.length+' / '+graph.links.length+(scene.overview?' / '+graph.edgePairs+' · '+labels.layout_overview_cross+': '+graph.cross+' · '+labels.layout_overview_internal+': '+graph.internal:'')+(graph.truncated?' · '+labels.limit:'')+(tree&&graph.ids.length===1?' · '+labels.layout_no_children:'');
     }
-    return {draw};
+    return {draw,reveal:id=>{if(mode.value==='overview'&&overview&&overviewKey===visibilityKey())overview.reveal(id);}};
 }
