@@ -55,3 +55,31 @@ class CorrelationTests(unittest.TestCase):
             self.assertEqual(correlate_k2(source(),b,groups,source_side='left')['counts']['candidate_unmatched'],1)
         b, groups=binary(); del groups[('jvm_method','Ldemo/Player;','play-ZtHG-uU','(I)I')]
         self.assertEqual(correlate_k2(source(),b,groups,source_side='left')['counts']['candidate_unmatched'],1)
+
+    def test_compare_keeps_candidate_counts_separate(self):
+        from archsonde.core.compare import compare
+        s=dict(source(),schema_version=1,edges=[])
+        for mode in ('jvm_binary','android_binary'):
+            b,_=binary(mode)
+            b.update(schema_version=1,edges=[dict(source='c',target='m',kind='contains')])
+            for left,right,side in ((s,b,'left'),(b,s,'right')):
+                report=compare(left,right)
+                self.assertEqual(report['counts']['matched'],0)
+                candidates=report['kotlin_binary_candidates']
+                self.assertEqual(candidates['counts']['candidate_match'],1)
+                self.assertEqual(candidates['source_side'],side)
+            b['nodes'][1].update(name='a',original_name='play-ZtHG-uU')
+            self.assertEqual(compare(s,b)['kotlin_binary_candidates']['counts']['candidate_unmatched'],1)
+
+    def test_html_candidate_section_escapes_data(self):
+        from archsonde.core.compare import compare
+        from archsonde.ui.report import render_comparison_html
+        s=dict(source(),schema_version=1,edges=[])
+        s['nodes'][0]['path']='<script>Player.kt</script>'
+        b,_=binary(); b.update(schema_version=1,edges=[dict(source='c',target='m',kind='contains')])
+        html=render_comparison_html(compare(s,b),str,'en')
+        self.assertIn('report_kotlin_candidates',html)
+        self.assertIn('status_candidate_match',html)
+        self.assertIn('&lt;script&gt;Player.kt&lt;/script&gt;',html)
+        self.assertNotIn('<script>',html)
+        self.assertNotIn('report_kotlin_candidates',render_comparison_html(compare(b,b),str,'en'))
