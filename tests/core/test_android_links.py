@@ -74,3 +74,21 @@ class AndroidLinkTests(unittest.TestCase):
         self.assertEqual(next(n['android_link_status'] for n in result['nodes'] if n['id']=='launcher:r1'),'ambiguous_package')
         self.assertFalse(any(e['kind']=='interaction_android_package' for e in result['edges']))
         self.assertEqual(workspace_graph(session)['nodes'][-1].get('android_link_status'),None)
+
+    def test_action_and_category_must_share_filter(self):
+        graph=fixture()
+        graph['nodes'].append(dict(id='second',kind='android_intent_filter'))
+        graph['edges'].append(dict(source='tv',target='second',kind='contains'))
+        next(e for e in graph['edges'] if e['target']=='tvc')['source']='second'
+        r=link_android_requests(graph)
+        self.assertEqual(next(n['android_link_status'] for n in r['nodes'] if n['id']=='r1'),'unmatched_component')
+
+    def test_info_fallback_and_duplicate_component(self):
+        graph=fixture()
+        graph['nodes']=[n for n in graph['nodes'] if n['id']!='infoc']
+        graph['edges']=[e for e in graph['edges'] if e['target']!='infoc']
+        graph['nodes'].append(dict(id='duplicate',kind='android_component',android_component_class='demo.ns.phone',android_exported='true'))
+        graph['edges'].append(dict(source='m',target='duplicate',kind='contains'))
+        r=link_android_requests(graph)
+        self.assertEqual(next(e['target'] for e in r['edges'] if e['source']=='r2'),'phone')
+        self.assertEqual(next(n['android_link_status'] for n in r['nodes'] if n['id']=='r3'),'ambiguous_component')

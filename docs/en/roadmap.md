@@ -252,3 +252,5 @@ Levels follow existing traversal edges. Local limits 80/240 remain. A synthetic 
 
 ### E03 — explicit package candidates across workspace
 - Opt-in `--link-android` on Workspace view/studio; exact unique base applicationId in main source manifest, explicit class or launcher filter candidate, access/ambiguity statuses. `graph android-requests` and MCP `list_android_requests` share paginated results; Studio shows/searches statuses. No effective variant, permission or runtime proof; file-level lexical requests do not establish enclosing method or lifecycle links. Skill updated in same change. Repository acceptance OPEN.
+
+- E03 isolated linker verification: seven tests passed; full integration remains OPEN. Agent skill parity added to contribution requirements. Next: method-level attribution with source spans, manifest component-to-class candidates and lifecycle entry points, then literal Intent actions/URI matching and constant flow.

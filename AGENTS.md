@@ -38,3 +38,5 @@
 - Keep package initializers lightweight; dispatch/analyzer implementation belongs in named modules. Core graph/comparison computation must not depend on UI rendering.
 
 - Mirror subsystem packages in `tests/`; cross-suite fixture imports use the full `tests.<subsystem>` namespace. Discover recursively with `python -m unittest discover -s tests -t . -v` or `python scripts/check.py`. Keep historical acceptance evidence unchanged when paths move.
+
+- Agent parity is a required completion criterion: whenever a CLI, Studio or MCP analysis capability changes, update skills/architecture-analysis/SKILL.md in the same change with exact commands/tools, inputs, evidence limitations and pagination. Add MCP/CLI parity tests for agent-accessible operations. Do not claim that the repository skill is installed on an agent host or that the MCP client has been live-tested unless verified.
