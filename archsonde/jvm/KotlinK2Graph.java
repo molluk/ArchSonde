@@ -304,8 +304,11 @@ class KotlinK2Graph {
                 if (entry.getKey() == null) continue;
                 String path = root.relativize(Path.of(entry.getKey())).toString().replace(File.separatorChar,'/');
                 if (!files.containsKey(path)) continue;
-                for (var d : entry.getValue()) if (d.getSeverity()==Severity.ERROR)
-                    emit("diagnostic",path,line(files.get(path),d.getElement().getStartOffset()),d.getFactoryName());
+                // Kotlin 2.2.20 distinguishes diagnostics with and without source.
+                // Sourceless errors still set partial coverage; never invent a source position.
+                for (var d : entry.getValue()) if (d.getSeverity()==Severity.ERROR
+                        && d instanceof KtDiagnosticWithSource sourced)
+                    emit("diagnostic",path,line(files.get(path),sourced.getElement().getStartOffset()),d.getFactoryName());
             }
             emit("coverage",clean?"clean":"partial","2.2.20");
             Map<FirBasedSymbol<?>,String> ids = new IdentityHashMap<>();
