@@ -300,7 +300,11 @@
     "cli_android_jni_abi": "Выберите ABI Android",
     "studio_native_abi": "ABI Android",
     "studio_access": "Флаги доступа",
-    "cli_k2_preview": "Использовать адаптер K2 Kotlin 2.2.20 (приёмка ещё не пройдена)",
-    "cli_kotlin_frontend_exclusive": "Выберите только один фронтенд Kotlin"
+    "cli_k2_preview": "Использовать Kotlin K2 2.2.20 (приёмка пройдена)",
+    "cli_kotlin_frontend_exclusive": "Выберите только один фронтенд Kotlin",
+    "report_kotlin_candidates": "Кандидаты соответствия Kotlin ↔ байткод",
+    "report_kotlin_candidate_limits": "Совпадение владельца, имени и дескриптора не подтверждает соответствие сборки исходникам. Не добавляет связи вызовов. Synthetic/bridge и R8-псевдонимы исключены.",
+    "status_candidate_match": "Совпадение-кандидат",
+    "status_candidate_unmatched": "Кандидат не подтверждён"
   }
 }
