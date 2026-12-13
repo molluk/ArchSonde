@@ -40,7 +40,7 @@
     "status_ambiguous": "Ambiguous",
     "status_left_only": "Left only",
     "status_right_only": "Right only",
-    "report_limits": "Exact identity only, not equivalent implementation or build correspondence. Only-left/right is not proof of removal/addition; coverage may differ. No mapping, heuristic, edge or runtime comparison yet.",
+    "report_limits": "Exact identity only, not equivalent implementation or build correspondence. Only-left/right is not proof of removal/addition; coverage may differ. The exact identity section ignores mapping; Kotlin candidates may use explicit aliases. No edge or runtime comparison.",
     "mobile.app_name": "ArchSonde Mobile",
     "mobile.warning": "Experimental ADB host. Authorized devices only. Use a trusted LAN/VPN; legacy ADB is not encrypted. Log output may contain secrets. Nothing is uploaded or stored by this screen.",
     "mobile.host": "Host or IP",
@@ -303,7 +303,7 @@
     "cli_k2_preview": "Use Kotlin K2 2.2.20 (accepted)",
     "cli_kotlin_frontend_exclusive": "Select only one Kotlin frontend",
     "report_kotlin_candidates": "Kotlin ↔ bytecode correspondence candidates",
-    "report_kotlin_candidate_limits": "Matching owner, name and descriptor does not verify source/build correspondence. No call links are added. Synthetic/bridge methods and R8 aliases are excluded.",
+    "report_kotlin_candidate_limits": "Matching owner, name and descriptor does not verify source/build correspondence. No call links are added. Synthetic/bridge methods are excluded. Mapped graphs use explicit supported aliases only.",
     "status_candidate_match": "Candidate match",
     "status_candidate_unmatched": "Candidate unmatched",
     "report_candidate_coverage": "Source method coverage",
@@ -349,6 +349,9 @@
     "cli_observe_build": "Run trusted Gradle build and observe compile/package tasks",
     "gui_observe_build_confirm": "Execute the selected trusted Gradle build? Project build scripts and plugins will run and may modify files. Offline mode is not a sandbox. A new evidence JSON is written only after successful observation.",
     "report_gradle_observation": "Reported Gradle task work",
-    "report_gradle_observation_limits": "The claim reports task outcomes and a baseline hash. These are not independently authenticated or proof of actual compiler inputs."
+    "report_gradle_observation_limits": "The claim reports task outcomes and a baseline hash. These are not independently authenticated or proof of actual compiler inputs.",
+    "report_mapping_aliases": "Matching original mapping identities",
+    "report_mapping_alias_limits": "Only explicitly mapped methods are considered. Residual owner, name and descriptor remain unchanged. No fallback to residual names; mapping and build correspondence are unverified.",
+    "report_mapping_unsupported": "Unsupported R8 mapping metadata: method aliases are excluded."
   }
 }
