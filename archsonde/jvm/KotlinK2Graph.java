@@ -116,7 +116,21 @@ class KotlinK2Graph {
         var id = m.getSymbol().getCallableId().getClassId();
         if (id != null) {
             if (id.isLocal() || !m.getAnnotations().isEmpty()) return null;
-            String internal = id.asString().replace('.', '
+            String internal = id.asString().replace('.', '$');
+            return internal.matches("(?:[A-Za-z_][A-Za-z0-9_]*/)*[A-Za-z_][A-Za-z0-9_$]*") ? "L"+internal+";" : null;
+        }
+        String part = explicitName(f.getAnnotations());
+        if (part == null) {
+            if (!f.getAnnotations().isEmpty()) return null;
+            String file = f.getName();
+            if (!file.matches("[A-Za-z_][A-Za-z0-9_]*\\.kt")) return null;
+            part = Character.toUpperCase(file.charAt(0))+file.substring(1,file.length()-3)+"Kt";
+        }
+        String pkg = f.getPackageDirective().getPackageFqName().asString().replace('.', '/');
+        String internal = pkg.isEmpty() ? part : pkg+"/"+part;
+        return internal.matches("(?:[A-Za-z_][A-Za-z0-9_]*/)*[A-Za-z_][A-Za-z0-9_]*") ? "L"+internal+";" : null;
+    }
+    static void emitMethod(FirFile f, FirSimpleFunction m, boolean clean, String... base) {
         if (!clean || m.getTypeParameters().size() + m.getValueParameters().size() + m.getContextParameters().size() + (m.getReceiverParameter() == null ? 0 : 1) > 255) { emit(base); return; }
         String result = typeText(m.getSymbol());
         if (result == null) { emit(base); return; }
@@ -232,210 +246,6 @@ class KotlinK2Graph {
             } else if (d instanceof FirSimpleFunction m && !m.getName().isSpecial()) {
                 ids.put(m.getSymbol(),id);
                 emitMethod(f,m,clean,"method",id,m.getName().asString(),path,line(f,offset),parent,"","","","",
-                        m.getSymbol().getCallableId().asSingleFqName().asString());
-                bodies.add(new Body(f,path,id,m));
-            }
-        }
-    }
-    public static void main(String[] args) throws Exception {
-        if (args.length != 5 || !"2.2.20".equals(KotlinCompilerVersion.getVersion()))
-            throw new IllegalArgumentException("Kotlin 2.2.20 required");
-        Path root = Path.of(args[0]);
-        Set<String> expected = new TreeSet<>(Files.readAllLines(Path.of(args[1]),StandardCharsets.UTF_8));
-        var options = new K2JVMCompilerArguments();
-        options.setLanguageVersion("2.2");
-        options.setApiVersion("2.2");
-        options.setModuleName("archsonde_snapshot");
-        options.setKotlinHome(args[4]);
-        options.setJdkHome(System.getProperty("java.home"));
-        options.setNoStdlib(true);
-        options.setNoReflect(true);
-        options.setUseFirLT(true);
-        options.setDisableDefaultScriptingPlugin(true);
-        options.setDisableStandardScript(true);
-        options.setDestination(Path.of(args[1]).getParent().resolve("unused-output").toString());
-        options.setFreeArgs(expected.stream().map(p -> root.resolve(p).toString()).toList());
-        options.setClasspath(String.join(File.pathSeparator,Files.readAllLines(Path.of(args[2]),StandardCharsets.UTF_8)));
-        options.setJavaSourceRoots(Files.readAllLines(Path.of(args[3]),StandardCharsets.UTF_8).stream()
-                .map(p -> root.resolve(p).toString()).toArray(String[]::new));
-        var collector = new GroupingMessageCollector(MessageCollector.Companion.getNONE(),false,false);
-        var performance = new K2JVMCompiler().getDefaultPerformanceManager();
-        performance.setCompilerType(CompilerType.K2);
-        var disposable = Disposer.newDisposable();
-        try {
-            // Публичные входы фаз конкретного релиза; не вызываем общую CLI-компиляцию.
-            var input = new ArgumentsPipelineArtifact<>(options,Services.EMPTY,disposable,collector,performance);
-            var config = JvmConfigurationPipelinePhase.INSTANCE.executePhase(input);
-            if (config == null || collector.hasErrors()) throw new IllegalStateException("K2 configuration failed");
-            var frontend = JvmFrontendPipelinePhase.INSTANCE.executePhase(config);
-            if (frontend == null) throw new IllegalStateException("K2 frontend failed");
-            var result = frontend.getResult();
-            var reporter = frontend.getDiagnosticCollector();
-            Map<String,FirFile> files = new TreeMap<>();
-            for (var output : result.getOutputs()) for (FirFile f : output.getFir()) {
-                String path = root.relativize(Path.of(f.getSourceFile().getPath())).toString().replace(File.separatorChar,'/');
-                if (!expected.contains(path) || files.put(path,f)!=null) throw new IllegalStateException("Unexpected FIR file");
-            }
-            if (!files.keySet().equals(expected)) throw new IllegalStateException("Incomplete FIR file set");
-            boolean clean = !reporter.getHasErrors() && !collector.hasErrors();
-            for (var entry : reporter.getDiagnosticsByFilePath().entrySet()) {
-                if (entry.getKey() == null) continue;
-                String path = root.relativize(Path.of(entry.getKey())).toString().replace(File.separatorChar,'/');
-                if (!files.containsKey(path)) continue;
-                for (var d : entry.getValue()) if (d.getSeverity()==Severity.ERROR)
-                    emit("diagnostic",path,line(files.get(path),d.getElement().getStartOffset()),d.getFactoryName());
-            }
-            emit("coverage",clean?"clean":"partial","2.2.20");
-            Map<FirBasedSymbol<?>,String> ids = new IdentityHashMap<>();
-            List<Body> bodies = new ArrayList<>();
-            for (var entry : files.entrySet()) declarations(entry.getValue(),entry.getKey(),entry.getValue().getDeclarations(),"file:"+entry.getKey(),ids,bodies,clean);
-            for (Body body : bodies) if (body.function().getBody()!=null) {
-                Set<Integer> offsets = new HashSet<>();
-                body.function().getBody().accept(new FirVisitor<Void,Void>() {
-                    @Override public Void visitElement(FirElement e, Void data) {
-                        // Не приписываем вызовы локальных функций и лямбд внешнему методу.
-                        if (!(e instanceof FirDeclaration)) e.acceptChildren(this,null); return null;
-                    }
-                    @Override public Void visitFunctionCall(FirFunctionCall call, Void data) {
-                        if (real(call) && call.getOrigin()==FirFunctionCallOrigin.Regular && real(call.getCalleeReference())) {
-                            int offset = call.getCalleeReference().getSource().getStartOffset();
-                            if (offsets.add(offset)) {
-                                String target="", label="", status="unresolved";
-                                if (call.getCalleeReference() instanceof FirResolvedNamedReference ref) {
-                                    var symbol = ref.getResolvedSymbol();
-                                    target = ids.getOrDefault(symbol,"");
-                                    if (!target.isEmpty()) status=clean?"resolved":"inferred";
-                                    else if (symbol instanceof FirCallableSymbol<?> callable) {
-                                        label=callable.getCallableId().asSingleFqName().asString();
-                                        status="unindexed_target";
-                                    }
-                                }
-                                emit("call",body.id(),target,body.path(),line(body.file(),offset),Integer.toString(offset),status,label,"","","");
-                            }
-                        }
-                        call.acceptChildren(this,null); return null;
-                    }
-                },null);
-            }
-        } finally { Disposer.dispose(disposable); }
-    }
-}
-);
-            return internal.matches("(?:[A-Za-z_][A-Za-z0-9_]*/)*[A-Za-z_][A-Za-z0-9_$]*") ? "L"+internal+";" : null;
-        }
-        String part = explicitName(f.getAnnotations());
-        if (part == null) {
-            if (!f.getAnnotations().isEmpty()) return null;
-            String file = f.getName();
-            if (!file.matches("[A-Za-z_][A-Za-z0-9_]*\\.kt")) return null;
-            part = Character.toUpperCase(file.charAt(0))+file.substring(1,file.length()-3)+"Kt";
-        }
-        String pkg = f.getPackageDirective().getPackageFqName().asString().replace('.', '/');
-        String internal = pkg.isEmpty() ? part : pkg+"/"+part;
-        return internal.matches("(?:[A-Za-z_][A-Za-z0-9_]*/)*[A-Za-z_][A-Za-z0-9_]*") ? "L"+internal+";" : null;
-    }
-    static void emitMethod(FirFile f, FirSimpleFunction m, boolean clean, String... base) {
-        if (!clean || m.getTypeParameters().size() + m.getValueParameters().size() + m.getContextParameters().size() + (m.getReceiverParameter() == null ? 0 : 1) > 255) { emit(base); return; }
-        String result = typeText(m.getSymbol());
-        if (result == null) { emit(base); return; }
-        var fields = new ArrayList<>(Arrays.asList(base));
-        fields.add(result);
-        fields.add(m.getStatus().isSuspend() ? "suspend" : "regular");
-        fields.add("function_kind");
-        if (manglingScope(m)) {
-            fields.add("public_top_level_unannotated");
-            fields.add("mangling_scope");
-        }
-        for (var parameter : m.getTypeParameters()) {
-            String name = parameter.getName().asString();
-            if (name.length() > 255 || !name.matches("[A-Za-z_][A-Za-z0-9_]*")) { emit(base); return; }
-            String bound = selectedBound(parameter.getSymbol(), Collections.newSetFromMap(new IdentityHashMap<>()));
-            fields.add(bound == null ? "" : bound);
-            fields.add("type_parameter:" + name);
-        }
-        if (m.getReceiverParameter() != null) {
-            String type = typeText(m.getReceiverParameter().getTypeRef());
-            if (type == null) { emit(base); return; }
-            fields.add(type);
-            fields.add("extension_receiver");
-        }
-        for (var receiver : m.getContextParameters()) {
-            String type = typeText(receiver.getSymbol());
-            if (type == null) { emit(base); return; }
-            fields.add(type);
-            fields.add("context_parameter");
-        }
-        for (var p : m.getValueParameters()) {
-            String type = typeText(p.getSymbol());
-            if (type == null) { emit(base); return; }
-            fields.add(type);
-            fields.add(p.isVararg() ? "vararg" : "value");
-        }
-        emit(fields.toArray(String[]::new));
-    }
-    static String underlyingType(FirRegularClass c) {
-        for (var d : c.getDeclarations()) if (d instanceof FirConstructor ctor && ctor.isPrimary()) {
-            if (ctor.getValueParameters().size() != 1) return null;
-            return typeText(ctor.getValueParameters().get(0).getSymbol().getResolvedReturnType());
-        }
-        return null;
-    }
-    static void emitClass(FirRegularClass c, String shape, String... base) {
-        if (shape.equals("value_class")) {
-            String type = underlyingType(c);
-            var fields = new ArrayList<>(Arrays.asList(base));
-            if (type == null) fields.set(9, "unsupported");
-            else {
-                fields.add(type);
-                fields.add("value_underlying");
-            }
-            emit(fields.toArray(String[]::new)); return;
-        }
-        if (!shape.equals("generic_reference")) { emit(base); return; }
-        var fields = new ArrayList<>(Arrays.asList(base));
-        Set<String> seen = new HashSet<>();
-        for (var parameter : c.getTypeParameters()) {
-            if (!(parameter instanceof FirTypeParameter)) { emit(base); return; }
-            var symbol = parameter.getSymbol();
-            String name = symbol.getName().asString();
-            if (name.length() > 255 || !name.matches("[A-Za-z_][A-Za-z0-9_]*") || !seen.add(name)) {
-                emit(base); return;
-            }
-            String bound = selectedBound(symbol, Collections.newSetFromMap(new IdentityHashMap<>()));
-            fields.add(bound == null ? "" : bound);
-            fields.add("type_parameter:" + name);
-        }
-        emit(fields.toArray(String[]::new));
-    }
-    record Body(FirFile file, String path, String id, FirSimpleFunction function) {}
-    static void declarations(FirFile f, String path, List<FirDeclaration> declarations, String parent,
-                             Map<FirBasedSymbol<?>,String> ids, List<Body> bodies, boolean clean) {
-        for (var d : declarations) {
-            if (!real(d)) continue;
-            int offset = d.getSource().getStartOffset();
-            String id = "kt:"+path+":"+offset;
-            if (d instanceof FirRegularClass c && !c.getName().isSpecial()) {
-                var classId = c.getSymbol().getClassId();
-                String qualified = classId.asSingleFqName().asString();
-                if (clean) {
-                    int arity = c.getTypeParameters().size();
-                    boolean reference = !classId.isLocal() && !c.getStatus().isInline() && !c.getStatus().isValue()
-                            && !c.getStatus().isExpect();
-                    String shape = !reference || arity > 255 || (arity > 0 && c.getStatus().isInner())
-                            ? "unsupported" : arity == 0 ? "reference" : "generic_reference";
-                    if (!classId.isLocal() && !c.getStatus().isExpect() && arity == 0
-                            && (c.getStatus().isInline() || c.getStatus().isValue()))
-                        shape = "value_class";
-                    if (arity <= 255)
-                        emitClass(c,shape,"class",id,c.getName().asString(),path,line(f,offset),parent,"",qualified,
-                                classId.asString(),shape,Integer.toString(arity));
-                    else emit("class",id,c.getName().asString(),path,line(f,offset),parent,"",qualified,
-                            classId.asString(),"unsupported");
-                } else emit("class",id,c.getName().asString(),path,line(f,offset),parent,"",qualified);
-                declarations(f,path,c.getDeclarations(),id,ids,bodies,clean);
-            } else if (d instanceof FirSimpleFunction m && !m.getName().isSpecial()) {
-                ids.put(m.getSymbol(),id);
-                emitMethod(m,clean,"method",id,m.getName().asString(),path,line(f,offset),parent,"","","","",
                         m.getSymbol().getCallableId().asSingleFqName().asString());
                 bodies.add(new Body(f,path,id,m));
             }
