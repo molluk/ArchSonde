@@ -367,7 +367,7 @@
     "studio_layout_fit": "Fit",
     "studio_layout_zoom_in": "Zoom in",
     "studio_layout_zoom_out": "Zoom out",
-    "studio_layout_help": "Wheel: zoom at pointer; drag background: pan (rotate in 3D); right/middle drag: pan; drag node: move; Shift + node drag: branch; hover: contents.",
+    "studio_layout_help": "Wheel: zoom at pointer; drag background: pan (rotate in 3D); right/middle drag: pan; drag node: move; Shift + node drag: branch; hover: contents. 3D: traversal depth determines tiers; dense tiers use multiple rings.",
     "studio_layout_shown": "Visible nodes / edges",
     "studio_layout_no_children": "No children of the selected relation type",
     "studio_layout_project": "Project",
@@ -379,6 +379,8 @@
     "studio_layout_other": "Other",
     "studio_layout_space": "3D network",
     "studio_layout_contents": "Contents",
-    "studio_layout_related": "Related nodes"
+    "studio_layout_related": "Related nodes",
+    "studio_layout_space_tree": "3D tree",
+    "studio_layout_isolate": "Branch only"
   }
 }
