@@ -26,6 +26,7 @@ COMMANDS = (
     ('compare', 'graph', 'compare', 'cli_compare'),
     ('capture-build-evidence', 'graph', 'capture-build-evidence', 'cli_capture_build_evidence'),
     ('prepare-build-evidence', 'graph', 'prepare-build-evidence', 'cli_prepare_build_evidence'),
+    ('observe-build', 'graph', 'observe-build', 'cli_observe_build'),
     ('neighbors', 'graph', 'neighbors', 'cli_neighbors'),
     ('hierarchy', 'graph', 'hierarchy', 'cli_hierarchy'),
     ('studio', 'graph', 'studio', 'cli_studio'),
@@ -122,10 +123,14 @@ def arguments(parser, command, tr):
         add('--provider', choices=['github', 'gitlab'], required=True)
         add('--ref', required=True)
         add('--token-env', help=tr('cli_token'))
-    if command in {'capture-build-evidence', 'prepare-build-evidence'}:
+    if command in {'capture-build-evidence', 'prepare-build-evidence', 'observe-build'}:
         add('path', type=Path, help=tr('cli_classpath_root'))
         add('source', type=Path, help=tr('cli_classpath_source_graph'))
         add('metadata', type=Path, help=tr('cli_agp_output_metadata'))
+    if command == 'observe-build':
+        add('--gradle-executable', type=Path, required=True, help=tr('cli_collect_executable'))
+        add('--output', type=Path, required=True, help=tr('cli_output_file'))
+        add('--trust-build', action='store_true', help=tr('cli_collect_trust'))
     if command == 'capture-build-evidence':
         add('--baseline', type=Path, help=tr('cli_build_baseline'))
     if command == 'compare':
