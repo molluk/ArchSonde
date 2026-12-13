@@ -6,6 +6,7 @@ import struct
 import zipfile
 from pathlib import Path
 from archsonde.bytecode.dex_calls import invocation_sites, read_code
+from archsonde.bytecode.artifact_snapshot import archive_snapshot
 from archsonde.bytecode.source_positions import dex_rows, position_lookup, position_fields
 
 MAX_DEX = 32 * 1024 * 1024
@@ -139,7 +140,7 @@ class Dex:
 
 
 def binary_graph(path: Path, include_calls=False):
-    """Строим граф артефакта без распаковки на диск и выполнения приложения."""
+    """Строим граф из байтов DEX или временного снимка ZIP, без распаковки и исполнения."""
     path = path.resolve(strict=True)
     suffix = path.suffix.lower()
     if suffix not in {'.apk', '.aab', '.dex'} or not path.is_file():
@@ -238,11 +239,10 @@ def binary_graph(path: Path, include_calls=False):
             data = stream.read(MAX_DEX + 1)
         if len(data) > MAX_DEX:
             raise ValueError('DEX size budget exceeded')
+        artifact_sha256 = hashlib.sha256(data).hexdigest()
         dex(data, path.name, 'project')
     else:
-        if path.stat().st_size > 512 * 1024 * 1024:
-            raise ValueError('Archive size budget exceeded')
-        with zipfile.ZipFile(path) as archive:
+        with archive_snapshot(path) as (snapshot, artifact_sha256), zipfile.ZipFile(snapshot) as archive:
             entries = archive.infolist()
             if len(entries) > MAX_ENTRIES:
                 raise ValueError('Archive entry budget exceeded')
@@ -271,8 +271,8 @@ def binary_graph(path: Path, include_calls=False):
                     total += info.file_size
                     with archive.open(info) as stream:
                         data = stream.read(MAX_DEX + 1)
-                    if len(data) > MAX_DEX:
-                        raise ValueError('DEX size budget exceeded')
+                    if len(data) > MAX_DEX or len(data) != info.file_size:
+                        raise ValueError('Invalid DEX entry size')
                     dex(data, name, owner)
                 elif parts[-1] in {'AndroidManifest.xml', 'resources.arsc', 'resources.pb'} or name.endswith('.so'):
                     fid = node('entry:' + name, 'archive_entry', name, name, size=info.file_size)
@@ -304,10 +304,12 @@ def binary_graph(path: Path, include_calls=False):
             tid = node('external:'+identity, 'method_reference', identity, '.')
             edge(source, tid, 'candidate_call', origin, 'inferred', resolution='ambiguous' if ambiguous else 'inferred_external', **extra)
             counts['ambiguous' if ambiguous else 'external'] += 1
-    return dict(schema_version=1, analysis='android_binary', complete=False, nodes=nodes, edges=edges, diagnostics=diagnostics,
+    return dict(schema_version=1, analysis='android_binary', complete=False, artifact_sha256=artifact_sha256,
+                nodes=nodes, edges=edges, diagnostics=diagnostics,
                 call_analysis=dict(enabled=include_calls, debug_skipped=debug_skipped, **counts),
                 limitations=['DEX 035, 037-040 declarations and optional symbolic invoke operands; no runtime dispatch or reachability',
                              'Only instruction framing checked, not a verifier; unsupported or over-budget methods skipped',
                              'Dynamic invoke targets and exception control flow not resolved; debug lines are unverified source metadata', 
                              'Bundle directories are not original Gradle modules',
+                             'Artifact SHA-256 identifies analyzed bytes, not source/build correspondence or package authenticity',
                              'No signature verification, mapping, native analysis or decompilation'])
