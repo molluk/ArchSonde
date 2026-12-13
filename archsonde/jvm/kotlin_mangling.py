@@ -84,3 +84,10 @@ def internal_member_base_candidate(meta, *, values, classes=None, generic_classe
     if meta.get('kotlin_mangling_scope') != 'internal_member_unannotated':
         return None
     return _name_base(meta, values=values, classes=classes, generic_classes=generic_classes)
+
+def ordinary_name_candidate(meta, *, values, classes=None, generic_classes=None):
+    """Обычное имя публичной функции, только когда ABI не требует манглинга."""
+    if meta.get('kotlin_mangling_scope') not in {'public_top_level_unannotated', 'public_member_unannotated'}:
+        return None
+    base = _name_base(meta, values=values, classes=classes, generic_classes=generic_classes)
+    return base if base == meta.get('name') else None
