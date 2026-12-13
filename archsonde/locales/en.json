@@ -326,6 +326,21 @@
     "provenance_binary_graph_sha256": "Binary graph SHA-256",
     "provenance_binary_artifact_sha256": "Artifact SHA-256 (if recorded)",
     "provenance_kotlin_files": "Indexed Kotlin files with hashes",
-    "provenance_dex_entries": "Read DEX entries with hashes"
+    "provenance_dex_entries": "Read DEX entries with hashes",
+    "cli_build_evidence": "Optional build evidence JSON (unverified claim)",
+    "report_build_evidence": "Build evidence consistency",
+    "report_build_evidence_limits": "The supplied claim is compared with saved graph metadata, not independently authenticated. Even a consistent claim does not prove source/build correspondence.",
+    "build_evidence_consistent_claim": "Consistent claim (not authenticated)",
+    "build_evidence_conflict": "Conflicting evidence",
+    "build_evidence_insufficient": "Insufficient observations",
+    "build_field_source_graph_sha256": "Source graph SHA-256",
+    "build_field_artifact_sha256": "Artifact SHA-256",
+    "build_field_module": "Gradle module",
+    "build_field_variant": "Gradle variant",
+    "build_field_classpath_sha256": "Classpath SHA-256",
+    "build_check_match": "Matches",
+    "build_check_mismatch": "Mismatch",
+    "build_check_missing_observation": "Missing observation",
+    "build_check_not_claimed": "Not claimed"
   }
 }
