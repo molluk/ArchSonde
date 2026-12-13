@@ -73,9 +73,7 @@ def _source_hashes(root, source, selected):
             raise ValueError('Kotlin source bytes differ from graph')
 
 
-def capture_selected(root, source, metadata, module_path, selected):
-    """Сверка текущих .kt и AGP metadata; не наблюдение времени компиляции."""
-    root = Path(root).resolve(strict=True)
+def _claim(source, selected):
     scope = source.get('source_scope')
     if (source.get('schema_version') != 1 or source.get('analysis') != 'kotlin_source'
             or source.get('compiler_version') != '2.2.20'
@@ -83,9 +81,15 @@ def capture_selected(root, source, metadata, module_path, selected):
             or source.get('compiler_clean') is not True or source.get('diagnostics')
             or not isinstance(scope, dict) or scope.get('selected_file_count') != len(selected)):
         raise ValueError('Expected clean scoped K2 source graph')
-    claim = validate_evidence(dict(schema_version=1, kind='archsonde_build_evidence',
+    return validate_evidence(dict(schema_version=1, kind='archsonde_build_evidence',
                                   module=scope.get('module'), variant=scope.get('variant'),
                                   source_graph_sha256=_digest(source), artifact_sha256='0'*64))
+
+
+def capture_selected(root, source, metadata, module_path, selected):
+    """Сверка текущих .kt и AGP metadata; не наблюдение времени компиляции."""
+    root = Path(root).resolve(strict=True)
+    claim = _claim(source, selected)
     base = root / module_path / 'build' / 'outputs' / 'apk'
     metadata = _local(root, metadata)
     if not metadata.is_relative_to(base) or metadata.name != 'output-metadata.json':
@@ -104,7 +108,7 @@ def capture_selected(root, source, metadata, module_path, selected):
     return claim
 
 
-def capture_build_evidence(root, source, metadata):
+def select_build_scope(root, source):
     """Выбираем физический модуль штатным статическим анализатором Gradle."""
     from archsonde.gradle import gradle_graph
     from archsonde.jvm.source_scope import select_variant, _relative
@@ -121,4 +125,9 @@ def capture_build_evidence(root, source, metadata):
     if len(module_ids) != 1:
         raise ValueError('Ambiguous Gradle module')
     module_path = _relative(nodes[next(iter(module_ids))]['path'], allow_root=True)
+    return root, module_path, selected
+
+
+def capture_build_evidence(root, source, metadata):
+    root, module_path, selected = select_build_scope(root, source)
     return capture_selected(root, source, metadata, module_path, selected)
