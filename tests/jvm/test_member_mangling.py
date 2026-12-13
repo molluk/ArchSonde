@@ -51,3 +51,16 @@ class MemberManglingTests(unittest.TestCase):
                       {'kotlin_type_parameter_bounds':{'T':'kotlin/Any?'}}):
             self.assertIsNone(mangled_name_candidate(shape('direct',('demo/Id',),**extra),values=VALUES))
         self.assertIsNone(internal_member_base_candidate(shape('direct',('demo/Id',)),values=VALUES))
+
+    def test_published_internal_member(self):
+        meta=shape('published',('demo/Id',),scope='published_internal_member')
+        self.assertEqual(mangled_name_candidate(meta,values=VALUES),'published-ZtHG-uU')
+        self.assertIsNone(internal_member_base_candidate(meta,values=VALUES))
+        plain=shape('plain',('kotlin/Int',),result='kotlin/Int',scope='published_internal_member',
+                    jvm_signature_candidate_evidence='fir_builtin_projection')
+        self.assertEqual(mangled_name_candidate(plain,values=VALUES),'plain')
+
+    def test_published_top_level(self):
+        meta=shape('publishedTop',('demo/Id',),scope='published_internal_top_level')
+        self.assertEqual(mangled_name_candidate(meta,values=VALUES),'publishedTop-5zXfNuc')
+        self.assertIsNone(internal_member_base_candidate(meta,values=VALUES))
