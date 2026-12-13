@@ -36,7 +36,8 @@ def fir_type_metadata(values, version):
     if shape and pairs and pairs[0][1] == 'mangling_scope':
         scope, _ = pairs.pop(0)
         if scope not in {'public_top_level_unannotated', 'public_member_unannotated',
-                         'internal_top_level_unannotated', 'internal_member_unannotated'}:
+                         'internal_top_level_unannotated', 'internal_member_unannotated',
+                         'published_internal_top_level', 'published_internal_member'}:
             raise ValueError('Invalid FIR mangling scope')
         result['kotlin_mangling_scope'] = scope
     for tag, field, pattern in (
