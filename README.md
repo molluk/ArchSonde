@@ -6,6 +6,19 @@ Open-source, local-first architecture visualization, live debugging, UI inspecti
 
 [Русский](О-проекте.md) · [Architecture](docs/en/architecture.md) · [Roadmap](docs/en/roadmap.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
+
+## Developer Preview — try it now
+
+Run from the repository root (Python 3.11+):
+
+```sh
+python -m archsonde gui launch
+python -m archsonde graph demo --output demo.html
+python -m archsonde graph explore /path/to/project --analyzer gradle --output project.html
+```
+
+Open the HTML files in your browser. The GUI (Tk required) starts on the demo form; click Run, save the HTML and open the report. Demo data is illustrative, not analyzed or observed execution. Explore reads real local file inventory or static Gradle declarations; neither quickstart mode runs Gradle, downloads dependencies or requires JDK/SDK. Full Kotlin/Java analysis is available separately through existing forms. Pre-alpha developer preview, not a production-ready release.
+
 ## Status
 Early development on `dev` (pre-alpha). The foundation CLI provides local file inventory, candidate Gradle modules, JSON neighbor queries, explicit Git clone, ADB device list and an external scrcpy launcher. [Getting started](docs/en/getting-started.md). Planned features are not claims of implemented support.
 
