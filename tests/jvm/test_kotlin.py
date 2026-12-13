@@ -272,7 +272,46 @@ class KotlinTests(unittest.TestCase):
                 self.assertEqual(methods[name]['jvm_signature_candidate'], signature)
                 self.assertEqual(methods[name]['jvm_signature_candidate_evidence'], 'fir_generic_erasure_projection')
             self.assertEqual(methods['identity']['kotlin_type_parameter_bounds'], {'T': 'kotlin/Any?'})
-            for name in ('excluded', 'multiple', 'scoped'):
+            self.assertEqual(methods['scoped']['jvm_signature_candidate'], '(Ljava/lang/Object;)Ljava/lang/Object;')
+            self.assertEqual(methods['scoped']['kotlin_inherited_type_parameter_bounds'], {'T':'kotlin/Any?'})
+            for name in ('excluded', 'multiple'):
                 self.assertNotIn('jvm_signature_candidate', methods[name])
+            self.assertFalse(any('jvm_identity_evidence' in n for n in graph['nodes']))
+            self.assertFalse(list(root.rglob('*.class')))
+
+    @unittest.skipUnless(ready(), 'Kotlin 1.9.0 and JDK required')
+    def test_fir_class_scope_and_shadowing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root/'Fixture.kt').write_text(
+                'package demo\nclass Box<T: Number> {\n'
+                'fun copy(x: T): T = x\n'
+                'fun <T: CharSequence> shadow(x: T): T = x\n'
+                'fun concrete(x: Int): Int = x\n'
+                'fun array(x: Array<T>): Array<T> = x\n'
+                'fun <U> mixed(x: T, y: U): U = y\n}\n'
+                'class AnyBox<T> { fun id(x: T): T = x }\n'
+                'class Outer<T: Number> { inner class Inner { fun innerCopy(x: T): T = x } }\n',
+                encoding='utf-8')
+            graph = kotlin_graph(root, experimental_fir=True)
+            self.assertTrue(graph['compiler_clean'], graph['diagnostics'])
+            methods = {n['name']: n for n in graph['nodes'] if n['kind'] == 'method'}
+            classes = {n['name']: n for n in graph['nodes'] if n['kind'] == 'class'}
+            self.assertEqual(classes['Box']['kotlin_class_type_parameter_bounds'], {'T':'kotlin/Number'})
+            self.assertEqual(classes['AnyBox']['kotlin_class_type_parameter_bounds'], {'T':'kotlin/Any?'})
+            expected = {
+                'copy': '(Ljava/lang/Number;)Ljava/lang/Number;',
+                'shadow': '(Ljava/lang/CharSequence;)Ljava/lang/CharSequence;',
+                'concrete': '(I)I',
+                'array': '([Ljava/lang/Number;)[Ljava/lang/Number;',
+                'mixed': '(Ljava/lang/Number;Ljava/lang/Object;)Ljava/lang/Object;',
+                'id': '(Ljava/lang/Object;)Ljava/lang/Object;',
+            }
+            for name, signature in expected.items():
+                self.assertEqual(methods[name]['jvm_signature_candidate'], signature)
+                self.assertEqual(methods[name]['jvm_signature_candidate_evidence'], 'fir_generic_erasure_projection')
+            self.assertEqual(methods['shadow']['kotlin_type_parameter_bounds'], {'T':'kotlin/CharSequence'})
+            self.assertEqual(methods['shadow']['kotlin_inherited_type_parameter_bounds'], {})
+            self.assertNotIn('jvm_signature_candidate', methods['innerCopy'])
             self.assertFalse(any('jvm_identity_evidence' in n for n in graph['nodes']))
             self.assertFalse(list(root.rglob('*.class')))
