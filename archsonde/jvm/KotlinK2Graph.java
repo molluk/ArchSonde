@@ -121,7 +121,24 @@ class KotlinK2Graph {
         }
         emit(fields.toArray(String[]::new));
     }
+    static String underlyingType(FirRegularClass c) {
+        for (var d : c.getDeclarations()) if (d instanceof FirConstructor ctor && ctor.isPrimary()) {
+            if (ctor.getValueParameters().size() != 1) return null;
+            return typeText(ctor.getValueParameters().get(0).getSymbol().getResolvedReturnType());
+        }
+        return null;
+    }
     static void emitClass(FirRegularClass c, String shape, String... base) {
+        if (shape.equals("value_class")) {
+            String type = underlyingType(c);
+            var fields = new ArrayList<>(Arrays.asList(base));
+            if (type == null) fields.set(9, "unsupported");
+            else {
+                fields.add(type);
+                fields.add("value_underlying");
+            }
+            emit(fields.toArray(String[]::new)); return;
+        }
         if (!shape.equals("generic_reference")) { emit(base); return; }
         var fields = new ArrayList<>(Arrays.asList(base));
         Set<String> seen = new HashSet<>();
@@ -154,6 +171,9 @@ class KotlinK2Graph {
                             && !c.getStatus().isExpect();
                     String shape = !reference || arity > 255 || (arity > 0 && c.getStatus().isInner())
                             ? "unsupported" : arity == 0 ? "reference" : "generic_reference";
+                    if (!classId.isLocal() && !c.getStatus().isExpect() && arity == 0
+                            && (c.getStatus().isInline() || c.getStatus().isValue()))
+                        shape = "value_class";
                     if (arity <= 255)
                         emitClass(c,shape,"class",id,c.getName().asString(),path,line(f,offset),parent,"",qualified,
                                 classId.asString(),shape,Integer.toString(arity));
