@@ -1,0 +1,74 @@
+# SPDX-License-Identifier: GPL-3.0-only
+"""Кандидаты соответствия чистого K2-графа декларациям JVM/DEX."""
+from collections import defaultdict
+import re
+
+OWNER = re.compile(r'L(?:[A-Za-z_][A-Za-z0-9_]*/)*[A-Za-z_][A-Za-z0-9_$]*;\Z')
+NAME = re.compile(r'[A-Za-z_][A-Za-z0-9_$-]*\Z')
+TYPE = r'\[*(?:[ZBSCIJFD]|L[^;\[.()\s]+;)'
+SIGNATURE = re.compile(r'\((?:' + TYPE + r')*\)(?:V|' + TYPE + r')\Z')
+NAME_EVIDENCE = {'fir_explicit_jvm_name', 'fir_top_level_value_mangling', 'fir_member_value_mangling',
+                 'fir_internal_top_level_name', 'fir_published_api_name', 'fir_internal_gradle_literal_module'}
+SIGNATURE_EVIDENCE = {'fir_builtin_projection', 'fir_source_class_projection',
+                      'fir_generic_erasure_projection', 'fir_value_class_projection'}
+
+
+def _key(node):
+    if (node.get('kind') != 'method' or node.get('kotlin_type_evidence') != 'fir_debug_rendering'
+            or node.get('jvm_owner_candidate_evidence') != 'fir_declared_owner_projection'
+            or node.get('jvm_name_candidate_evidence') not in NAME_EVIDENCE
+            or node.get('jvm_signature_candidate_evidence') not in SIGNATURE_EVIDENCE
+            or node.get('jvm_identity_evidence')):
+        return None
+    fields = tuple(node.get(k) for k in ('jvm_owner_candidate', 'jvm_name_candidate', 'jvm_signature_candidate'))
+    if not all(isinstance(v, str) and 0 < len(v) <= 4096 for v in fields):
+        return None
+    if not all(pattern.fullmatch(v) for pattern, v in zip((OWNER, NAME, SIGNATURE), fields)):
+        return None
+    return ('jvm_method', *fields)
+
+
+def correlate_k2(source, binary, binary_groups, *, source_side):
+    """Дополнительная секция compare; не добавляет identity/call-рёбра.
+
+    binary_groups уже проверены общим индексатором compare. Сопоставляются
+    только остаточные (не original_*) объявления; совпадение не доказывает сборку.
+    """
+    if (source.get('analysis') != 'kotlin_source' or source.get('compiler_clean') is not True
+            or source.get('compiler_version') != '2.2.20'
+            or source.get('compiler_frontend') != 'k2_2_2_20_preview'
+            or source.get('diagnostics') or binary.get('analysis') not in {'jvm_binary', 'android_binary'}):
+        return None
+    source_groups = defaultdict(list)
+    binary_nodes = {n['id']: n for n in binary['nodes']}
+    for node in source['nodes']:
+        key = _key(node)
+        if key is not None:
+            source_groups[key].append({k: node[k] for k in (
+                'id', 'kind', 'name', 'path', 'jvm_owner_candidate', 'jvm_name_candidate',
+                'jvm_signature_candidate', 'jvm_name_candidate_evidence') if k in node})
+    rows = []
+    counts = dict(candidate_match=0, ambiguous=0, candidate_unmatched=0)
+    for key, candidates in sorted(source_groups.items()):
+        declarations = binary_groups.get(key, [])
+        owners = binary_groups.get(('jvm_class', key[1]), [])
+        if len(candidates) > 1 or len(owners) > 1 or len(declarations) > 1:
+            status, reason = 'ambiguous', 'duplicate_source_or_binary_identity'
+        elif not declarations or len(owners) != 1:
+            status, reason = 'candidate_unmatched', 'declaration_not_indexed'
+        else:
+            flags = binary_nodes[declarations[0]['id']].get('access')
+            if type(flags) is not int or flags < 0 or flags & 0x1040:
+                status, reason = 'candidate_unmatched', 'synthetic_bridge_or_unknown_access'
+            else:
+                status, reason = 'candidate_match', 'owner_name_descriptor_match'
+        counts[status] += 1
+        a = sorted(candidates, key=lambda n: n['id'])
+        b = sorted(declarations, key=lambda n: n['id'])
+        rows.append(dict(identity=list(key), status=status, resolution=reason,
+                         left=a if source_side == 'left' else b, right=b if source_side == 'left' else a))
+    return dict(source_side=source_side, binary_analysis=binary['analysis'], build_verified=False,
+                counts=counts, rows=rows,
+                limitations=['FIR candidates only; matching binary declaration does not prove source/build correspondence',
+                             'Synthetic and bridge methods excluded; no R8 alias matching or runtime links',
+                             'Unmatched means not found in the selected graph, not deleted'])
