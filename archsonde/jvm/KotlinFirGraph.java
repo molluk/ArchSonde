@@ -87,6 +87,16 @@ class KotlinFirGraph {
         }
         return typeText(concrete == null ? first : concrete);
     }
+    // Restrict name projection to unannotated public top-level functions.
+    static boolean manglingScope(FirSimpleFunction m) {
+        var status = m.getStatus();
+        return m.getSymbol().getCallableId().getClassId() == null
+                && status.getVisibility() == org.jetbrains.kotlin.descriptors.Visibilities.Public.INSTANCE
+                && m.getAnnotations().isEmpty() && m.getTypeParameters().isEmpty()
+                && m.getContextReceivers().isEmpty() && !status.isExpect() && !status.isActual()
+                && !status.isExternal() && !status.isOverride()
+                && m.getValueParameters().size() + (m.getReceiverParameter() == null ? 0 : 1) < 255;
+    }
     static void emitMethod(FirSimpleFunction m, boolean clean, String... base) {
         if (!clean || m.getTypeParameters().size() + m.getValueParameters().size() + m.getContextReceivers().size() + (m.getReceiverParameter() == null ? 0 : 1) > 255) { emit(base); return; }
         String result = typeText(m.getSymbol());
@@ -95,6 +105,10 @@ class KotlinFirGraph {
         fields.add(result);
         fields.add(m.getStatus().isSuspend() ? "suspend" : "regular");
         fields.add("function_kind");
+        if (manglingScope(m)) {
+            fields.add("public_top_level_unannotated");
+            fields.add("mangling_scope");
+        }
         for (var parameter : m.getTypeParameters()) {
             String name = parameter.getName().asString();
             if (name.length() > 255 || !name.matches("[A-Za-z_][A-Za-z0-9_]*")) { emit(base); return; }
