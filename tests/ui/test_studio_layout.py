@@ -122,3 +122,60 @@ class StudioLayoutTests(unittest.TestCase):
         p.wait_for_function('document.querySelector(\'#graph g[data-id="module:app"] circle.layout-shape\').getAttribute("cx")!=='+repr(old))
         self.assertEqual(p.locator('#focus-name').inner_text(),'DEMO · Android TV Player')
         self.assertEqual(self.errors,[])
+
+    def world_positions(self):
+        return self.page.locator('#graph g[data-id]').evaluate_all(
+            '(es)=>es.map(e=>({id:e.dataset.id,level:+e.dataset.level,ring:+e.dataset.ring,p:[+e.dataset.worldX,+e.dataset.worldY,+e.dataset.worldZ]}))')
+
+    def test_dense_spatial_rings_and_isolation(self):
+        import math
+        g=dict(schema_version=1,nodes=[dict(id='project',kind='project',name='Root')],edges=[])
+        for i in range(100):
+            g['nodes'].append(dict(id=str(i),kind='file',name='File'+str(i)))
+            g['edges'].append(dict(source='project',target=str(i),kind='contains',evidence='declared'))
+        self.open(g);p=self.page
+        p.locator('#layout-mode').select_option('space')
+        world=self.world_positions()
+        self.assertEqual(len(world),80)
+        children=[n for n in world if n['level']==1]
+        self.assertGreaterEqual(len({n['ring'] for n in children}),4)
+        self.assertGreaterEqual(len({round(n['p'][1]) for n in children}),4)
+        self.assertGreater(min(math.dist(a['p'],b['p']) for i,a in enumerate(world) for b in world[i+1:]),55)
+        self.assertGreater(len({n['p'][2] for n in children}),50)
+        p.locator('#layout-isolate').click()
+        self.assertEqual(p.locator('#layout-mode').input_value(),'space-tree')
+        self.assertTrue(p.locator('#layout-relation').is_enabled())
+        self.assertEqual(len(self.world_positions()),80)
+        self.assertEqual(self.errors,[])
+
+    def test_spatial_tree_layers_and_network_edges(self):
+        self.open(demo_graph());p=self.page
+        p.locator('#layout-mode').select_option('space-tree')
+        p.locator('#layout-depth').select_option('4')
+        world=self.world_positions()
+        self.assertEqual(len(world),25)
+        self.assertEqual({n['level'] for n in world},set(range(5)))
+        for level in range(4):
+            self.assertLess(max(n['p'][1] for n in world if n['level']==level),
+                            min(n['p'][1] for n in world if n['level']==level+1))
+        edge=p.locator('#graph path[data-source="module:app"][data-target="module:player"]')
+        self.assertEqual(edge.count(),0)
+        p.locator('#layout-mode').select_option('space')
+        self.assertEqual(edge.count(),1)
+        before={n['id']:n['p'] for n in self.world_positions()}
+        canvas=p.locator('#graph')
+        circle=p.locator('#graph g[data-id="module:app"] circle.layout-shape')
+        old=circle.get_attribute('cx')
+        box=canvas.bounding_box();x=box['x']+5;y=box['y']+5
+        p.mouse.move(x,y);p.mouse.down();p.mouse.move(x+95,y+35,steps=10);p.mouse.up()
+        p.wait_for_function('document.querySelector(\'#graph g[data-id="module:app"] circle.layout-shape\').getAttribute("cx")!=='+repr(old))
+        self.assertEqual(before,{n['id']:n['p'] for n in self.world_positions()})
+        p.locator('#layout-fit').click()
+        circle.hover()
+        self.assertIn('PlayerActivity.kt',p.locator('#layout-preview').inner_text())
+        p.locator('#layout-mode').select_option('space-tree')
+        p.locator('#search').fill('PlayerController.play')
+        p.locator('#nodes button[data-id="PlayerController.play"]').click()
+        p.locator('#layout-relation').select_option('calls')
+        self.assertEqual(p.locator('#graph g[data-id="MediaPlayer.start"]').count(),1)
+        self.assertEqual(self.errors,[])
