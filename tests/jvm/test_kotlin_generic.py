@@ -116,7 +116,7 @@ fun <T> star(x: Box<*>): Box<*> = x
                 capture_output=True,text=True,timeout=120).stdout
             rows = list(helper_records(output.splitlines(),'1.9.0',fir=True))
             self.assertEqual(rows[0], ['coverage','clean','1.9.0'])
-            index = generic_class_index([node(r[8],int(r[10]),r[9]) for r in rows if r[0]=='class' and len(r)==11])
+            index = generic_class_index([node(r[8],int(r[10]),r[9]) for r in rows if r[0]=='class' and len(r)>=11])
             self.assertNotIn('demo/Id',index); self.assertNotIn('demo/Outer.Inner',index)
             self.assertFalse(list(snapshot.rglob('*.class')))
             classes = root/'classes'
