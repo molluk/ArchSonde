@@ -22,6 +22,17 @@ class DesktopTests(unittest.TestCase):
                     values[name] = [val] if f.get('nargs') == '+' else val
                 self.assertEqual(parse_args(parser, argv_for(op, values)).command, op[0])
 
+    def test_capture_build_evidence_form(self):
+        op = next(c for c in operations() if c[0] == 'capture-build-evidence')
+        values = {'path':'project dir', 'source':'source graph.json', 'metadata':'output-metadata.json',
+                  '--output':'build evidence.json'}
+        args = parse_args(build_parser(str, 'test'), argv_for(op, values))
+        self.assertEqual(args.command, 'capture-build-evidence')
+        self.assertEqual(args.path, Path('project dir'))
+        self.assertEqual(args.source, Path('source graph.json'))
+        self.assertEqual(args.metadata, Path('output-metadata.json'))
+        self.assertEqual(args.output, Path('build evidence.json'))
+
     def test_compare_build_evidence_field(self):
         op = next(c for c in operations() if c[0] == 'compare')
         field = next(f for f in specs('compare') if f['name'] == '--build-evidence')
