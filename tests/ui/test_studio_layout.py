@@ -404,3 +404,26 @@ class StudioLayoutTests(unittest.TestCase):
         p.wait_for_function("!document.querySelector('#graph').classList.contains('layout-moving')")
         self.assertGreater(p.locator('#graph .layout-label').count(),0)
         self.assertEqual(self.errors,[])
+
+    def test_extended_overview_budget_keeps_cluster_partition(self):
+        g=dict(schema_version=1,nodes=[dict(id='project',kind='project',name='Root'),
+            dict(id='module',kind='module_candidate',name='app')],edges=[
+            dict(source='project',target='module',kind='contains',evidence='declared')])
+        for i in range(79):
+            g['nodes'].append(dict(id=str(i),kind='file',name='File'+str(i),path='app/src/F'+str(i)+'.kt'))
+            g['edges'].append(dict(source='module',target=str(i),kind='contains',evidence='declared'))
+        self.open(g);p=self.page
+        p.locator('#layout-mode').select_option('overview')
+        module=p.locator('#graph g[data-cluster]').first
+        module_id=module.get_attribute('data-id')
+        p.locator('#layout-overview-inline').check()
+        module.press('Enter')
+        folder=p.locator('#graph g[data-cluster]').filter(has=p.locator('title',has_text='app/src'))
+        folder.press('Enter')
+        self.assertEqual(folder.get_attribute('aria-expanded'),'false')
+        p.locator('#layout-budget').select_option('320')
+        p.locator('#graph g[data-id="'+module_id+'"]').press('Enter')
+        folder.press('Enter')
+        self.assertEqual(folder.get_attribute('aria-expanded'),'true')
+        self.assertEqual(len(self.world_positions()),83)
+        self.assertEqual(self.errors,[])
