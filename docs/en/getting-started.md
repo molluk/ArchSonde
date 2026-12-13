@@ -28,6 +28,19 @@ The scanner reads names and filesystem structure, not file contents. It recogniz
 
 Git clone is restricted to HTTPS/SSH via GIT_ALLOW_PROTOCOL and uses a temporary empty hooks directory during checkout. These controls do not sandbox trusted local helpers and filters.
 
+
+## Developer Preview — try it now
+
+Run from the repository root (Python 3.11+):
+
+```sh
+python -m archsonde gui launch
+python -m archsonde graph demo --output demo.html
+python -m archsonde graph explore /path/to/project --analyzer gradle --output project.html
+```
+
+Open the HTML files in your browser. The GUI (Tk required) starts on the demo form; click Run, save the HTML and open the report. Demo data is illustrative, not analyzed or observed execution. Explore reads real local file inventory or static Gradle declarations; neither quickstart mode runs Gradle, downloads dependencies or requires JDK/SDK. Full Kotlin/Java analysis is available separately through existing forms. Pre-alpha developer preview, not a production-ready release.
+
 ## Validation
 Linux x86_64, Python 3.13.5: all 7 unit tests passed; CLI version, scan and neighbors smoke checks passed. External processes in clone/mirror tests are mocked. Real remote checkout, ADB/scrcpy, Windows/macOS, mobile and Android runtime remain unverified. No GitHub Actions were run.
 
