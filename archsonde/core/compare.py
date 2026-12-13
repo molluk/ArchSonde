@@ -88,7 +88,7 @@ def compare(left, right, *, build_evidence=None):
                 uncomparable=dict(left=ua, right=ub),
                 limitations=['Exact identity only, not equivalent implementation or build correspondence',
                              'Only-left/right is not proof of removal/addition; coverage may differ',
-                             'No mapping, heuristic, edge or runtime comparison yet'])
+                             'Exact section ignores mapping; separate Kotlin candidate section supports explicit aliases; no edge or runtime comparison'])
     candidates = correlate_k2(left, right, b, source_side='left')
     if candidates is None:
         candidates = correlate_k2(right, left, a, source_side='right')
