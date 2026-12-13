@@ -464,3 +464,71 @@ class K2PreviewAcceptanceTests(unittest.TestCase):
             self.assertNotIn('kotlin_module_suffix_required', methods['publishedPlain'])
             self.assertFalse(any('jvm_identity_evidence' in n for n in methods.values()))
             self.assertFalse(list(root.rglob('*.class')))
+
+    def test_real_k2_jar_correlation(self):
+        """Компиляция только доверенного тестового примера, отдельно от анализа."""
+        import shutil
+        import subprocess
+        from archsonde.jvm.kotlin_toolchain import require_k2
+        from archsonde.bytecode.jvm_binary import jvm_binary_graph
+        from archsonde.core.compare import compare
+
+        with tempfile.TemporaryDirectory() as tmp:
+            work = Path(tmp)
+            root = work/'sources'
+            root.mkdir()
+            source = root/'Fixture.kt'
+            source.write_text(
+                'package demo\n'
+                '@JvmInline value class Id(val raw: Int)\n'
+                'class Player {\n'
+                'fun play(x: Int): Int = x\n'
+                'fun play(x: Long): Long = x\n'
+                'fun boxed(x: Id): Id = x\n'
+                'internal fun hidden(x: Int): Int = x\n'
+                '}\n'
+                'fun regular(x: String): String = x\n'
+                'fun returnOnly(): Id = Id(1)\n'
+                '@JvmName("nativePlay") fun renamed(x: Id): Id = x\n',
+                encoding='utf-8')
+            home = os.environ['ARCHSONDE_K2_HOME']
+            graph = kotlin_graph(root, kotlin_home=home, k2_preview=True)
+            self.assertTrue(graph['compiler_clean'], graph['diagnostics'])
+            self.assertFalse(list(root.rglob('*.class')))
+            self.assertFalse(list(root.rglob('*.jar')))
+            # Build a separate test artifact using the exact same pinned compiler.
+            jars = require_k2(home)
+            java = shutil.which('java')
+            self.assertIsNotNone(java)
+            artifact = work/'fixture.jar'
+            stdlib = next(p for p in jars if p.name == 'kotlin-stdlib.jar')
+            env = {k:v for k,v in os.environ.items()
+                   if k not in {'JAVA_TOOL_OPTIONS', 'JDK_JAVA_OPTIONS', '_JAVA_OPTIONS', 'CLASSPATH'}}
+            result = subprocess.run(
+                [java, '-Xmx768m', '-cp', os.pathsep.join(map(str,jars)),
+                 'org.jetbrains.kotlin.cli.jvm.K2JVMCompiler', '-kotlin-home', home,
+                 '-language-version', '2.2', '-api-version', '2.2',
+                 '-no-stdlib', '-no-reflect', '-classpath', str(stdlib),
+                 '-module-name', 'fixture', '-d', str(artifact), str(source)],
+                cwd=work, env=env, capture_output=True, text=True, timeout=90)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            binary = jvm_binary_graph(artifact)
+            self.assertFalse(binary['diagnostics'], binary['diagnostics'])
+            expected = {
+                ('Ldemo/Player;', 'play', '(I)I'),
+                ('Ldemo/Player;', 'play', '(J)J'),
+                ('Ldemo/Player;', 'boxed-ZtHG-uU', '(I)I'),
+                ('Ldemo/FixtureKt;', 'regular', '(Ljava/lang/String;)Ljava/lang/String;'),
+                ('Ldemo/FixtureKt;', 'returnOnly', '()I'),
+                ('Ldemo/FixtureKt;', 'nativePlay', '(I)I'),
+            }
+            for left, right in ((graph,binary),(binary,graph)):
+                result = compare(left,right)
+                candidates = result['kotlin_binary_candidates']
+                self.assertEqual({tuple(row['identity'][1:]) for row in candidates['rows']
+                                  if row['status']=='candidate_match'}, expected)
+                self.assertEqual(candidates['counts'],
+                                 dict(candidate_match=6, ambiguous=0, candidate_unmatched=0))
+                self.assertEqual(result['counts']['matched'], 0)
+                self.assertFalse(candidates['build_verified'])
+            self.assertFalse(list(root.rglob('*.class')))
