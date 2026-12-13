@@ -99,13 +99,13 @@ function createStudioLayout({canvas, nodes, incoming, outgoing, shown, select, n
             }
         }
         const xs=[...pos.values()].map(p=>p[0]), ys=[...pos.values()].map(p=>p[1]);
-        const left=Math.min(...xs)-110,right=Math.max(...xs)+110,top=Math.min(...ys)-65,bottom=Math.max(...ys)+65;
+        const left=Math.min(...xs)-210,right=Math.max(...xs)+210,top=Math.min(...ys)-65,bottom=Math.max(...ys)+65;
         const w=Math.max(580,right-left),h=Math.max(380,bottom-top);
         return {pos,rect:[(left+right-w)/2,(top+bottom-h)/2,w,h]};
     }
     function contentRect(pos,tree=false){
         const xs=[...pos.values()].map(p=>p[0]),ys=[...pos.values()].map(p=>p[1]);
-        const left=Math.min(...xs)-110,right=Math.max(...xs)+110,top=Math.min(...ys)-65,bottom=Math.max(...ys)+65;
+        const left=Math.min(...xs)-210,right=Math.max(...xs)+210,top=Math.min(...ys)-65,bottom=Math.max(...ys)+65;
         const w=Math.max(tree?780:580,right-left),h=Math.max(tree?480:380,bottom-top);
         return [(left+right-w)/2,(top+bottom-h)/2,w,h];
     }
