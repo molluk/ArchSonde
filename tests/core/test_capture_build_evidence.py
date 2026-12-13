@@ -77,3 +77,22 @@ class CaptureBuildEvidenceTests(unittest.TestCase):
             try: apk.symlink_to(target)
             except (OSError,NotImplementedError): self.skipTest('Symlinks unavailable')
             with self.assertRaisesRegex(ValueError,'link'): capture_selected(root,s,meta,'app',[rel])
+
+    def test_static_gradle_module_and_cli_capture(self):
+        from archsonde.gradle.capture_build_evidence import capture_build_evidence
+        from archsonde.cli.dispatch import main
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp); s,meta,apk,data,rel=self.fixture(root)
+            (root/'settings.gradle').write_text("include ':app'", encoding='utf-8')
+            (root/'app/build.gradle').write_text('android { buildTypes { debug {} } }\n', encoding='utf-8')
+            graph_file=root/'source.json'
+            graph_file.write_text(json.dumps(s), encoding='utf-8')
+            output=root/'build-evidence.json'
+            expected=capture_build_evidence(root,s,meta)
+            self.assertEqual(expected['artifact_sha256'],hashlib.sha256(apk.read_bytes()).hexdigest())
+            self.assertEqual(main(['graph','capture-build-evidence',str(root),str(graph_file),str(meta),
+                                   '--output',str(output)]),0)
+            self.assertEqual(json.loads(output.read_text(encoding='utf-8')),expected)
+            self.assertNotEqual(main(['graph','capture-build-evidence',str(root),str(graph_file),str(meta),
+                                      '--output',str(output)]),0)
+            self.assertEqual(json.loads(output.read_text(encoding='utf-8')),expected)
