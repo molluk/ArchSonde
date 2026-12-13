@@ -440,3 +440,13 @@ archsonde graph capture-build-evidence /local/project source.json /local/project
 ```
 
 Both operations are available in the desktop panel. The expected metadata path can be entered before the output directory exists. The baseline records the selected Kotlin and Java paths/content hashes (aggregate), the exact source graph, module/variant, metadata path and hashes of existing APKs directly in that output directory (up to 16, 512 MiB total). Final capture requires the same observations and an APK whose bytes differ from every recorded APK, even if a previous APK has been renamed. Identical reproducible builds are deliberately rejected in this mode. This does not detect an older APK copied from elsewhere, transient source changes, or prove that Gradle actually ran; dependencies, generated inputs and build configuration are not independently captured. Preserve baseline.json separately; the emitted claim remains the existing schema and does not attest the observation window. No Gradle execution, project modification or overwrite. Omitting --baseline retains the earlier post-build behavior.
+
+### Observed Gradle build (opt-in)
+
+Use **Run trusted Gradle build and observe compile/package tasks** in the desktop panel, or:
+
+```sh
+archsonde graph observe-build /local/project source.json /local/project/app/build/outputs/apk/debug/output-metadata.json --gradle-executable /local/gradle/bin/gradle --trust-build --output build-evidence.json
+```
+
+This explicitly runs the trusted project's conventional `assemble<Variant>` task using a locally installed Gradle, not the wrapper. The source graph must be the clean pinned K2 scoped graph. The command takes a baseline, uses a temporary init script to observe `compile<Variant>Kotlin` and `package<Variant>`, requires successful work from both (not skipped or up-to-date), and checks the existing source/APK observation window. Offline, no build/configuration cache, no daemon; timeout 900 seconds. It does not force reruns or delete build outputs. Build logic and plugins execute and can modify files; offline is not a sandbox. The output file must be new. A successful observation adds optional `gradle_observation` to the existing unsigned build evidence JSON; comparison validates its shape and displays the task names and baseline digest, but does not independently authenticate the observation. Requires conventional AGP task names, one unfiltered APK and changed APK bytes; identical outputs are rejected. The API callback is deprecated and not configuration-cache compatible; real Gradle/AGP acceptance is pending. No claim of exact compiler input capture or signature verification.
