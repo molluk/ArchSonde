@@ -300,7 +300,11 @@
     "cli_android_jni_abi": "Select Android ABI",
     "studio_native_abi": "Android ABI",
     "studio_access": "Access flags",
-    "cli_k2_preview": "Use Kotlin 2.2.20 K2 preview (runtime acceptance pending)",
-    "cli_kotlin_frontend_exclusive": "Select only one Kotlin frontend"
+    "cli_k2_preview": "Use Kotlin K2 2.2.20 (accepted)",
+    "cli_kotlin_frontend_exclusive": "Select only one Kotlin frontend",
+    "report_kotlin_candidates": "Kotlin ↔ bytecode correspondence candidates",
+    "report_kotlin_candidate_limits": "Matching owner, name and descriptor does not verify source/build correspondence. No call links are added. Synthetic/bridge methods and R8 aliases are excluded.",
+    "status_candidate_match": "Candidate match",
+    "status_candidate_unmatched": "Candidate unmatched"
   }
 }
