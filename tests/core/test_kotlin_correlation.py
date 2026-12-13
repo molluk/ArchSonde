@@ -84,7 +84,6 @@ class CorrelationTests(unittest.TestCase):
         self.assertNotIn('<script>',html)
         self.assertNotIn('report_kotlin_candidates',render_comparison_html(compare(b,b),str,'en'))
 
-
     def test_coverage_counts_methods_not_identity_groups(self):
         s=source(); b, groups=binary()
         s['nodes'].append(dict(s['nodes'][0],id='duplicate'))
