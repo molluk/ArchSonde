@@ -30,6 +30,7 @@ COMMANDS = (
     ('neighbors', 'graph', 'neighbors', 'cli_neighbors'),
     ('hierarchy', 'graph', 'hierarchy', 'cli_hierarchy'),
     ('audit', 'graph', 'audit', 'cli_audit'),
+    ('android-requests', 'graph', 'android-requests', 'cli_android_requests'),
     ('studio', 'graph', 'studio', 'cli_studio'),
     ('demo', 'graph', 'demo', 'cli_demo'),
     ('explore', 'graph', 'explore', 'cli_explore'),
@@ -81,7 +82,7 @@ class HintParser(argparse.ArgumentParser):
 def arguments(parser, command, tr):
     """Аргументы регистрируются один раз логически и доступны во всех алиасах."""
     add = parser.add_argument
-    if command in {'scan', 'gradle', 'java', 'binary', 'jvm', 'build', 'remote-tree', 'compare', 'neighbors', 'hierarchy', 'audit', 'studio', 'workspace-view', 'workspace-studio', 'logs-analyze', 'logs-studio', 'logs-report', 'mapping', 'kotlin', 'merge', 'classpath', 'jni', 'android-jni', 'capture-build-evidence', 'prepare-build-evidence', 'demo', 'explore'}:
+    if command in {'scan', 'gradle', 'java', 'binary', 'jvm', 'build', 'remote-tree', 'compare', 'neighbors', 'hierarchy', 'audit', 'android-requests', 'studio', 'workspace-view', 'workspace-studio', 'logs-analyze', 'logs-studio', 'logs-report', 'mapping', 'kotlin', 'merge', 'classpath', 'jni', 'android-jni', 'capture-build-evidence', 'prepare-build-evidence', 'demo', 'explore'}:
         add('--output', type=Path, help=tr('cli_output_file'))
     if command == 'explore':
         add('--analyzer', choices=['inventory', 'gradle'], default='inventory', help=tr('cli_explore_analyzer'))
@@ -156,10 +157,15 @@ def arguments(parser, command, tr):
     if command == 'mapping':
         add('graph', type=Path, help=tr('cli_graph_file'))
         add('mapping', type=Path, help=tr('cli_mapping_file'))
-    if command in {'neighbors', 'hierarchy', 'audit', 'studio'}:
+    if command in {'neighbors', 'hierarchy', 'audit', 'android-requests', 'studio'}:
         add('graph', type=Path, help=tr('cli_graph_file'))
     if command in {'neighbors', 'hierarchy', 'audit'}:
         add('node', help=tr('cli_node'))
+    if command == 'android-requests':
+        add('--package', help=tr('cli_android_request_package'))
+        add('--status', choices=['all', 'not_linked', 'package_candidate', 'component_candidate', 'unsupported', 'unmatched_package', 'ambiguous_package', 'same_project', 'unmatched_component', 'ambiguous_component', 'blocked_declaration', 'access_unverified', 'budget_exceeded'], default='all', help=tr('cli_android_request_status'))
+        add('--limit', type=int, default=30, help=tr('cli_limit'))
+        add('--offset', type=int, default=0, help=tr('cli_audit_offset'))
     if command == 'audit':
         add('--direction', choices=['incoming', 'outgoing'], default='outgoing', help=tr('cli_direction'))
         add('--scope', choices=['calls', 'calls_and_interactions', 'all'], default='calls_and_interactions', help=tr('cli_audit_scope'))
@@ -181,6 +187,7 @@ def arguments(parser, command, tr):
         add('session', type=Path)
     if command in {'workspace-view', 'workspace-studio'}:
         add('--link-calls', action='store_true', help=tr('cli_link_calls'))
+        add('--link-android', action='store_true', help=tr('cli_link_android'))
     if command in {'workspace-view', 'workspace-update'}:
         add('--projects', nargs='*', help=tr('cli_visible_projects'))
     if command == 'workspace-update':

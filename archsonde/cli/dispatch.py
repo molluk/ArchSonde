@@ -173,6 +173,11 @@ def main(argv=None) -> int:
             result = kotlin_graph(args.path, args.kotlin_home, args.java_executable, args.class_dir, **source_cp)
         elif args.command == "java":
             result = java_graph(args.path, args.java_executable, args.class_dir, args.library, **source_cp)
+        elif args.command == "android-requests":
+            params = dict(status=args.status, limit=args.limit, offset=args.offset)
+            if args.package is not None:
+                params["package"] = args.package
+            result = SnapshotTools(load_graph(args.graph)).invoke("list_android_requests", params)
         elif args.command == "audit":
             result = SnapshotTools(load_graph(args.graph)).invoke("audit_call_chain", dict(
                 node=args.node, direction=args.direction, scope=args.scope, section=args.section,
@@ -196,7 +201,7 @@ def main(argv=None) -> int:
             destination = args.output or default_sessions_dir() / (session["name"] + ".json")
             result = {"saved": str(save_session(session, destination))}
         elif args.command == "workspace-view":
-            result = workspace_graph(read_json(args.session), args.projects, args.link_calls)
+            result = workspace_graph(read_json(args.session), args.projects, args.link_calls, args.link_android)
         elif args.command == "workspace-update":
             session = read_json(args.session)
             if args.view is not None:
@@ -208,7 +213,7 @@ def main(argv=None) -> int:
         elif args.command == "workspace-studio":
             session = read_json(args.session)
             initial = workspace_graph(session)
-            full = workspace_graph(session, [p["id"] for p in session["projects"]], args.link_calls)
+            full = workspace_graph(session, [p["id"] for p in session["projects"]], args.link_calls, args.link_android)
             full["view"] = initial["view"]
             emit_result(render_studio(full, tr, language), args.output, html=True)
             return 0

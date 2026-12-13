@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 import tempfile
 from archsonde.core.workspace_links import link_calls
+from archsonde.core.android_links import link_android_requests
 
 MAX_BYTES = 64 * 1024 * 1024
 MAX_NODES = 50000
@@ -46,7 +47,7 @@ def make_session(manifest, base):
     return result
 
 
-def workspace_graph(session, visible=None, link_jvm=False):
+def workspace_graph(session, visible=None, link_jvm=False, link_android=False):
     """Объединяем графы с namespace; скрытие не создаёт новых транзитивных рёбер."""
     if session.get('session_version') != 1:
         raise ValueError('Unsupported session version')
@@ -139,13 +140,15 @@ def workspace_graph(session, visible=None, link_jvm=False):
                 view=dict(projects=selected, focus=focus if any(n['id']==focus for n in nodes) else None, search=session['view'].get('search','')),
                 limitations=['Project links are user declarations, not resolved cross-project calls', 'Hidden projects do not create shortcut edges',
                              'Interaction contracts are user declarations; dispatch and runtime unverified'])
-    if not link_jvm:
+    if not link_jvm and not link_android:
         return result
     # Решение о неоднозначности принимаем до фильтра отображения проектов.
     full = result if len(selected) == len(by_id) else workspace_graph(session, list(by_id))
-    linked = link_calls(full)
+    linked = link_calls(full) if link_jvm else full
+    if link_android:
+        linked = link_android_requests(linked)
     ids = {n['id'] for n in result['nodes']}
-    return dict(linked, nodes=result['nodes'],
+    return dict(linked, nodes=[n for n in linked['nodes'] if n['id'] in ids],
                 edges=[e for e in linked['edges'] if e['source'] in ids and e['target'] in ids],
                 view=result['view'], cross_project_links_scope='all_projects')
 

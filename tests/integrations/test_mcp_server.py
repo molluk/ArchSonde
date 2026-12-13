@@ -104,7 +104,7 @@ class McpTests(unittest.TestCase):
         self.assertEqual([x['id'] for x in r],list(range(6)))
         self.assertEqual(r[0]['error']['code'],-32002)
         self.assertEqual(r[1]['result']['protocolVersion'],PROTOCOL)
-        self.assertEqual(len(r[2]['result']['tools']),7)
+        self.assertEqual(len(r[2]['result']['tools']),8)
         self.assertEqual(json.loads(r[3]['result']['content'][0]['text'])['nodes'],2)
         self.assertTrue(r[4]['result']['isError'])
 
@@ -145,3 +145,18 @@ class McpTests(unittest.TestCase):
         self.assertNotIn('PRIVATE',str(r))
         with self.assertRaises(ValueError):
             self.snapshot.invoke('audit_call_chain',{'node':'a','path':'/etc/passwd'})
+
+
+    def test_android_requests_status_and_audit(self):
+        graph,_=fixture()
+        graph['nodes'] += [
+            dict(id='request',kind='android_package_request',android_target_package='demo.target',android_link_status='component_candidate'),
+            dict(id='unknown',kind='android_package_request',android_target_package='demo.other'),
+            dict(id='target',kind='android_component')]
+        graph['edges'].append(dict(source='request',target='target',kind='interaction_android_package',evidence='inferred'))
+        snap=SnapshotTools(graph)
+        r=snap.invoke('list_android_requests',{'package':'demo.target','status':'component_candidate'})
+        self.assertEqual(r['total'],1)
+        self.assertEqual(r['items'][0]['id'],'request')
+        self.assertEqual(snap.invoke('list_android_requests',{'status':'not_linked'})['total'],1)
+        self.assertEqual(snap.invoke('audit_call_chain',{'node':'request'})['reachable_nodes'],2)

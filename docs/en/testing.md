@@ -312,3 +312,5 @@ Chromium/Playwright checks in /tmp/as-ux03 on standalone HTML reconstructed from
 - E02-01: literal Android identity, manifest filter boundaries, package APIs, graph export and safety regressions added; repository acceptance OPEN.
 
 - E02-01 isolated check: six Python tests passed using copied literal identity, package request and XML parsing functions with the existing tokenizer (literal/dynamic/duplicate/qualified declarations, five package API patterns, filter separation, queries and DTD rejection). Full repository and real-project graph acceptance remain OPEN.
+
+- E03-01: explicit-package linker, full-workspace ambiguity, CLI/MCP/desktop contract and Studio metadata tests added; full repository acceptance OPEN.

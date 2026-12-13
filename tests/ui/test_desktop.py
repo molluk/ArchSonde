@@ -570,3 +570,13 @@ class KotlinPreflightGuiTests(unittest.TestCase):
             '--scope':'calls_and_interactions','--section':'edges','--limit':'20','--offset':'40'}))
         self.assertEqual((args.command,args.node,args.direction,args.scope,args.section,args.limit,args.offset),
                          ('audit','app:run','incoming','calls_and_interactions','edges',20,40))
+
+
+    def test_android_workspace_forms(self):
+        parser=build_parser(str,'test')
+        op=next(c for c in operations() if c[0]=='workspace-view')
+        args=parse_args(parser,argv_for(op,{'session':'session.json','--link-android':True}))
+        self.assertTrue(args.link_android)
+        op=next(c for c in operations() if c[0]=='android-requests')
+        args=parse_args(parser,argv_for(op,{'graph':'graph.json','--package':'demo.target','--status':'ambiguous_package'}))
+        self.assertEqual((args.package,args.status),('demo.target','ambiguous_package'))
