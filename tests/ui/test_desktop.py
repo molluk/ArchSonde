@@ -22,6 +22,19 @@ class DesktopTests(unittest.TestCase):
                     values[name] = [val] if f.get('nargs') == '+' else val
                 self.assertEqual(parse_args(parser, argv_for(op, values)).command, op[0])
 
+    def test_observe_build_form(self):
+        op = next(c for c in operations() if c[0] == 'observe-build')
+        values = {'path':'project dir', 'source':'source graph.json', 'metadata':'output-metadata.json',
+                  '--gradle-executable':'local gradle', '--output':'build evidence.json', '--trust-build':True}
+        parser = build_parser(str, 'test')
+        args = parse_args(parser, argv_for(op, values))
+        self.assertEqual(args.command, 'observe-build')
+        self.assertTrue(args.trust_build)
+        self.assertEqual(args.gradle_executable, Path('local gradle'))
+        self.assertEqual(args.output, Path('build evidence.json'))
+        del values['--trust-build']
+        self.assertFalse(parse_args(parser, argv_for(op, values)).trust_build)
+
     def test_build_window_forms(self):
         parser = build_parser(str, 'test')
         values = {'path':'project dir', 'source':'source graph.json',
