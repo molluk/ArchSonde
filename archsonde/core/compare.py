@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import re
 from archsonde.core.kotlin_correlation import correlate_k2
+from archsonde.core.build_evidence import assess_build_evidence
 
 MAX_BYTES = 64 * 1024 * 1024
 MAX_NODES = 100000
@@ -68,7 +69,7 @@ def index(graph, shared_mode):
     return groups, sorted(unknown, key=lambda n: n['id'])
 
 
-def compare(left, right):
+def compare(left, right, *, build_evidence=None):
     """Не считаем отсутствие совпадения доказательством удаления кода."""
     same = left.get('analysis') == right.get('analysis')
     a, ua = index(left, same)
@@ -91,6 +92,11 @@ def compare(left, right):
     candidates = correlate_k2(left, right, b, source_side='left')
     if candidates is None:
         candidates = correlate_k2(right, left, a, source_side='right')
+    if build_evidence is not None:
+        if candidates is None:
+            raise ValueError('Build evidence requires a clean pinned K2 and JVM/Android comparison')
+        source = left if candidates['source_side'] == 'left' else right
+        candidates['build_evidence'] = assess_build_evidence(build_evidence, source, candidates['provenance'])
     if candidates is not None:
         result['kotlin_binary_candidates'] = candidates
     return result
