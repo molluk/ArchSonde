@@ -34,6 +34,24 @@ def render_comparison_html(report, text, language):
         candidates = report['kotlin_binary_candidates']
         candidate_section = '<h2>' + tr('report_kotlin_candidates') + '</h2><p>' + tr('report_kotlin_candidate_limits') + '</p>'
         candidate_section += '<p>' + ', '.join(tr('status_' + k) + ': ' + esc(v) for k, v in candidates['counts'].items()) + '</p>'
+        if 'coverage' in candidates:
+            coverage = candidates['coverage']
+            candidate_section += '<h3>' + tr('report_candidate_coverage') + '</h3><p>' + '; '.join(
+                tr('coverage_' + k) + ': ' + esc(coverage[k]) for k in (
+                    'source_methods', 'projected_methods', 'matched_methods', 'ambiguous_methods',
+                    'unmatched_methods', 'unprojected_methods', 'binary_declaration_skip_diagnostics')) + '</p>'
+            if coverage['unprojected_reasons']:
+                candidate_section += '<p>' + '; '.join(tr('coverage_reason_' + k) + ': ' + esc(v)
+                    for k, v in coverage['unprojected_reasons'].items()) + '</p>'
+        if 'provenance' in candidates:
+            provenance = candidates['provenance']
+            candidate_section += '<h3>' + tr('report_candidate_provenance') + '</h3><p>' + tr('report_provenance_limits') + '</p><ul>'
+            for key in ('source_graph_sha256', 'binary_graph_sha256', 'binary_artifact_sha256'):
+                candidate_section += '<li>' + tr('provenance_' + key) + ': <code>' + esc(provenance.get(key) or '—') + '</code></li>'
+            for key in ('kotlin_files', 'dex_entries'):
+                item = provenance[key]
+                candidate_section += '<li>' + tr('provenance_' + key) + ': ' + esc(item['hashed_count']) + '/' + esc(item['count']) + ' <code>' + esc(item.get('sha256') or '—') + '</code></li>'
+            candidate_section += '</ul>'
         candidate_headers = headers.replace(tr('report_rows'), tr('report_kotlin_candidates'), 1)
         candidate_section += candidate_headers + ''.join(map(row, candidates['rows'])) + '</tbody></table>'
     return head + summary + headers + ''.join(map(row, report['rows'])) + '</tbody></table>' + candidate_section + '<h2>' + tr('report_unknown') + '</h2><table><thead><tr><th scope="col">' + tr('report_left') + '</th><th scope="col">' + tr('report_right') + '</th></tr></thead><tbody><tr><td>' + cell(report['uncomparable']['left']) + '</td><td>' + cell(report['uncomparable']['right']) + '</td></tr></tbody></table></html>'
