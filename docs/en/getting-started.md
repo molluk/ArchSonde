@@ -417,3 +417,14 @@ Use `archsonde graph compare source.json binary.json --build-evidence build-evid
 ```
 
 The hashes above are placeholders, not valid values. `classpath_sha256` is optional; if supplied, it must match the source classpath manifest fingerprint for that module and variant. The source graph hash uses the comparison's canonical JSON fingerprint (sorted object keys, preserved array order, ASCII escapes, compact separators), not the raw JSON file hash. The artifact hash is the whole file SHA-256 recorded by the binary analyzer. An external build producer should supply this claim; copying hashes from a comparison only creates a self-consistent claim, not evidence of an actual build. Results: consistent_claim, conflict, insufficient, with per-field checks. Malformed input or unsupported graph pair is rejected. No trust upgrade or signature verification, no build execution, and no change to candidate match counts. Existing comparison without the option is unchanged.
+
+### Capture a claim from an existing APK build
+
+After a normal build, select **Capture build evidence from existing AGP APK metadata** in the desktop panel or run:
+
+```sh
+archsonde graph capture-build-evidence /local/project source.json /local/project/app/build/outputs/apk/debug/output-metadata.json --output build-evidence.json
+archsonde graph compare source.json binary.json --build-evidence build-evidence.json --html --output comparison.html
+```
+
+The source graph must be the clean pinned K2 graph for the selected module and variant. The operation reselects the module with the static Gradle analyzer, checks the indexed Kotlin paths and their current hashes before and after taking an APK snapshot, reads AGP metadata version 3, and hashes the single unfiltered APK named by that metadata. The output directory must be the selected module's conventional `build/outputs/apk` tree. Split APKs, custom output directories, AAB, symlinks and other metadata formats are currently excluded. The resulting JSON is directly compatible with the Compare form. No Gradle invocation, project changes or overwriting an existing output file. This is a post-build observation, not capture during the compiler invocation; Java files, generated inputs, dependencies, build scripts and compile-time classpath are not independently verified, and stale APKs cannot be ruled out. The optional classpath claim is omitted.
