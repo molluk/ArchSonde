@@ -16,7 +16,7 @@ from archsonde.jvm.kotlin_type_mapper import signature_candidate, source_class_i
 from archsonde.jvm.kotlin_generic import generic_class_index, class_parameter_bounds, scoped_methods
 from archsonde.jvm.kotlin_runner import run_k2_helper
 from archsonde.jvm.kotlin_value import value_class_index
-from archsonde.jvm.kotlin_mangling import mangled_name_candidate, internal_member_base_candidate
+from archsonde.jvm.kotlin_mangling import mangled_name_candidate, internal_member_base_candidate, ordinary_name_candidate
 from archsonde.jvm.kotlin_owner import owner_index
 from archsonde.jvm.kotlin_module_name import module_name_candidate
 
@@ -235,6 +235,9 @@ def kotlin_graph(root, kotlin_home=None, java_executable=None, class_dirs=(), *,
                                          'published_internal_top_level': 'fir_published_api_name'}.get(
                                              scope, 'fir_top_level_value_mangling')
                         node.update(jvm_name_candidate=name_candidate, jvm_name_candidate_evidence=name_evidence)
+                    elif owner and (ordinary := ordinary_name_candidate(node, values=value_classes, classes=classes,
+                                                                        generic_classes=generics)) is not None:
+                        node.update(jvm_name_candidate=ordinary, jvm_name_candidate_evidence='fir_ordinary_public_name')
                     base_name = internal_member_base_candidate(node, values=value_classes, classes=classes,
                                                                generic_classes=generics)
                     if base_name is not None:
