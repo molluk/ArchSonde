@@ -345,6 +345,10 @@
     "cli_capture_build_evidence": "Capture build evidence from existing AGP APK metadata (no build)",
     "cli_agp_output_metadata": "AGP output-metadata.json for the selected module and variant",
     "cli_prepare_build_evidence": "Prepare pre-build source and APK baseline",
-    "cli_build_baseline": "Optional pre-build baseline JSON (reject unchanged APK bytes)"
+    "cli_build_baseline": "Optional pre-build baseline JSON (reject unchanged APK bytes)",
+    "cli_observe_build": "Run trusted Gradle build and observe compile/package tasks",
+    "gui_observe_build_confirm": "Execute the selected trusted Gradle build? Project build scripts and plugins will run and may modify files. Offline mode is not a sandbox. A new evidence JSON is written only after successful observation.",
+    "report_gradle_observation": "Reported Gradle task work",
+    "report_gradle_observation_limits": "The claim reports task outcomes and a baseline hash. These are not independently authenticated or proof of actual compiler inputs."
   }
 }
