@@ -103,7 +103,7 @@ def helper_records(stream, version, *, fir=False):
             if not name or len(name) > 4096 or any(ord(ch) < 32 or ord(ch) == 127 for ch in name):
                 raise ValueError('Invalid FIR qualified symbol name')
         if class_shape:
-            shapes = {'reference', 'unsupported'} if len(values) == 10 else {'reference', 'generic_reference', 'unsupported'}
+            shapes = {'reference', 'unsupported'} if len(values) == 10 else {'reference', 'generic_reference', 'unsupported', 'value_class'}
             if coverage != 'clean' or not _valid_type(values[8]) or values[9] not in shapes:
                 raise ValueError('Invalid FIR class shape')
             if len(values) >= 11:
@@ -113,7 +113,11 @@ def helper_records(stream, version, *, fir=False):
                         or (values[9] == 'reference' and int(count) != 0)
                         or (values[9] == 'generic_reference' and int(count) == 0)):
                     raise ValueError('Invalid FIR class type parameter count')
-                class_parameter_bounds(values)
+                if values[9] == 'value_class':
+                    if count != '0' or len(values) != 13 or values[12] != 'value_underlying' or not _valid_type(values[11]):
+                        raise ValueError('Invalid FIR value class shape')
+                else:
+                    class_parameter_bounds(values)
         if typed:
             if coverage != 'clean':
                 raise ValueError('Invalid FIR type coverage')
