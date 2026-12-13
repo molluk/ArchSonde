@@ -22,6 +22,17 @@ class DesktopTests(unittest.TestCase):
                     values[name] = [val] if f.get('nargs') == '+' else val
                 self.assertEqual(parse_args(parser, argv_for(op, values)).command, op[0])
 
+    def test_compare_build_evidence_field(self):
+        op = next(c for c in operations() if c[0] == 'compare')
+        field = next(f for f in specs('compare') if f['name'] == '--build-evidence')
+        self.assertIs(field['type'], Path)
+        values = {'left':'source.json', 'right':'binary.json', '--build-evidence':'build evidence.json'}
+        parser = build_parser(str, 'test')
+        args = parse_args(parser, argv_for(op, values))
+        self.assertEqual(args.build_evidence, Path('build evidence.json'))
+        del values['--build-evidence']
+        self.assertIsNone(parse_args(parser, argv_for(op, values)).build_evidence)
+
     def test_lists_and_flags(self):
         op = next(c for c in operations() if c[0]=='logs-analyze')
         args = argv_for(op, {'graph':'a.json','log':['a b.log','c.log'],'--include-messages':True})
