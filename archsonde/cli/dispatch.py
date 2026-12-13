@@ -32,6 +32,7 @@ from archsonde.jvm.kotlin import kotlin_graph
 from archsonde.core.unified import merge_files
 from archsonde.core.callgraph import hierarchy
 from archsonde.ui.studio import render_studio
+from archsonde.ui.quickstart import demo_graph, explore_graph
 from archsonde.core.workspace import read_json, make_session, workspace_graph, save_session, default_sessions_dir
 from archsonde.core.toolchains import inventory
 from archsonde.core.i18n import Catalog, config_dir, read_preferences, save_preferences
@@ -174,6 +175,10 @@ def main(argv=None) -> int:
             result = java_graph(args.path, args.java_executable, args.class_dir, args.library, **source_cp)
         elif args.command == "hierarchy":
             result = hierarchy(load_graph(args.graph), args.node, args.direction, args.depth, args.limit)
+        elif args.command in {'demo', 'explore'}:
+            graph = demo_graph() if args.command == 'demo' else explore_graph(args.path, args.analyzer)
+            emit_result(render_studio(graph, tr, language), args.output, html=True)
+            return 0
         elif args.command == "studio":
             page = render_studio(load_graph(args.graph), tr, language)
             # Записываем UTF-8 без преобразований: CSP проверяет точные байты JS.
