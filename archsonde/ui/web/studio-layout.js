@@ -13,7 +13,8 @@ function createStudioLayout({canvas, nodes, incoming, outgoing, shown, select, n
     if(nodes.size>80)depth.value='1';
     function controls(){
         depth.disabled = mode.value === 'neighbors';
-        relation.disabled = mode.value !== 'tree';
+        relation.disabled = !['tree','space-tree'].includes(mode.value);
+        $('layout-isolate').disabled = !['network','space'].includes(mode.value);
         $('layout-legend').hidden = mode.value === 'neighbors';
     }
     function apply(){canvas.setAttribute('viewBox',view.join(' '));}
@@ -25,6 +26,7 @@ function createStudioLayout({canvas, nodes, incoming, outgoing, shown, select, n
     }
     $('layout-zoom-in').addEventListener('click',()=>zoom(.8));
     $('layout-zoom-out').addEventListener('click',()=>zoom(1.25));
+    $('layout-isolate').addEventListener('click',()=>{mode.value=mode.value==='space'?'space-tree':'tree';relation.value='contains';controls();rerender();});
     $('layout-fit').addEventListener('click',()=>scene?fit(contentRect(projected(),scene.tree)):fit());
     for(const control of [mode,depth,relation])control.addEventListener('change',()=>{controls();rerender();});
     controls();
@@ -133,21 +135,23 @@ function createStudioLayout({canvas, nodes, incoming, outgoing, shown, select, n
     function draw(root){
         controls();pointer.clear();
         if(mode.value==='neighbors'){scene=null;fit([0,0,780,480]);return false;}
-        const tree=mode.value==='tree', spatial=mode.value==='space', graph=collect(root,tree), {pos,rect}=tree?treePositions(root,graph):networkPositions(root,graph);
-        if(spatial){yaw=.42;pitch=-.28;for(const [id,p] of pos)p.push(graph.levels.get(id)*100-100);}
-        scene={root,tree,spatial,graph,pos};
+        const tree=['tree','space-tree'].includes(mode.value), spatial=['space','space-tree'].includes(mode.value), graph=collect(root,tree);
+        const {pos,rect,rings}=spatial?spatialPositions(graph):tree?treePositions(root,graph):networkPositions(root,graph);
+        if(spatial){yaw=.42;pitch=-.65;}
+        scene={root,tree,spatial,graph,pos,rings};
         fit(spatial?contentRect(projected()):rect);paint();return true;
     }
     function paint(){
-        const {root,tree,spatial,graph}=scene,pos=projected();
+        const {root,tree,spatial,graph}=scene,pos=projected(), flatTree=tree&&!spatial;
+        const radius=id=>(id===root.id?17:10)*(spatial?Math.max(.8,Math.min(1.25,1+pos.get(id)[2]*.0004)):1);
         canvas.replaceChildren();
         const defs=svg('defs'),marker=svg('marker',{id:'layout-arrow',markerWidth:7,markerHeight:7,refX:6,refY:3,orient:'auto'});
         marker.append(svg('path',{d:'M0 0L6 3L0 6Z',fill:'currentColor'}));defs.append(marker);canvas.append(defs);
         for(const e of graph.links){
             const [x,y]=pos.get(e.source),[a,b]=pos.get(e.target);
             if(e.source===e.target)continue;
-            const distance=Math.max(1,Math.hypot(a-x,b-y)), start=e.source===root.id?17:10, end=e.target===root.id?21:14;
-            const d=tree?`M${x} ${y+22} C${x} ${y+62} ${a} ${b-62} ${a} ${b-22}`:`M${x+(a-x)*start/distance} ${y+(b-y)*start/distance} L${a-(a-x)*end/distance} ${b-(b-y)*end/distance}`;
+            const distance=Math.max(1,Math.hypot(a-x,b-y)), start=radius(e.source), end=radius(e.target)+4;
+            const d=flatTree?`M${x} ${y+22} C${x} ${y+62} ${a} ${b-62} ${a} ${b-22}`:`M${x+(a-x)*start/distance} ${y+(b-y)*start/distance} L${a-(a-x)*end/distance} ${b-(b-y)*end/distance}`;
             const path=svg('path',{d,class:'edge'+(['resolved','declared'].includes(e.evidence)?'':' candidate')+(affected(e)?' error-edge':''),'marker-end':'url(#layout-arrow)','data-source':e.source,'data-target':e.target});
             path.append(svg('title',{},e.kind+' · '+(e.evidence||'')));canvas.append(path);
         }
@@ -163,13 +167,14 @@ function createStudioLayout({canvas, nodes, incoming, outgoing, shown, select, n
         }
         const order=spatial?[...graph.ids].sort((a,b)=>pos.get(a)[2]-pos.get(b)[2]):graph.ids;
         for(const id of order){
-            const n=nodes.get(id),[x,y]=pos.get(id),g=svg('g',{'data-id':id,tabindex:0,role:'button','aria-label':name(n),class:'layout-node kind-'+kind(n)});
+            const n=nodes.get(id),[x,y]=pos.get(id),g=svg('g',{'data-id':id,'data-level':graph.levels.get(id),tabindex:0,role:'button','aria-label':name(n),class:'layout-node kind-'+kind(n)});
+            if(spatial){const [wx,wy,wz]=scene.pos.get(id);g.setAttribute('data-ring',scene.rings.get(id));g.setAttribute('data-world-x',wx);g.setAttribute('data-world-y',wy);g.setAttribute('data-world-z',wz);}
             const cls='layout-shape '+(id===root.id?'layout-selected ':'')+errorClass(n);
-            const radius=id===root.id?17:10;
-            if(!tree)g.append(svg('circle',{cx:x,cy:y,r:radius+6,class:'layout-halo'}));
-            g.append(tree?svg('rect',{x:x-90,y:y-22,width:180,height:44,rx:9,class:cls}):svg('circle',{cx:x,cy:y,r:radius,class:cls}));
+            const r=radius(id);
+            if(!flatTree)g.append(svg('circle',{cx:x,cy:y,r:r+6,class:'layout-halo'}));
+            g.append(flatTree?svg('rect',{x:x-90,y:y-22,width:180,height:44,rx:9,class:cls}):svg('circle',{cx:x,cy:y,r,class:cls}));
             const title=name(n),label=title.length>23?title.slice(0,22)+'…':title;
-            const labelAt=tree?[x,y+5]:labelPosition(x,y,label,radius);
+            const labelAt=flatTree?[x,y+5]:labelPosition(x,y,label,r);
             if(labelAt)g.append(svg('text',{x:labelAt[0],y:labelAt[1],'text-anchor':'middle',class:'layout-label'},label));
             g.addEventListener('click',()=>select(id));g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();select(id);}});canvas.append(g);
         }
