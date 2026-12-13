@@ -16,6 +16,12 @@ import org.jetbrains.kotlin.fir.expressions.*;
 import org.jetbrains.kotlin.fir.references.FirResolvedNamedReference;
 import org.jetbrains.kotlin.fir.symbols.FirBasedSymbol;
 import org.jetbrains.kotlin.fir.symbols.impl.FirCallableSymbol;
+import org.jetbrains.kotlin.fir.symbols.impl.FirTypeParameterSymbol;
+import org.jetbrains.kotlin.fir.symbols.impl.FirRegularClassSymbol;
+import org.jetbrains.kotlin.fir.types.ConeClassLikeType;
+import org.jetbrains.kotlin.fir.types.ConeTypeParameterType;
+import org.jetbrains.kotlin.fir.resolve.providers.FirSymbolProviderKt;
+import org.jetbrains.kotlin.descriptors.ClassKind;
 import org.jetbrains.kotlin.fir.types.ConeErrorType;
 import org.jetbrains.kotlin.fir.types.ConeKotlinType;
 import org.jetbrains.kotlin.fir.types.FirResolvedTypeRef;
@@ -58,6 +64,29 @@ class KotlinFirGraph {
         String text = type.toString();
         return text.isEmpty() || text.length() > 4096 || text.codePoints().anyMatch(c -> c < 32 || c == 127) ? null : text;
     }
+    // Resolve type-variable chains by symbol, not by the rendered parameter name.
+    static String selectedBound(FirTypeParameterSymbol parameter, Set<FirTypeParameterSymbol> seen) {
+        if (seen.size() >= 32 || !seen.add(parameter) || parameter.isReified()) return null;
+        var bounds = parameter.getResolvedBounds();
+        if (bounds.isEmpty() || bounds.size() > 32) return null;
+        ConeKotlinType first = null, concrete = null;
+        for (var ref : bounds) {
+            var type = ref.getType();
+            if (type instanceof ConeTypeParameterType variable && bounds.size() == 1)
+                return selectedBound(variable.getLookupTag().getTypeParameterSymbol(), seen);
+            if (!(type instanceof ConeClassLikeType cls) || type instanceof ConeErrorType) return null;
+            var provider = FirSymbolProviderKt.getSymbolProvider(parameter.getModuleData().getSession());
+            var symbol = provider.getClassLikeSymbolByClassId(cls.getLookupTag().getClassId());
+            if (!(symbol instanceof FirRegularClassSymbol regular)) return null;
+            var kind = regular.getClassKind();
+            if (first == null) first = type;
+            if (kind != ClassKind.INTERFACE && kind != ClassKind.ANNOTATION_CLASS) {
+                if (concrete != null) return null;
+                concrete = type;
+            }
+        }
+        return typeText(concrete == null ? first : concrete);
+    }
     static void emitMethod(FirSimpleFunction m, boolean clean, String... base) {
         if (!clean || m.getTypeParameters().size() + m.getValueParameters().size() + m.getContextReceivers().size() + (m.getReceiverParameter() == null ? 0 : 1) > 255) { emit(base); return; }
         String result = typeText(m.getSymbol());
@@ -69,8 +98,7 @@ class KotlinFirGraph {
         for (var parameter : m.getTypeParameters()) {
             String name = parameter.getName().asString();
             if (name.length() > 255 || !name.matches("[A-Za-z_][A-Za-z0-9_]*")) { emit(base); return; }
-            var bounds = parameter.getSymbol().getResolvedBounds();
-            String bound = !parameter.isReified() && bounds.size() == 1 ? typeText(bounds.get(0)) : null;
+            String bound = selectedBound(parameter.getSymbol(), Collections.newSetFromMap(new IdentityHashMap<>()));
             fields.add(bound == null ? "" : bound);
             fields.add("type_parameter:" + name);
         }
@@ -105,8 +133,7 @@ class KotlinFirGraph {
             if (name.length() > 255 || !name.matches("[A-Za-z_][A-Za-z0-9_]*") || !seen.add(name)) {
                 emit(base); return;
             }
-            var bounds = symbol.getResolvedBounds();
-            String bound = bounds.size() == 1 ? typeText(bounds.get(0)) : null;
+            String bound = selectedBound(symbol, Collections.newSetFromMap(new IdentityHashMap<>()));
             fields.add(bound == null ? "" : bound);
             fields.add("type_parameter:" + name);
         }
