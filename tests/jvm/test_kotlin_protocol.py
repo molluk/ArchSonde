@@ -171,3 +171,17 @@ class KotlinProtocolTests(unittest.TestCase):
             with self.subTest(tail=tail), self.assertRaises(ValueError):
                 self.parse(CLEAN, (*base,*tail))
         with self.assertRaises(ValueError): self.parse(PARTIAL, (*base,*marker))
+
+    def test_owner_and_explicit_name(self):
+        base = (*METHOD, 'demo.run', 'kotlin/Unit', 'regular', 'function_kind')
+        row = (*base,'Ldemo/MediaApi;','owner_hint','playNative','explicit_jvm_name')
+        meta = fir_type_metadata(self.parse(CLEAN,row)[-1],'2.2.20')
+        self.assertEqual(meta['kotlin_jvm_owner_hint'],'Ldemo/MediaApi;')
+        self.assertEqual(meta['kotlin_jvm_name_annotation'],'playNative')
+        for extra in (('demo/Api','owner_hint'),('Ldemo/Api;','owner_hint','bad/name','explicit_jvm_name'),
+                      ('Ldemo/Api;','owner_hint','Ldemo/Other;','owner_hint'),
+                      ('public_top_level_unannotated','mangling_scope','nativeName','explicit_jvm_name'),
+                      ('nativeName','explicit_jvm_name','Ldemo/Api;','owner_hint')):
+            with self.subTest(extra=extra), self.assertRaises(ValueError):
+                self.parse(CLEAN,(*base,*extra))
+        with self.assertRaises(ValueError): self.parse(PARTIAL,row)
