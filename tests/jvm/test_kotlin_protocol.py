@@ -158,3 +158,16 @@ class KotlinProtocolTests(unittest.TestCase):
                 self.parse(CLEAN,(*base,*tail))
         with self.assertRaises(ValueError): self.parse(PARTIAL,valid)
         with self.assertRaises(ValueError): self.parse(CLEAN,valid,fir=False)
+
+    def test_mangling_scope(self):
+        base = (*METHOD, 'demo.run', 'kotlin/Unit', 'regular', 'function_kind')
+        marker = ('public_top_level_unannotated', 'mangling_scope')
+        meta = fir_type_metadata(self.parse(CLEAN, (*base,*marker))[-1], '2.2.20')
+        self.assertEqual(meta['kotlin_mangling_scope'], marker[0])
+        for tail in (('unknown','mangling_scope'), (*marker,*marker),
+                     (*marker,'kotlin/Any?','type_parameter:T'),
+                     (*marker,'demo/Logger','context_parameter'),
+                     ('kotlin/Int','value',*marker)):
+            with self.subTest(tail=tail), self.assertRaises(ValueError):
+                self.parse(CLEAN, (*base,*tail))
+        with self.assertRaises(ValueError): self.parse(PARTIAL, (*base,*marker))
