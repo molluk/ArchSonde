@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* Mouse gestures and safe previews for the existing graph canvas. */
 'use strict';
-function createStudioPointer({canvas, nodes, outgoing, incoming, shown, name, labels, getView, setView, zoom, move, rotate, is3d, canMove, overviewInfo}) {
+function createStudioPointer({canvas, nodes, outgoing, incoming, shown, name, labels, getView, setView, zoom, move, rotate, is3d, canMove, overviewInfo, onHover}) {
     const tip=document.getElementById('layout-preview');
     let drag=null, suppress=false, hovered=null;
     const nodeAt=e=>e.target.closest('g[data-id]')?.dataset.id;
@@ -10,14 +10,14 @@ function createStudioPointer({canvas, nodes, outgoing, incoming, shown, name, la
         return matrix?new DOMPoint(x,y).matrixTransform(matrix.inverse()):null;
     }
     function clear(){
-        hovered=null;tip.hidden=true;
+        const changed=hovered!==null;hovered=null;tip.hidden=true;if(changed)onHover?.(null);
         for(const el of canvas.querySelectorAll('.layout-highlight,.layout-dim'))el.classList.remove('layout-highlight','layout-dim');
     }
     function preview(id,x,y){
         const info=overviewInfo?.(id);
         if((!info&&!nodes.has(id))||drag)return;
         if(hovered!==id){
-            clear();hovered=id;
+            clear();hovered=id;onHover?.(id);
             if(info?.members){
                 const text=(tag,value)=>{const el=document.createElement(tag);el.textContent=value;return el;};
                 tip.replaceChildren(text('strong',name(info.node)),text('small',labels.layout_group),text('b',labels.layout_overview_members+': '+info.members.length));

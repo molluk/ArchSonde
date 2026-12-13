@@ -7,6 +7,17 @@ function createStudioLayout({canvas, nodes, incoming, outgoing, shown, select, n
     const limit = 80, edgeLimit = 240;
     const inline=$('layout-overview-inline');
     let overviewNotice='';
+    const gpuToggle=$('layout-gpu');
+    let gpuModel=null,gpuHover=null,gpuFrame=0;
+    const gpu=createStudioWebGL($('graph-gpu'),canvas,()=>refreshGPU());
+    function refreshGPU(){
+        const wanted=gpuToggle.checked&&scene?.spatial&&gpuModel;
+        if(!wanted){gpu.hide();$('layout-gpu-status').textContent=labels.layout_gpu_svg;return;}
+        $('layout-gpu-status').textContent=gpu.render(gpuModel,view,gpuHover)?labels.layout_gpu_active:labels.layout_gpu_fallback;
+    }
+    function scheduleGPU(){if(!gpuFrame)gpuFrame=requestAnimationFrame(()=>{gpuFrame=0;refreshGPU();});}
+    gpuToggle.addEventListener('change',refreshGPU);
+    if(typeof ResizeObserver!=='undefined')new ResizeObserver(scheduleGPU).observe(canvas);
     const palette = {project:'project', workspace_project:'project', module_candidate:'module', gradle_project_path:'module',
         file:'file', directory:'file', class:'class', method:'method', field:'method', gradle_artifact:'artifact',
         gradle_artifact_family:'artifact', gradle_artifact_request:'artifact'};
@@ -16,13 +27,14 @@ function createStudioLayout({canvas, nodes, incoming, outgoing, shown, select, n
     if(nodes.size>80)depth.value='1';
     function controls(){
         depth.disabled = ['neighbors','overview'].includes(mode.value);
+        gpuToggle.disabled=!['space','space-tree','overview'].includes(mode.value);
         $('layout-overview-controls').hidden=mode.value!=='overview';
         $('layout-cluster-legend').hidden=mode.value!=='overview';
         relation.disabled = !['tree','space-tree'].includes(mode.value);
         $('layout-isolate').disabled = !['network','space'].includes(mode.value);
         $('layout-legend').hidden = mode.value === 'neighbors';
     }
-    function apply(){canvas.setAttribute('viewBox',view.join(' '));}
+    function apply(){canvas.setAttribute('viewBox',view.join(' '));scheduleGPU();}
     function fit(rect=base){base=rect.slice();view=rect.slice();apply();}
     function zoom(factor, anchor){
         const w=Math.max(base[2]/12,Math.min(base[2]*3,view[2]*factor)), h=w*base[3]/base[2];
@@ -143,7 +155,7 @@ function createStudioLayout({canvas, nodes, incoming, outgoing, shown, select, n
     }
     const pointer=createStudioPointer({canvas,nodes,outgoing,incoming,shown,name,labels,getView:()=>view.slice(),setView:v=>{view=v;apply();},zoom,move,
         rotate:(dx,dy)=>{yaw+=dx*.009;pitch=Math.max(-1.45,Math.min(1.45,pitch+dy*.009));schedule();},is3d:()=>!!scene?.spatial,canMove:()=>!!scene,
-        overviewInfo:id=>scene?.overview&&scene.graph.ids.includes(id)?{node:overview.lookup(id),members:overview.isGroup(id)?overview.lookup(id).members:null,links:scene.graph.links,lookup:overview.lookup}:null});
+        onHover:id=>{gpuHover=id;scheduleGPU();},overviewInfo:id=>scene?.overview&&scene.graph.ids.includes(id)?{node:overview.lookup(id),members:overview.isGroup(id)?overview.lookup(id).members:null,links:scene.graph.links,lookup:overview.lookup}:null});
     function overviewPositions(graph,previous){
         const pos=new Map(),rings=new Map();
         const roots=graph.ids.filter(id=>!graph.visualParents.has(id));
@@ -196,8 +208,8 @@ function createStudioLayout({canvas, nodes, incoming, outgoing, shown, select, n
         base=state.base.slice();view=state.view.slice();yaw=state.yaw;pitch=state.pitch;apply();
     }
     function draw(root){
-        controls();pointer.clear();
-        if(mode.value==='neighbors'){scene=null;fit([0,0,780,480]);finishRestore();return false;}
+        controls();pointer.clear();gpuModel=null;
+        if(mode.value==='neighbors'){scene=null;gpu.hide();fit([0,0,780,480]);finishRestore();refreshGPU();return false;}
         if(mode.value==='overview'){
             const key=visibilityKey();
             const changed=!overview||overviewKey!==key;
@@ -208,7 +220,7 @@ function createStudioLayout({canvas, nodes, incoming, outgoing, shown, select, n
             $('layout-overview-home').disabled=overview.atRoot()&&!overview.hasExpanded();
             $('layout-overview-collapse').disabled=!inline.checked||!overview.hasExpanded();
             $('layout-overview-notice').textContent=overviewNotice;
-            if(!graph.ids.length){scene=null;canvas.replaceChildren();fit([0,0,780,480]);$('limit').textContent=labels.empty;return true;}
+            if(!graph.ids.length){scene=null;gpu.hide();canvas.replaceChildren();fit([0,0,780,480]);refreshGPU();$('limit').textContent=labels.empty;return true;}
             const previous=!changed&&inline.checked&&scene?.overview&&scene.inline&&scene.graph.scopeId===graph.scopeId?scene:null;
             const {pos,rings}=inline.checked?overviewPositions(graph,previous):spatialPositions(graph);
             if(!previous){yaw=.42;pitch=-.65;}
@@ -224,11 +236,13 @@ function createStudioLayout({canvas, nodes, incoming, outgoing, shown, select, n
     function paint(){
         const {root,tree,spatial,graph}=scene,pos=projected(), flatTree=tree&&!spatial;
         const radius=id=>(scene.overview&&overview.isGroup(id)?Math.min(24,12+Math.log2(sceneNode(id).members.length+1)*1.5):id===root.id?17:10)*(spatial?Math.max(.8,Math.min(1.25,1+pos.get(id)[2]*.0004)):1);
+        gpuModel=spatial?{nodes:[],edges:[],guides:[]}:null;
         canvas.replaceChildren();
         const defs=svg('defs'),marker=svg('marker',{id:'layout-arrow',markerWidth:7,markerHeight:7,refX:6,refY:3,orient:'auto'});
         marker.append(svg('path',{d:'M0 0L6 3L0 6Z',fill:'currentColor'}));defs.append(marker);canvas.append(defs);
         if(scene.overview&&scene.inline)for(const [child,parent] of graph.visualParents){
             const [x,y]=pos.get(parent),[a,b]=pos.get(child);
+            if(gpuModel)gpuModel.guides.push({source:parent,target:child,a:[x,y],b:[a,b]});
             canvas.append(svg('line',{x1:x,y1:y,x2:a,y2:b,class:'cluster-guide','data-cluster-parent':parent,'aria-hidden':'true'}));
         }
         for(const e of graph.links){
@@ -236,6 +250,7 @@ function createStudioLayout({canvas, nodes, incoming, outgoing, shown, select, n
             if(e.source===e.target)continue;
             const distance=Math.max(1,Math.hypot(a-x,b-y)), start=radius(e.source), end=radius(e.target)+4;
             const d=flatTree?`M${x} ${y+22} C${x} ${y+62} ${a} ${b-62} ${a} ${b-22}`:`M${x+(a-x)*start/distance} ${y+(b-y)*start/distance} L${a-(a-x)*end/distance} ${b-(b-y)*end/distance}`;
+            if(gpuModel)gpuModel.edges.push({source:e.source,target:e.target,a:[x+(a-x)*start/distance,y+(b-y)*start/distance],b:[a-(a-x)*end/distance,b-(b-y)*end/distance],candidate:!['resolved','declared'].includes(e.evidence),error:scene.overview?e.highlight:affected(e),width:scene.overview?Math.min(5,1+Math.log2(e.count+1)):1.1});
             const path=svg('path',{d,class:'edge'+(['resolved','declared'].includes(e.evidence)?'':' candidate')+((scene.overview?e.highlight:affected(e))?' error-edge':''),'marker-end':'url(#layout-arrow)','data-source':e.source,'data-target':e.target});
             if(scene.overview){path.setAttribute('data-count',e.count);path.style.setProperty('--edge-weight',String(Math.min(5,1+Math.log2(e.count+1))));}
             path.append(svg('title',{},e.kind+' · '+(scene.overview?labels.layout_overview_cross+': '+e.count:e.evidence||'')));canvas.append(path);
@@ -259,6 +274,7 @@ function createStudioLayout({canvas, nodes, incoming, outgoing, shown, select, n
             if(spatial){const [wx,wy,wz]=scene.pos.get(id);g.setAttribute('data-ring',scene.rings.get(id));g.setAttribute('data-world-x',wx);g.setAttribute('data-world-y',wy);g.setAttribute('data-world-z',wz);}
             const cls='layout-shape '+(id===root.id?'layout-selected ':'')+ (cluster?'':errorClass(n));
             const r=radius(id);
+            if(gpuModel){const mark=cluster?'':errorClass(n);gpuModel.nodes.push({id,p:[x,y],radius:r,kind:cluster?'cluster':kind(n),selected:id===root.id,open:cluster&&graph.children.has(id),error:({'error-match':'#dc2626','error-candidate':'#d97706','error-ancestor':'#a855f7'})[mark]||null});}
             if(!flatTree)g.append(svg('circle',{cx:x,cy:y,r:r+6,class:'layout-halo'}));
             g.append(flatTree?svg('rect',{x:x-90,y:y-22,width:180,height:44,rx:9,class:cls}):svg('circle',{cx:x,cy:y,r,class:cls}));
             const title=name(n),short=title.length>23?title.slice(0,22)+'…':title,label=cluster?(scene.inline?(graph.children.has(id)?'− ':'+ '):'')+short+' ('+n.members.length+')':short;
@@ -273,7 +289,8 @@ function createStudioLayout({canvas, nodes, incoming, outgoing, shown, select, n
             }else select(id);};
             g.addEventListener('click',activate);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();activate();}});canvas.append(g);
         }
+        refreshGPU();
         $('limit').textContent=labels.layout_shown+': '+graph.ids.length+' / '+graph.links.length+(scene.overview?' / '+graph.edgePairs+' · '+labels.layout_overview_cross+': '+graph.cross+' · '+labels.layout_overview_internal+': '+graph.internal:'')+(graph.truncated?' · '+labels.limit:'')+(tree&&graph.ids.length===1?' · '+labels.layout_no_children:'');
     }
-    return {draw,snapshot,restore,clear:()=>{scene=null;overview=null;pendingState=null;overviewNotice='';pointer.clear();},reveal:id=>{if(mode.value==='overview'&&overview&&overviewKey===visibilityKey()){overviewNotice='';overview.reveal(id,inline.checked);}}};
+    return {draw,snapshot,restore,clear:()=>{scene=null;overview=null;pendingState=null;overviewNotice='';gpuModel=null;gpu.hide();pointer.clear();refreshGPU();},reveal:id=>{if(mode.value==='overview'&&overview&&overviewKey===visibilityKey()){overviewNotice='';overview.reveal(id,inline.checked);}}};
 }

@@ -43,3 +43,13 @@ svg g[data-expanded=true] circle.layout-shape{fill:var(--panel);stroke:#b99af7;s
 #layout-state-details summary{cursor:pointer;color:var(--ink)}
 #layout-state-json{display:block;width:100%;resize:vertical;min-height:3rem;background:var(--node);color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:.4rem;font:inherit;font-family:ui-monospace,monospace}
 #layout-state-status{margin:.35rem 0;overflow-wrap:anywhere}
+
+/* GPU canvas is decorative; the SVG overlay retains hit targets, labels and keyboard focus. */
+.canvas{position:relative}
+#graph-gpu{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:block}
+#graph-gpu[hidden]{display:none}
+.canvas #graph{position:relative}
+.canvas #graph.gpu-active .edge,.canvas #graph.gpu-active .cluster-guide,.canvas #graph.gpu-active .layout-halo,.canvas #graph.gpu-active .layout-shape{opacity:0}
+.canvas #graph.gpu-active .layout-shape{pointer-events:all}
+.canvas #graph.gpu-active .layout-node:focus-visible .layout-shape{opacity:1;fill:transparent}
+#layout-gpu-status{font-size:.8rem;color:var(--muted)}

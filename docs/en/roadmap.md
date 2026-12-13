@@ -222,3 +222,6 @@ Levels follow existing traversal edges. Local limits 80/240 remain. A synthetic 
 
 ### Studio UX-06 — saved layout state
 - Explicit local save and automatic restore on reopening the same graph with the same project filter; manual restore and forget; portable JSON export/import. Versioned state includes selected node, layout mode, depth, relation, camera, visible coordinates, overview scope and expanded groups. Exact graph/language fingerprint and frontier validation reject stale or malformed state before changing the scene. Browser storage may be unavailable for file URLs; use JSON then. Closed branches and other scenes are not included. Browser acceptance remains open.
+
+### Studio UX-07 — experimental hybrid WebGL renderer
+- Optional WebGL rasterization of projected nodes, directed edges and grouping guides in spatial modes. SVG still provides labels, hit targets, keyboard navigation and automatic fallback. The shared layout, camera, graph facts and saved state remain unchanged. Bounded framebuffer resolution; no external dependencies. This is a hybrid first step, not a GPU layout engine; 80-node/240-edge limits remain until real-browser and hardware performance acceptance. Hardware acceleration and full browser acceptance are open.

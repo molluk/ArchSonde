@@ -329,3 +329,40 @@ class StudioLayoutTests(unittest.TestCase):
             p.reload()
             self.assertEqual(p.locator('#layout-mode').input_value(),'tree')
             self.assertEqual(self.errors,[])
+
+    def test_webgl_fallback_keeps_svg_interaction(self):
+        self.page.add_init_script("""
+            const original = HTMLCanvasElement.prototype.getContext;
+            HTMLCanvasElement.prototype.getContext = function(type, ...args) {
+                if (type === 'webgl') return null;
+                return original.call(this, type, ...args);
+            };
+        """)
+        # set_content does not navigate, so install the override in this document too.
+        self.page.evaluate("HTMLCanvasElement.prototype.getContext = () => null")
+        self.open(demo_graph());p=self.page
+        self.assertTrue(p.locator('#layout-gpu').is_disabled())
+        p.locator('#layout-mode').select_option('space')
+        p.locator('#layout-gpu').check()
+        self.assertIn('studio_layout_gpu_fallback',p.locator('#layout-gpu-status').inner_text())
+        self.assertTrue(p.locator('#graph-gpu').is_hidden())
+        self.assertFalse(p.locator('#graph').evaluate("(e)=>e.classList.contains('gpu-active')"))
+        p.locator('#graph g[data-id="module:app"]').press('Enter')
+        self.assertEqual(p.locator('#focus-name').inner_text(),':app')
+        self.assertEqual(self.errors,[])
+
+    def test_webgl_optional_backend_and_context_loss(self):
+        self.open(demo_graph());p=self.page
+        p.locator('#layout-mode').select_option('space-tree')
+        before=self.world_positions()
+        p.locator('#layout-gpu').check()
+        if p.locator('#graph-gpu').is_hidden():
+            self.skipTest('WebGL context unavailable')
+        self.assertIn('studio_layout_gpu_active',p.locator('#layout-gpu-status').inner_text())
+        self.assertEqual(self.world_positions(),before)
+        p.locator('#layout-zoom-in').click()
+        p.locator('#graph-gpu').evaluate("(e)=>e.dispatchEvent(new Event('webglcontextlost',{cancelable:true}))")
+        self.assertTrue(p.locator('#graph-gpu').is_hidden())
+        self.assertFalse(p.locator('#graph').evaluate("(e)=>e.classList.contains('gpu-active')"))
+        self.assertEqual(self.world_positions(),before)
+        self.assertEqual(self.errors,[])
