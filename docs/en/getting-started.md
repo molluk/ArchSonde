@@ -248,7 +248,7 @@ Choose name mapping in the desktop Graph menu, select graph, mapping.txt and new
 archsonde graph kotlin /path/to/src --kotlin-home /path/to/kotlinc --output kotlin.json
 archsonde graph studio kotlin.json --output kotlin.html
 ```
-Requires JDK 17+ and a trusted installed Kotlin 1.9.0 distribution; tested with JDK 21. Without explicit path, discover kotlinc on PATH and infer distribution root. Optional --java-executable and repeatable --class-dir. Desktop Kotlin operation includes compiler directory picker and class directories; select kotlin in generic builder. No compiler installation or project Gradle/Kotlin changes. Direct JAR/AAR not supported yet; K2 and real mixed projects unverified.
+Requires JDK 17+ and a trusted installed Kotlin 1.9.0 distribution; tested with JDK 21. Without explicit path, discover kotlinc on PATH and infer distribution root. Optional --java-executable and repeatable --class-dir. Desktop Kotlin operation includes compiler directory picker and class directories; select kotlin in generic builder. No compiler installation or project Gradle/Kotlin changes. See the pinned K2 instructions below; full real-project coverage is not claimed.
 
 ```sh
 archsonde graph gradle PROJECT --output gradle.json
@@ -387,8 +387,8 @@ archsonde graph android-jni app.apk --abi arm64-v8a --calls --output android-jni
 archsonde graph studio android-jni.json --output android-jni.html
 ```
 
-### Try the pinned K2 adapter candidate
-Use an already installed trusted Kotlin 2.2.20 distribution from the [official release](https://github.com/JetBrains/kotlin/releases/tag/v2.2.20), separate from any project compiler or system default. The desktop Kotlin/build form has an opt-in K2 preview checkbox and existing Kotlin home picker. Do not select the experimental FIR 1.9 checkbox simultaneously. The `preview_available` status only certifies the preflight checks; helper runtime compatibility is not yet accepted. No tools are downloaded by ArchSonde. Example paths are placeholders.
+### Run the pinned K2 adapter
+Use an already installed trusted Kotlin 2.2.20 distribution from the [official release](https://github.com/JetBrains/kotlin/releases/tag/v2.2.20), separate from any project compiler or system default. The desktop Kotlin/build form has an opt-in K2 preview checkbox and existing Kotlin home picker. Do not select the experimental FIR 1.9 checkbox simultaneously. The `preview_available` status only certifies the preflight checks; the baseline adapter passed 14/14 semantic tests on Linux/JDK 17 at `52ecddc62287b66f6838986720a06935d2a63631`. Repeat acceptance for subsequent changes; CLI and GUI preview identifiers remain for compatibility. No tools are downloaded by ArchSonde. Example paths are placeholders.
 
 ```sh
 archsonde tools list --kotlin-home /opt/kotlin-2.2.20
