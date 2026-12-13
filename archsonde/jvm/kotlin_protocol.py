@@ -30,6 +30,11 @@ def fir_type_metadata(values, version):
             raise ValueError('Invalid FIR function kind')
         result.update(kotlin_is_suspend=value == 'suspend', kotlin_extension_receiver=None,
                       kotlin_context_types=[], kotlin_context_kind='receiver' if version == '1.9.0' else 'parameter')
+    if shape and pairs and pairs[0][1] == 'mangling_scope':
+        scope, _ = pairs.pop(0)
+        if scope != 'public_top_level_unannotated':
+            raise ValueError('Invalid FIR mangling scope')
+        result['kotlin_mangling_scope'] = scope
     if len(pairs) > MAX_FIR_PARAMETERS:
         raise ValueError('Too many FIR parameters')
     context_tag = 'context_receiver' if version == '1.9.0' else 'context_parameter'
@@ -56,6 +61,8 @@ def fir_type_metadata(values, version):
             result['kotlin_context_types'].append(value)
         else:
             result['kotlin_value_parameters'].append(dict(type=value, vararg=tag == 'vararg'))
+    if 'kotlin_mangling_scope' in result and (result.get('kotlin_type_parameter_bounds') or result.get('kotlin_context_types')):
+        raise ValueError('Contradictory FIR mangling scope')
     return result
 
 
