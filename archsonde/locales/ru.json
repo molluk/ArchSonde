@@ -326,6 +326,21 @@
     "provenance_binary_graph_sha256": "SHA-256 графа байткода",
     "provenance_binary_artifact_sha256": "SHA-256 артефакта (если записан)",
     "provenance_kotlin_files": "Индексированные Kotlin-файлы с хешами",
-    "provenance_dex_entries": "Прочитанные DEX с хешами"
+    "provenance_dex_entries": "Прочитанные DEX с хешами",
+    "cli_build_evidence": "Необязательный JSON сведений о сборке (не удостоверен)",
+    "report_build_evidence": "Согласованность сведений о сборке",
+    "report_build_evidence_limits": "Заявление сверяется с метаданными сохранённых графов, но не удостоверяется независимо. Даже согласованное заявление не доказывает соответствие сборки исходникам.",
+    "build_evidence_consistent_claim": "Согласованное заявление (не удостоверено)",
+    "build_evidence_conflict": "Противоречивые сведения",
+    "build_evidence_insufficient": "Недостаточно наблюдений",
+    "build_field_source_graph_sha256": "SHA-256 графа исходников",
+    "build_field_artifact_sha256": "SHA-256 артефакта",
+    "build_field_module": "Модуль Gradle",
+    "build_field_variant": "Вариант Gradle",
+    "build_field_classpath_sha256": "SHA-256 classpath",
+    "build_check_match": "Совпадает",
+    "build_check_mismatch": "Не совпадает",
+    "build_check_missing_observation": "Нет наблюдения",
+    "build_check_not_claimed": "Не заявлено"
   }
 }
