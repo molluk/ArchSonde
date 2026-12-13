@@ -203,3 +203,13 @@ Graphify is a UX reference (interactive network and color groups), not an extern
 - [ ] Global map with module/package aggregation, community colors and expansion.
 - [ ] Saved positions, advanced filters, minimap and accelerated large-scene rendering.
 Next priority: global overview rather than increasing local neighborhood limits. Spatial mode is not WebGL; positions reset on focus/layout/depth changes.
+
+### Studio UX-03
+
+- [x] Separate spatial structure/call tree and multi-level 3D network.
+- [x] Multiple rings for dense levels, staggered heights, depth-aware node sizes.
+- [x] Branch-only control from network views.
+- [ ] Global module/package aggregation and expandable groups.
+- [ ] Persistent positions, WebGL and full real-project regression.
+
+Levels follow existing traversal edges. Local limits 80/240 remain. A synthetic 101-node graph displayed 79 files in five rings with minimum world spacing 90.3 layout units. Next: global aggregation rather than increasing local limits.
