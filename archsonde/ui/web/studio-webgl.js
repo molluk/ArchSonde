@@ -53,7 +53,7 @@ function createStudioWebGL(canvas, overlay, onLoss){
             function segment(e,guide=false){
                 const a=xy(e.a),b=xy(e.b),dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy);if(l<.1||Math.max(a[0],b[0])<-12||Math.min(a[0],b[0])>w+12||Math.max(a[1],b[1])<-12||Math.min(a[1],b[1])>h+12)return;
                 const active=hover!==null&&(e.source===hover||e.target===hover),alpha=hover!==null&&!active?.14:guide?.35:.8;
-                const color=rgba(e.error?'#dc2626':e.path?'#10b981':active?accent:guide?'#8357d9':edge,alpha),width=Math.max(.8,Math.min(8,(e.error||e.path?3.5:active?2.5:e.width||1.1)*scale));
+                const color=rgba(e.error?'#dc2626':e.path?'#10b981':e.cycle?'#d97706':active?accent:guide?'#8357d9':edge,alpha),width=Math.max(.8,Math.min(8,(e.error||e.path||e.cycle?3.5:active?2.5:e.width||1.1)*scale));
                 if(guide||e.candidate){const step=Math.max(5,7*scale, l/48),dash=step*.55;for(let t=0;t<l;t+=step){const end=Math.min(l,t+dash);line([a[0]+dx*t/l,a[1]+dy*t/l],[a[0]+dx*end/l,a[1]+dy*end/l],width,color);}}
                 else line(a,b,width,color);
                 if(!guide&&l>5){const u=dx/l,z=dy/l,k=Math.min(l/2,Math.max(4,6*scale));tri(b,[b[0]-u*k-z*k*.55,b[1]-z*k+u*k*.55],[b[0]-u*k+z*k*.55,b[1]-z*k-u*k*.55],color);}
@@ -61,7 +61,7 @@ function createStudioWebGL(canvas, overlay, onLoss){
             const linked=new Set([hover]);for(const e of model.edges){if(e.source===hover)linked.add(e.target);if(e.target===hover)linked.add(e.source);}
             for(const e of model.guides)segment(e,true);for(const e of model.edges)segment(e);
             for(const n of model.nodes){const p=xy(n.p),r=Math.max(1,n.radius*scale),a=hover===null||linked.has(n.id)?1:.17,c=colors[n.kind]||colors.other;
-                disk(p,r+Math.max(2,6*scale),rgba(c,.12*a));disk(p,r+Math.max(.8,1.5*scale),rgba(n.error|| (n.selected||n.id===hover?accent:n.open?'#b99af7':panel),a));disk(p,r,rgba(n.open||n.selected?panel:c,a));}
+                disk(p,r+Math.max(2,6*scale),rgba(c,.12*a));disk(p,r+Math.max(.8,1.5*scale),rgba(n.error|| (n.cycle?'#d97706':n.selected||n.id===hover?accent:n.open?'#b99af7':panel),a));disk(p,r,rgba(n.open||n.selected?panel:c,a));}
             gl.viewport(0,0,W,H);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.useProgram(program);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,vertices.subarray(0,used),gl.DYNAMIC_DRAW);
             gl.enableVertexAttribArray(loc[0]);gl.vertexAttribPointer(loc[0],2,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(loc[1]);gl.vertexAttribPointer(loc[1],4,gl.FLOAT,false,24,8);gl.drawArrays(gl.TRIANGLES,0,used/6);
             canvas.hidden=false;overlay.classList.add('gpu-active');return true;

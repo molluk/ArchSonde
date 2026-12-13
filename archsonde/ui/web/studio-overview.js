@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* Bounded global display partitions; aggregate only original edges. */
 'use strict';
-function createStudioOverview({nodes,outgoing,shown,name,labels,affected,limit=80,edgeLimit=240,expansionLimit=limit,accept=()=>true,pathEdge=()=>false}){
+function createStudioOverview({nodes,outgoing,shown,name,labels,affected,limit=80,edgeLimit=240,expansionLimit=limit,accept=()=>true,pathEdge=()=>false,cycleEdge=()=>false}){
     // A display partition, never a modification of the analyzed graph.
     const cmp=(a,b)=>a<b?-1:a>b?1:0;
     const visible=[...nodes.values()].filter(shown).sort((a,b)=>cmp(a.id,b.id));
@@ -136,14 +136,15 @@ function createStudioOverview({nodes,outgoing,shown,name,labels,affected,limit=8
                 cross++;
                 const key=JSON.stringify([source,target]);
                 let pair=pairs.get(key);
-                if(!pair){pair={source,target,count:0,kinds:new Set(),evidence:'declared',highlight:false,path:false};pairs.set(key,pair);}
+                if(!pair){pair={source,target,count:0,kinds:new Set(),evidence:'declared',highlight:false,path:false,cycle:false};pairs.set(key,pair);}
                 pair.count++;pair.kinds.add(e.kind||'');
                 if(!['resolved','declared'].includes(e.evidence))pair.evidence='candidate';
                 if(affected(e))pair.highlight=true;
                 if(pathEdge(e))pair.path=true;
+                if(cycleEdge(e))pair.cycle=true;
             }
         }
-        const links=[...pairs.values()].sort((a,b)=>Number(b.path)-Number(a.path)||Number(b.highlight)-Number(a.highlight)||b.count-a.count||a.source.localeCompare(b.source)||a.target.localeCompare(b.target)).slice(0,edgeLimit).map(e=>({...e,kind:[...e.kinds].sort().join(', ')}));
+        const links=[...pairs.values()].sort((a,b)=>Number(b.path)-Number(a.path)||Number(b.cycle)-Number(a.cycle)||Number(b.highlight)-Number(a.highlight)||b.count-a.count||a.source.localeCompare(b.source)||a.target.localeCompare(b.target)).slice(0,edgeLimit).map(e=>({...e,kind:[...e.kinds].sort().join(', ')}));
         return {...state,links,truncated:pairs.size>edgeLimit,edgePairs:pairs.size,internal,cross,total:scope.members.length,scopeName:scope.name};
     }
     return {view,restore,snapshot:()=>({scope:scope.id,expanded:[...expanded]}),lookup,isGroup:id=>groups.has(id),enter:id=>{if(!scope.children.includes(id)||!groups.has(id))return false;scope=groups.get(id);expanded.clear();return true;},

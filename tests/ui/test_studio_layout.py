@@ -500,3 +500,31 @@ class StudioLayoutTests(unittest.TestCase):
         p.locator('#analysis-reset-filter').click()
         self.assertEqual(p.locator('#graph path[data-source=project]').count(),2)
         self.assertEqual(self.errors,[])
+
+    def test_cyclic_groups_follow_filters(self):
+        g=dict(schema_version=1,nodes=[dict(id=n,kind='class',name=n) for n in ('project','a','b','c','d')],edges=[
+            dict(source='project',target='a',kind='calls',evidence='resolved'),
+            dict(source='a',target='b',kind='calls',evidence='resolved'),
+            dict(source='b',target='a',kind='calls',evidence='candidate'),
+            dict(source='c',target='c',kind='calls',evidence='resolved'),
+            dict(source='b',target='d',kind='calls',evidence='resolved')])
+        self.open(g);p=self.page
+        p.locator('#layout-mode').select_option('network')
+        p.locator('#studio-cycles summary').click()
+        p.locator('#cycles-run').click()
+        self.assertEqual(p.locator('#cycles-groups button').count(),2)
+        self.assertEqual(p.locator('#cycles-members button').count(),2)
+        self.assertEqual(p.locator('#graph path.cycle-edge').count(),2)
+        p.locator('#cycles-groups button[data-group="1"]').click()
+        self.assertEqual(p.locator('#cycles-members button').count(),1)
+        p.locator('#cycles-members button[data-id=c]').click()
+        self.assertEqual(p.locator('#graph g[data-id=c] .cycle-node').count(),1)
+        p.locator('#studio-analysis summary').click()
+        p.locator('#analysis-verified').check()
+        self.assertEqual(p.locator('#cycles-groups button').count(),0)
+        p.locator('#cycles-run').click()
+        self.assertEqual(p.locator('#cycles-groups button').count(),1)
+        self.assertEqual(p.locator('#cycles-members button[data-id=c]').count(),1)
+        p.locator('#cycles-clear').click()
+        self.assertEqual(p.locator('#graph .cycle-node').count(),0)
+        self.assertEqual(self.errors,[])

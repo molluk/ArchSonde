@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* Bounded, deterministic layouts over existing edges; no new graph facts. */
 'use strict';
-function createStudioLayout({canvas, nodes, incoming, outgoing, shown, select, name, svg, errorClass, affected, labels, rerender, logs, visibilityKey, accept=()=>true, pathEdge=()=>false}) {
+function createStudioLayout({canvas, nodes, incoming, outgoing, shown, select, name, svg, errorClass, affected, labels, rerender, logs, visibilityKey, accept=()=>true, pathEdge=()=>false, cycleEdge=()=>false, cycleNode=()=>false}) {
     const $ = id => document.getElementById(id);
     const mode = $('layout-mode'), depth = $('layout-depth'), relation = $('layout-relation');
     const budget=$('layout-budget'), spatialMode=m=>['space','space-tree','overview'].includes(m);
@@ -203,7 +203,7 @@ function createStudioLayout({canvas, nodes, incoming, outgoing, shown, select, n
         try{
             depth.value=state.depth;relation.value=state.relation;
             if(state.mode==='overview'){
-                candidate=createStudioOverview({nodes,outgoing,shown,name,labels,affected,accept,pathEdge,limit:80,edgeLimit:requested*3,expansionLimit:requested});
+                candidate=createStudioOverview({nodes,outgoing,shown,name,labels,affected,accept,pathEdge,cycleEdge,limit:80,edgeLimit:requested*3,expansionLimit:requested});
                 if(!candidate.restore(state.overview,state.inline))return false;
                 graph=candidate.view(state.inline);
             }else if(state.mode!=='neighbors'){
@@ -228,7 +228,7 @@ function createStudioLayout({canvas, nodes, incoming, outgoing, shown, select, n
         if(mode.value==='overview'){
             const key=overviewIdentity();
             const changed=!overview||overviewKey!==key;
-            if(changed){overview=createStudioOverview({nodes,outgoing,shown,name,labels,affected,accept,pathEdge,limit:80,edgeLimit:nodeBudget()*3,expansionLimit:nodeBudget()});overviewKey=key;overviewNotice='';}
+            if(changed){overview=createStudioOverview({nodes,outgoing,shown,name,labels,affected,accept,pathEdge,cycleEdge,limit:80,edgeLimit:nodeBudget()*3,expansionLimit:nodeBudget()});overviewKey=key;overviewNotice='';}
             const graph=overview.view(inline.checked);
             $('layout-overview-scope').textContent=graph.scopeName+' · '+labels.layout_overview_members+': '+graph.total;
             $('layout-overview-up').disabled=overview.atRoot();
@@ -272,9 +272,9 @@ function createStudioLayout({canvas, nodes, incoming, outgoing, shown, select, n
             if(e.source===e.target)continue;
             const distance=Math.max(1,Math.hypot(a-x,b-y)), start=radius(e.source), end=radius(e.target)+4;
             const d=flatTree?`M${x} ${y+22} C${x} ${y+62} ${a} ${b-62} ${a} ${b-22}`:`M${x+(a-x)*start/distance} ${y+(b-y)*start/distance} L${a-(a-x)*end/distance} ${b-(b-y)*end/distance}`;
-            if(gpuModel)gpuModel.edges.push({source:e.source,target:e.target,a:[x+(a-x)*start/distance,y+(b-y)*start/distance],b:[a-(a-x)*end/distance,b-(b-y)*end/distance],candidate:!['resolved','declared'].includes(e.evidence),error:scene.overview?e.highlight:affected(e),path:scene.overview?e.path:pathEdge(e),width:scene.overview?Math.min(5,1+Math.log2(e.count+1)):1.1});
+            if(gpuModel)gpuModel.edges.push({source:e.source,target:e.target,a:[x+(a-x)*start/distance,y+(b-y)*start/distance],b:[a-(a-x)*end/distance,b-(b-y)*end/distance],candidate:!['resolved','declared'].includes(e.evidence),error:scene.overview?e.highlight:affected(e),path:scene.overview?e.path:pathEdge(e),cycle:scene.overview?e.cycle:cycleEdge(e),width:scene.overview?Math.min(5,1+Math.log2(e.count+1)):1.1});
             if(fast){elements.edges[edgeIndex++].setAttribute('d',d);continue;}
-            const path=svg('path',{d,class:'edge'+(['resolved','declared'].includes(e.evidence)?'':' candidate')+((scene.overview?e.highlight:affected(e))?' error-edge':'')+((scene.overview?e.path:pathEdge(e))?' path-edge':''),'marker-end':'url(#layout-arrow)','data-source':e.source,'data-target':e.target});
+            const path=svg('path',{d,class:'edge'+(['resolved','declared'].includes(e.evidence)?'':' candidate')+((scene.overview?e.highlight:affected(e))?' error-edge':'')+((scene.overview?e.path:pathEdge(e))?' path-edge':'')+((scene.overview?e.cycle:cycleEdge(e))?' cycle-edge':''),'marker-end':'url(#layout-arrow)','data-source':e.source,'data-target':e.target});
             if(scene.overview){path.setAttribute('data-count',e.count);path.style.setProperty('--edge-weight',String(Math.min(5,1+Math.log2(e.count+1))));}
             path.append(svg('title',{},e.kind+' · '+(scene.overview?labels.layout_overview_cross+': '+e.count:e.evidence||'')));canvas.append(path);elements.edges.push(path);
         }
@@ -291,7 +291,8 @@ function createStudioLayout({canvas, nodes, incoming, outgoing, shown, select, n
         const order=spatial?[...graph.ids].sort((a,b)=>pos.get(a)[2]-pos.get(b)[2]):graph.ids;
         for(const id of order){
             const n=sceneNode(id),cluster=scene.overview&&overview.isGroup(id),[x,y]=pos.get(id),r=radius(id);
-            if(gpuModel){const mark=cluster?'':errorClass(n);gpuModel.nodes.push({id,p:[x,y],radius:r,kind:cluster?'cluster':kind(n),selected:id===root.id,open:cluster&&graph.children.has(id),error:({'error-match':'#dc2626','error-candidate':'#d97706','error-ancestor':'#a855f7'})[mark]||null});}
+            const cyclic=cluster?n.members.some(cycleNode):cycleNode(id);
+            if(gpuModel){const mark=cluster?'':errorClass(n);gpuModel.nodes.push({id,p:[x,y],radius:r,kind:cluster?'cluster':kind(n),selected:id===root.id,cycle:cyclic,open:cluster&&graph.children.has(id),error:({'error-match':'#dc2626','error-candidate':'#d97706','error-ancestor':'#a855f7'})[mark]||null});}
             if(fast){const {g,halo,shape}=elements.nodes.get(id),[wx,wy,wz]=scene.pos.get(id);
                 for(const [k,v] of Object.entries({'data-world-x':wx,'data-world-y':wy,'data-world-z':wz}))g.setAttribute(k,v);
                 for(const [el,rr] of [[halo,r+6],[shape,r]]){el.setAttribute('cx',x);el.setAttribute('cy',y);el.setAttribute('r',rr);}
@@ -302,7 +303,7 @@ function createStudioLayout({canvas, nodes, incoming, outgoing, shown, select, n
                 if(scene.inline){const open=graph.children.has(id);g.setAttribute('aria-expanded',String(open));g.setAttribute('data-expanded',String(open));}
             }
             if(spatial){const [wx,wy,wz]=scene.pos.get(id);g.setAttribute('data-ring',scene.rings.get(id));g.setAttribute('data-world-x',wx);g.setAttribute('data-world-y',wy);g.setAttribute('data-world-z',wz);}
-            const cls='layout-shape '+(id===root.id?'layout-selected ':'')+ (cluster?'':errorClass(n));
+            const cls='layout-shape '+(id===root.id?'layout-selected ':'')+ (cluster?'':errorClass(n))+(cyclic?' cycle-node':'');
             const halo=flatTree?null:svg('circle',{cx:x,cy:y,r:r+6,class:'layout-halo'});
             if(halo)g.append(halo);
             const shape=flatTree?svg('rect',{x:x-90,y:y-22,width:180,height:44,rx:9,class:cls}):svg('circle',{cx:x,cy:y,r,class:cls});g.append(shape);

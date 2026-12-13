@@ -30,7 +30,9 @@ function createStudioAnalysis({nodes,edges,outgoing,shown,name,labels,current,se
         $('analysis-clear').disabled=!result&&start===null&&end===null;
     }
     function resetResult(){marked=new Set();result=null;$('analysis-result').replaceChildren();$('analysis-status').textContent='';}
+    const cycles=createStudioCycles({nodes,edges,shown,accept,name,labels,select,changed});
     function invalidate(){
+        cycles.clear();
         if(start!==null&&!shown(nodes.get(start)))start=null;
         if(end!==null&&!shown(nodes.get(end)))end=null;
         resetResult();sync();
@@ -61,5 +63,5 @@ function createStudioAnalysis({nodes,edges,outgoing,shown,name,labels,current,se
         sync();changed();
     });
     sync();
-    return {accept,key,active:()=>kind.value!=='all'||verified.checked,marked:e=>marked.has(e),invalidate};
+    return {accept,key,active:()=>kind.value!=='all'||verified.checked,marked:e=>marked.has(e),cycleEdge:cycles.edge,cycleNode:cycles.node,invalidate};
 }

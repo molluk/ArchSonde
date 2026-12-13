@@ -105,3 +105,11 @@ svg g[data-expanded=true] circle.layout-shape{fill:var(--panel);stroke:#b99af7;s
 #analysis-result button{min-height:32px;padding:.3rem .5rem}
 .canvas #graph .edge.path-edge:not(.error-edge){stroke:#10b981;stroke-width:3.5;opacity:1}
 .canvas #graph.gpu-active .edge.path-edge{opacity:0}
+
+#studio-cycles{margin:.5rem 0;font-size:.85rem;color:var(--muted)}
+#studio-cycles summary{cursor:pointer;color:var(--ink)}
+#cycles-groups,#cycles-members{max-height:200px;overflow:auto}
+#cycles-groups button[aria-pressed=true]{border-color:#d97706;background:var(--soft)}
+.canvas #graph .edge.cycle-edge:not(.path-edge):not(.error-edge){stroke:#d97706;stroke-width:3.5;opacity:1}
+.canvas #graph .cycle-node:not(.error-match):not(.error-candidate):not(.error-ancestor){stroke:#d97706;stroke-width:3}
+.canvas #graph.gpu-active .edge.cycle-edge{opacity:0}
