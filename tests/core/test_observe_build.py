@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
 import json
+import os
 from pathlib import Path
 import subprocess
 import tempfile
@@ -79,3 +80,27 @@ class ObserveBuildTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError,'build failed'):
                     observe_build(root,{},root/'metadata',gradle,root/'out.json',trust_build=True)
                 finish.assert_not_called()
+
+    @unittest.skipUnless(os.environ.get('ARCHSONDE_TEST_GRADLE'), 'Set ARCHSONDE_TEST_GRADLE to installed Gradle executable')
+    def test_real_gradle_observer_api(self):
+        """Real Gradle callbacks on a trusted synthetic task graph; not AGP acceptance."""
+        from archsonde.gradle.observe_build import INIT
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            (root/'settings.gradle').write_text("rootProject.name = 'archsonde-observer-fixture'\n")
+            (root/'build.gradle').write_text(
+                "tasks.register('compileDebugKotlin') { doLast { println('fixture compile') } }\n"
+                "tasks.register('packageDebug') { dependsOn 'compileDebugKotlin'; doLast { println('fixture package') } }\n"
+                "tasks.register('assembleDebug') { dependsOn 'packageDebug' }\n")
+            init=root/'observer.gradle'; init.write_text(INIT,encoding='utf-8')
+            events=root/'events.jsonl'
+            tasks=(':compileDebugKotlin',':packageDebug')
+            env={**os.environ,'ARCHSONDE_COMPILE_TASK':tasks[0],'ARCHSONDE_PACKAGE_TASK':tasks[1],
+                 'ARCHSONDE_OBSERVATION_FILE':str(events)}
+            executable=Path(os.environ['ARCHSONDE_TEST_GRADLE']).resolve(strict=True)
+            result=subprocess.run([str(executable),'--offline','--no-daemon','--no-configuration-cache',
+                                   '--no-build-cache','--console=plain','--project-dir',str(root),
+                                   '--init-script',str(init),':assembleDebug'],cwd=root,env=env,
+                                  capture_output=True,text=True,timeout=180)
+            self.assertEqual(result.returncode,0,result.stdout+result.stderr)
+            validate_events(events.read_bytes(),tasks)
