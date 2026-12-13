@@ -86,16 +86,21 @@ class KotlinK2Graph {
         }
         return typeText(concrete == null ? first : concrete);
     }
+    static boolean publishedApi(FirSimpleFunction m) {
+        return m.getStatus().getVisibility() == org.jetbrains.kotlin.descriptors.Visibilities.Internal.INSTANCE
+                && m.getAnnotations().size() == 1 && annotationId(m.getAnnotations().get(0)).equals("kotlin/PublishedApi");
+    }
     // Modern JVM ABI; explicit annotations and overrides need separate handling.
     static String manglingScope(FirSimpleFunction m) {
         var status = m.getStatus();
         boolean member = m.getSymbol().getCallableId().getClassId() != null;
         String visibility = status.getVisibility() == org.jetbrains.kotlin.descriptors.Visibilities.Public.INSTANCE ? "public"
                 : status.getVisibility() == org.jetbrains.kotlin.descriptors.Visibilities.Internal.INSTANCE ? "internal" : null;
-        if (visibility == null || !m.getAnnotations().isEmpty() || !m.getTypeParameters().isEmpty()
+        if (visibility == null || (!m.getAnnotations().isEmpty() && !publishedApi(m)) || !m.getTypeParameters().isEmpty()
                 || !m.getContextParameters().isEmpty() || status.isExpect() || status.isActual()
                 || status.isExternal() || status.isOverride()
                 || m.getValueParameters().size() + (m.getReceiverParameter() == null ? 0 : 1) >= 255) return null;
+        if (publishedApi(m)) return member ? "published_internal_member" : "published_internal_top_level";
         return visibility + (member ? "_member_unannotated" : "_top_level_unannotated");
     }
     static String annotationId(FirAnnotation a) {
@@ -117,7 +122,7 @@ class KotlinK2Graph {
         if (status.isExpect() || status.isActual() || status.isExternal()) return null;
         var id = m.getSymbol().getCallableId().getClassId();
         if (id != null) {
-            if (id.isLocal() || !m.getAnnotations().isEmpty()) return null;
+            if (id.isLocal() || (!m.getAnnotations().isEmpty() && !publishedApi(m))) return null;
             String internal = id.asString().replace('.', '$');
             return internal.matches("(?:[A-Za-z_][A-Za-z0-9_]*/)*[A-Za-z_][A-Za-z0-9_$]*") ? "L"+internal+";" : null;
         }
