@@ -19,3 +19,9 @@ fieldset{min-width:0;border:1px solid var(--line);border-radius:8px;padding:.65r
 .canvas{background:radial-gradient(ellipse at center,var(--panel),var(--bg))}.canvas #graph .edge{stroke-width:1.1;opacity:.68}.canvas #graph .edge.layout-highlight{stroke:var(--accent);stroke-width:2.5;opacity:1}.canvas #graph .layout-dim{opacity:.17}.layout-halo{fill:var(--kind);opacity:.13;pointer-events:none}.layout-node.layout-highlight .layout-halo{opacity:.32}.layout-node.layout-highlight .layout-shape{stroke:var(--accent);stroke-width:3}.layout-node{cursor:grab}.layout-node:active{cursor:grabbing}#layout-preview{position:fixed;z-index:20;width:min(320px,calc(100vw - 16px));max-height:min(420px,calc(100vh - 16px));overflow:hidden;padding:.85rem;background:var(--panel);border:1px solid var(--accent);border-radius:12px;box-shadow:0 10px 32px #0005;pointer-events:none;font-size:.85rem;overflow-wrap:anywhere}#layout-preview[hidden]{display:none}#layout-preview strong,#layout-preview small{display:block}#layout-preview small{margin-top:.25rem;color:var(--muted)}#layout-preview p{margin:.6rem 0}#layout-preview ul{margin-top:.35rem;gap:.15rem}#layout-preview li{padding:.15rem 0;border-bottom:1px solid var(--line)}
 
 .canvas #graph .edge.error-edge{stroke:#dc2626;stroke-width:3.5;opacity:1}.canvas #graph .layout-label{pointer-events:auto;cursor:grab}
+
+/* Global map clusters are display groups, not analyzed symbols. */
+#layout-overview-controls[hidden]{display:none}
+#layout-overview-scope{overflow-wrap:anywhere;font-size:.85rem}
+.kind-cluster .layout-shape{fill:#8357d9;stroke:#d2bcff;stroke-width:2.5;stroke-dasharray:4 2}
+.kind-cluster .layout-halo{fill:#8357d9;opacity:.18}

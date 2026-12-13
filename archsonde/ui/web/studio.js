@@ -92,7 +92,7 @@ if(logReport){
   $('errors-all').addEventListener('click',()=>toggleAll(true));$('errors-none').addEventListener('click',()=>toggleAll(false));
   refreshErrors(null);
 }
-const layout=createStudioLayout({canvas:$('graph'),nodes,incoming,outgoing,shown,select,name,svg,errorClass,affected:e=>affectedEdges.has(edgeIndex.get(e)),labels:t,rerender:()=>{if(current)render();},logs:!!logReport});
+const layout=createStudioLayout({canvas:$('graph'),nodes,incoming,outgoing,shown,select,name,svg,errorClass,affected:e=>affectedEdges.has(edgeIndex.get(e)),labels:t,visibilityKey:()=>JSON.stringify([...visible].sort()),rerender:()=>{if(current)render();},logs:!!logReport});
 if(data.view.focus&&nodes.has(data.view.focus)&&shown(nodes.get(data.view.focus)))select(data.view.focus);
 else if(first())select(first().id);
 else resetVisible();

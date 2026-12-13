@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* Mouse gestures and safe previews for the existing graph canvas. */
 'use strict';
-function createStudioPointer({canvas, nodes, outgoing, incoming, shown, name, labels, getView, setView, zoom, move, rotate, is3d, canMove}) {
+function createStudioPointer({canvas, nodes, outgoing, incoming, shown, name, labels, getView, setView, zoom, move, rotate, is3d, canMove, overviewInfo}) {
     const tip=document.getElementById('layout-preview');
     let drag=null, suppress=false, hovered=null;
     const nodeAt=e=>e.target.closest('g[data-id]')?.dataset.id;
@@ -14,9 +14,20 @@ function createStudioPointer({canvas, nodes, outgoing, incoming, shown, name, la
         for(const el of canvas.querySelectorAll('.layout-highlight,.layout-dim'))el.classList.remove('layout-highlight','layout-dim');
     }
     function preview(id,x,y){
-        if(!nodes.has(id)||drag)return;
+        const info=overviewInfo?.(id);
+        if((!info&&!nodes.has(id))||drag)return;
         if(hovered!==id){
-            clear();hovered=id;const n=nodes.get(id), outs=(outgoing.get(id)||[]).filter(e=>shown(nodes.get(e.target))), ins=(incoming.get(id)||[]).filter(e=>shown(nodes.get(e.source)));
+            clear();hovered=id;
+            if(info?.members){
+                const text=(tag,value)=>{const el=document.createElement(tag);el.textContent=value;return el;};
+                tip.replaceChildren(text('strong',name(info.node)),text('small',labels.layout_group),text('b',labels.layout_overview_members+': '+info.members.length));
+                const list=document.createElement('ul');for(const child of info.members.slice(0,8))list.append(text('li',name(nodes.get(child))));tip.append(list);
+                if(info.members.length>8)tip.append(text('small','+'+(info.members.length-8)));
+                const linked=new Set([id]);for(const e of info.links){if(e.source===id)linked.add(e.target);if(e.target===id)linked.add(e.source);}
+                for(const el of canvas.querySelectorAll('g[data-id]'))el.classList.add(linked.has(el.dataset.id)?'layout-highlight':'layout-dim');
+                for(const el of canvas.querySelectorAll('path[data-source]'))el.classList.add(el.dataset.source===id||el.dataset.target===id?'layout-highlight':'layout-dim');
+            }else{
+            const n=nodes.get(id), outs=(outgoing.get(id)||[]).filter(e=>shown(nodes.get(e.target))), ins=(incoming.get(id)||[]).filter(e=>shown(nodes.get(e.source)));
             const children=[...new Set(outs.filter(e=>e.kind==='contains').map(e=>e.target))];
             const text=(tag,value)=>{const el=document.createElement(tag);el.textContent=value;return el;};
             tip.replaceChildren(text('strong',name(n)),text('small',n.kind||''));
@@ -25,9 +36,10 @@ function createStudioPointer({canvas, nodes, outgoing, incoming, shown, name, la
             tip.append(text('b',labels.layout_contents+': '+children.length));
             if(children.length){const list=document.createElement('ul');for(const child of children.slice(0,8))list.append(text('li',name(nodes.get(child))));tip.append(list);if(children.length>8)tip.append(text('small','+'+(children.length-8)));}
             if(!children.length&&outs.length){const related=[...new Set(outs.map(e=>e.target))];tip.append(text('b',labels.layout_related+': '+related.length));const list=document.createElement('ul');for(const child of related.slice(0,8))list.append(text('li',name(nodes.get(child))));tip.append(list);if(related.length>8)tip.append(text('small','+'+(related.length-8)));}
-            const linked=new Set([id]);for(const e of [...ins,...outs])linked.add(e.source===id?e.target:e.source);
+            const linked=new Set([id]);for(const e of (info?info.links.filter(e=>e.source===id||e.target===id):[...ins,...outs]))linked.add(e.source===id?e.target:e.source);
             for(const el of canvas.querySelectorAll('g[data-id]'))el.classList.add(linked.has(el.dataset.id)?'layout-highlight':'layout-dim');
             for(const el of canvas.querySelectorAll('path[data-source]'))el.classList.add(el.dataset.source===id||el.dataset.target===id?'layout-highlight':'layout-dim');
+            }
         }
         tip.hidden=false;
         const w=tip.offsetWidth,h=tip.offsetHeight;

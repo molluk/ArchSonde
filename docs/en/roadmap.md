@@ -213,3 +213,6 @@ Next priority: global overview rather than increasing local neighborhood limits.
 - [ ] Persistent positions, WebGL and full real-project regression.
 
 Levels follow existing traversal edges. Local limits 80/240 remain. A synthetic 101-node graph displayed 79 files in five rings with minimum world spacing 90.3 layout units. Next: global aggregation rather than increasing local limits.
+
+### Studio UX-04 — global project map
+- Added an offline 3D overview partitioned by workspace project, known module (containment or module ID) and source directory, not inferred semantic packages. Click a group to drill down; Up / Whole map navigate back. Large groups are paged (80 visible nodes per scene). Directed aggregate edges count original edges only; intra-group edges are counted separately; at most 240 aggregate pairs are rendered, with the total displayed. Original selection, analysis and graph facts are unchanged. Browser acceptance and real-project performance remain open.

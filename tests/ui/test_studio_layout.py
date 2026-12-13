@@ -179,3 +179,45 @@ class StudioLayoutTests(unittest.TestCase):
         p.locator('#layout-relation').select_option('calls')
         self.assertEqual(p.locator('#graph g[data-id="MediaPlayer.start"]').count(),1)
         self.assertEqual(self.errors,[])
+
+    def test_overview_aggregation_and_navigation(self):
+        graph=demo_graph()
+        self.open(graph);p=self.page
+        p.locator('#layout-mode').select_option('overview')
+        groups=p.locator('#graph g[data-cluster]')
+        self.assertEqual(groups.count(),3)
+        self.assertEqual(sum(map(int,groups.evaluate_all('(es)=>es.map(e=>e.dataset.members)'))),24)
+        self.assertGreater(p.locator('#graph path[data-count]').count(),0)
+        app=groups.filter(has=p.locator('title',has_text=':app'))
+        app.press('Enter')
+        self.assertIn(':app',p.locator('#layout-overview-scope').inner_text())
+        p.locator('#graph g[data-cluster]').first.press('Enter')
+        self.assertEqual(p.locator('#graph g[data-id="file:PlayerActivity"]').count(),1)
+        p.locator('#graph g[data-id="file:PlayerActivity"]').press('Enter')
+        self.assertEqual(p.locator('#focus-name').inner_text(),'PlayerActivity.kt')
+        p.locator('#layout-overview-up').click()
+        self.assertIn(':app',p.locator('#layout-overview-scope').inner_text())
+        p.locator('#layout-overview-home').click()
+        self.assertEqual(groups.count(),3)
+        p.locator('#layout-mode').select_option('space')
+        self.assertEqual(p.locator('#graph g[data-cluster]').count(),0)
+        self.assertEqual(self.errors,[])
+
+    def test_overview_large_directory_pages(self):
+        g=dict(schema_version=1,nodes=[dict(id='project',kind='project',name='Root'),
+            dict(id='module',kind='module_candidate',name='app')],edges=[
+            dict(source='project',target='module',kind='contains',evidence='declared')])
+        for i in range(201):
+            g['nodes'].append(dict(id=str(i),kind='file',name='File'+str(i),path='app/src/main/java/demo/F'+str(i)+'.java'))
+            g['edges'].append(dict(source='module',target=str(i),kind='contains',evidence='declared'))
+        self.open(g);p=self.page
+        p.locator('#layout-mode').select_option('overview')
+        p.locator('#graph g[data-cluster]').first.press('Enter')
+        p.locator('#graph g[data-cluster]').first.press('Enter')
+        pages=p.locator('#graph g[data-cluster]')
+        self.assertLessEqual(pages.count(),80)
+        self.assertEqual(sum(map(int,pages.evaluate_all('(es)=>es.map(e=>e.dataset.members)'))),201)
+        pages.first.press('Enter')
+        self.assertGreater(p.locator('#graph g[data-id]').count(),0)
+        self.assertLessEqual(p.locator('#graph g[data-id]').count(),80)
+        self.assertEqual(self.errors,[])
