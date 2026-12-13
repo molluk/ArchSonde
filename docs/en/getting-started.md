@@ -450,3 +450,14 @@ archsonde graph observe-build /local/project source.json /local/project/app/buil
 ```
 
 This explicitly runs the trusted project's conventional `assemble<Variant>` task using a locally installed Gradle, not the wrapper. The source graph must be the clean pinned K2 scoped graph. The command takes a baseline, uses a temporary init script to observe `compile<Variant>Kotlin` and `package<Variant>`, requires successful work from both (not skipped or up-to-date), and checks the existing source/APK observation window. Offline, no build/configuration cache, no daemon; timeout 900 seconds. It does not force reruns or delete build outputs. Build logic and plugins execute and can modify files; offline is not a sandbox. The output file must be new. A successful observation adds optional `gradle_observation` to the existing unsigned build evidence JSON; comparison validates its shape and displays the task names and baseline digest, but does not independently authenticate the observation. Requires conventional AGP task names, one unfiltered APK and changed APK bytes; identical outputs are rejected. The API callback is deprecated and not configuration-cache compatible; real Gradle/AGP acceptance is pending. No claim of exact compiler input capture or signature verification.
+
+### Compare Kotlin with a mapped release graph
+
+Use the existing Mapping operation on the binary graph and then Compare with the clean K2 source graph:
+
+```sh
+archsonde graph mapping binary.json mapping.txt --output mapped.json
+archsonde graph compare source.json mapped.json --html --output comparison.html
+```
+
+Both operations already have desktop forms. For a mapped binary graph, the separate Kotlin candidate section uses only supported explicit original owner/name/descriptor aliases, including Kotlin mangled method names containing hyphens. The residual identity is displayed alongside the original one and is never replaced in the binary graph or exact comparison section. No residual-name fallback on mapped graphs (even for declarations without aliases). Synthetic/bridge methods, duplicate identities, ambiguous aliases, unsupported mapping metadata and inlining groups are not promoted to matches. Unsupported R8 metadata currently suppresses method alias matching for the entire mapping. Matching remains an unverified candidate; mapping SHA-256 identifies the supplied mapping, not a verified association with the artifact. No full Retrace, residual-signature transformation or runtime links.
