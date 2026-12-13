@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
 import unittest
-from archsonde.jvm.kotlin_mangling import mangled_name_candidate
+from archsonde.jvm.kotlin_mangling import mangled_name_candidate, ordinary_name_candidate
 
 VALUES = {'demo/Id': ('Ldemo/Id;', 'kotlin/Int'),
           'demo/Text': ('Ldemo/Text;', 'kotlin/String'),
@@ -45,3 +45,11 @@ class ManglingTests(unittest.TestCase):
                 self.assertIsNone(mangled_name_candidate(shape(**extra), values=VALUES))
         self.assertIsNone(mangled_name_candidate(shape(types=('demo/Id','demo/Unknown')), values=VALUES))
         self.assertIsNone(mangled_name_candidate(shape(types=('demo/Id','kotlin/Result<kotlin/Int>')), values=VALUES))
+
+    def test_ordinary_public_names(self):
+        for types in ((), ('kotlin/Int',), ('kotlin/Array<demo/Id>',), ('kotlin/collections/List<demo/Id>',)):
+            meta = shape('ordinary', types)
+            self.assertEqual(ordinary_name_candidate(meta, values=VALUES), 'ordinary')
+        for meta in (shape(), shape(types=('demo/Unknown',)), shape(types=(), kotlin_mangling_scope=None),
+                     shape(types=(), kotlin_type_parameter_bounds={'T':'kotlin/Any?'})):
+            self.assertIsNone(ordinary_name_candidate(meta, values=VALUES))
