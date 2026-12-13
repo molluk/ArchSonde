@@ -35,7 +35,7 @@ class StudioLayoutTests(unittest.TestCase):
         self.assertEqual(p.locator('#graph g[data-id]').count(),9)
         self.assertEqual(p.locator('#graph path[data-source="module:app"][data-target="module:player"]').count(),0)
         p.locator('#layout-mode').select_option('network')
-        self.assertEqual(p.locator('#graph circle').count(),9)
+        self.assertEqual(p.locator('#graph circle.layout-shape').count(),9)
         self.assertEqual(p.locator('#graph path[data-source="module:app"][data-target="module:player"]').count(),1)
         edges={(e['source'],e['target']) for e in g['edges']}
         self.assertTrue(set(map(tuple,p.locator('#graph path[data-source]').evaluate_all('(items)=>items.map(e=>[e.dataset.source,e.dataset.target])'))) <= edges)
@@ -87,4 +87,38 @@ class StudioLayoutTests(unittest.TestCase):
         report=dict(analysis='log_inspection',errors=[])
         self.page.set_content(render_studio(graph,str,log_report=report))
         self.assertEqual(self.page.locator('#layout-mode').input_value(),'neighbors')
+        self.assertEqual(self.errors,[])
+
+    def test_mouse_wheel_drag_branch_and_preview(self):
+        self.open(demo_graph()); p=self.page
+        canvas=p.locator('#graph'); module=p.locator('#graph g[data-id="module:app"] rect'); child=p.locator('#graph g[data-id="file:PlayerActivity"] rect')
+        module.hover(); self.assertIn('PlayerActivity.kt',p.locator('#layout-preview').inner_text())
+        self.assertTrue(p.locator('#layout-preview').is_visible())
+        self.assertGreater(p.locator('#graph .layout-dim').count(),0)
+        old=canvas.get_attribute('viewBox'); p.mouse.wheel(0,-100); p.wait_for_function('document.querySelector("#graph").getAttribute("viewBox")!=='+repr(old))
+        self.assertLess(float(canvas.get_attribute('viewBox').split()[2]),float(old.split()[2]))
+        p.locator('#layout-fit').click()
+        m=float(module.get_attribute('x')); c=float(child.get_attribute('x'))
+        box=module.bounding_box(); x=box['x']+box['width']/2;y=box['y']+box['height']/2
+        p.mouse.move(x,y);p.keyboard.down('Shift');p.mouse.down();p.mouse.move(x+36,y+12,steps=8);p.mouse.up();p.keyboard.up('Shift')
+        p.wait_for_function('Number(document.querySelector(\'#graph g[data-id="module:app"] rect\').getAttribute("x"))!=='+str(m))
+        self.assertAlmostEqual(float(module.get_attribute('x'))-m,float(child.get_attribute('x'))-c,places=4)
+        self.assertEqual(p.locator('#focus-name').inner_text(),'DEMO · Android TV Player')
+        self.assertEqual(self.errors,[])
+
+    def test_space_rotation_and_node_drag_preserve_graph(self):
+        self.open(demo_graph());p=self.page
+        p.locator('#layout-mode').select_option('space')
+        canvas=p.locator('#graph'); circle=p.locator('#graph g[data-id="module:app"] circle.layout-shape')
+        old=circle.get_attribute('cx'); edge=p.locator('#graph path[data-source="project"][data-target="module:app"]'); d=edge.get_attribute('d')
+        box=canvas.bounding_box();x=box['x']+12;y=box['y']+12
+        p.mouse.move(x,y);p.mouse.down();p.mouse.move(x+100,y+25,steps=10);p.mouse.up()
+        p.wait_for_function('document.querySelector(\'#graph g[data-id="module:app"] circle.layout-shape\').getAttribute("cx")!=='+repr(old))
+        self.assertNotEqual(d,edge.get_attribute('d'))
+        self.assertEqual(p.locator('#graph g[data-id]').count(),9)
+        self.assertEqual(p.locator('#focus-name').inner_text(),'DEMO · Android TV Player')
+        old=circle.get_attribute('cx');box=circle.bounding_box();x=box['x']+box['width']/2;y=box['y']+box['height']/2
+        p.mouse.move(x,y);p.mouse.down();p.mouse.move(x+45,y,steps=8);p.mouse.up()
+        p.wait_for_function('document.querySelector(\'#graph g[data-id="module:app"] circle.layout-shape\').getAttribute("cx")!=='+repr(old))
+        self.assertEqual(p.locator('#focus-name').inner_text(),'DEMO · Android TV Player')
         self.assertEqual(self.errors,[])
