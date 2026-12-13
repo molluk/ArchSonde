@@ -146,3 +146,15 @@ class KotlinProtocolTests(unittest.TestCase):
                 self.parse(CLEAN, (*base,*extra))
         with self.assertRaises(ValueError): self.parse(PARTIAL, (*base,'demo/Outer.Nested','reference'))
         with self.assertRaises(ValueError): self.parse(CLEAN, (*base,'demo/Outer.Nested','reference'), fir=False)
+
+    def test_value_class_shape(self):
+        base = ('class','kt:A.kt:0','Id','A.kt','1','file:A.kt','','demo.Id','demo/Id','value_class')
+        valid = (*base,'0','kotlin/Int','value_underlying')
+        self.assertEqual(self.parse(CLEAN,valid)[-1], list(valid))
+        for tail in (('0',), ('1','kotlin/Int','value_underlying'),
+                     ('0','','value_underlying'), ('0','bad\n','value_underlying'),
+                     ('0','kotlin/Int','type_parameter:T')):
+            with self.subTest(tail=tail), self.assertRaises(ValueError):
+                self.parse(CLEAN,(*base,*tail))
+        with self.assertRaises(ValueError): self.parse(PARTIAL,valid)
+        with self.assertRaises(ValueError): self.parse(CLEAN,valid,fir=False)
