@@ -194,8 +194,8 @@ class K2PreviewAcceptanceTests(unittest.TestCase):
             self.assertEqual(methods['identity']['kotlin_type_parameter_bounds'], {'T': 'kotlin/Any?'})
             self.assertEqual(methods['scoped']['jvm_signature_candidate'], '(Ljava/lang/Object;)Ljava/lang/Object;')
             self.assertEqual(methods['scoped']['kotlin_inherited_type_parameter_bounds'], {'T':'kotlin/Any?'})
-            for name in ('excluded', 'multiple'):
-                self.assertNotIn('jvm_signature_candidate', methods[name])
+            self.assertEqual(methods['multiple']['jvm_signature_candidate'], '(Ljava/lang/CharSequence;)Ljava/lang/CharSequence;')
+            self.assertNotIn('jvm_signature_candidate', methods['excluded'])
             self.assertFalse(any('jvm_identity_evidence' in n for n in graph['nodes']))
             self.assertFalse(list(root.rglob('*.class')))
 
@@ -232,5 +232,30 @@ class K2PreviewAcceptanceTests(unittest.TestCase):
             self.assertEqual(methods['shadow']['kotlin_type_parameter_bounds'], {'T':'kotlin/CharSequence'})
             self.assertEqual(methods['shadow']['kotlin_inherited_type_parameter_bounds'], {})
             self.assertNotIn('jvm_signature_candidate', methods['innerCopy'])
+            self.assertFalse(any('jvm_identity_evidence' in n for n in graph['nodes']))
+            self.assertFalse(list(root.rglob('*.class')))
+
+    def test_fir_selected_generic_bounds(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root/'Fixture.kt').write_text(
+                'package demo\ninterface A\ninterface B\nopen class Base\nclass Box<T>\n'
+                'fun <T> first(x:T):T where T:A,T:B = x\n'
+                'fun <T> classLast(x:T):T where T:A,T:Base = x\n'
+                'fun <T> classFirst(x:T):T where T:Base,T:A = x\n'
+                'fun <T:Comparable<T>> recursive(x:T):T = x\n'
+                'fun <T:Box<T>> custom(x:T):T = x\n'
+                'fun <T,U:T> chain(x:U):U = x\n'
+                'fun <T:Number,U:T> chainNumber(x:U):U = x\n',
+                encoding='utf-8')
+            graph = kotlin_graph(root, kotlin_home=os.environ['ARCHSONDE_K2_HOME'], k2_preview=True)
+            self.assertTrue(graph['compiler_clean'], graph['diagnostics'])
+            methods = {n['name']: n for n in graph['nodes'] if n['kind'] == 'method'}
+            expected = {'first':'Ldemo/A;', 'classLast':'Ldemo/Base;', 'classFirst':'Ldemo/Base;',
+                        'recursive':'Ljava/lang/Comparable;', 'custom':'Ldemo/Box;',
+                        'chain':'Ljava/lang/Object;', 'chainNumber':'Ljava/lang/Number;'}
+            for name, desc in expected.items():
+                self.assertEqual(methods[name]['jvm_signature_candidate'], '('+desc+')'+desc)
+                self.assertEqual(methods[name]['jvm_signature_candidate_evidence'], 'fir_generic_erasure_projection')
             self.assertFalse(any('jvm_identity_evidence' in n for n in graph['nodes']))
             self.assertFalse(list(root.rglob('*.class')))
