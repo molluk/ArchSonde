@@ -17,6 +17,7 @@ from archsonde.jvm.kotlin_generic import generic_class_index, class_parameter_bo
 from archsonde.jvm.kotlin_runner import run_k2_helper
 from archsonde.jvm.kotlin_value import value_class_index
 from archsonde.jvm.kotlin_mangling import mangled_name_candidate
+from archsonde.jvm.kotlin_owner import owner_index
 
 MAX_FILES = 1500
 MAX_FILE = 1024 * 1024
@@ -191,6 +192,7 @@ def kotlin_graph(root, kotlin_home=None, java_executable=None, class_dirs=(), *,
         classes = source_class_index(nodes)
         generics = generic_class_index(nodes)
         value_classes = value_class_index(nodes)
+        owners = owner_index(nodes, edges)
         for node, effective, inherited in scoped_methods(nodes, edges):
             if inherited is not None:
                 node['kotlin_inherited_type_parameter_bounds'] = {
@@ -215,7 +217,7 @@ def kotlin_graph(root, kotlin_home=None, java_executable=None, class_dirs=(), *,
                 evidence = 'fir_value_class_projection'
             if candidate is not None:
                 node.update(jvm_signature_candidate=candidate, jvm_signature_candidate_evidence=evidence)
-                if owner := node.get('kotlin_jvm_owner_hint'):
+                if owner := owners.get(node['id']):
                     node.update(jvm_owner_candidate=owner, jvm_owner_candidate_evidence='fir_declared_owner_projection')
                 if explicit := node.get('kotlin_jvm_name_annotation'):
                     node.update(jvm_name_candidate=explicit, jvm_name_candidate_evidence='fir_explicit_jvm_name')
