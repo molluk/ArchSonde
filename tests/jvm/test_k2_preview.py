@@ -34,7 +34,8 @@ class K2PreviewAcceptanceTests(unittest.TestCase):
             (root/'A.kt').write_text('fun target() {}\nfun run() { target(); missing(); val f = { target() } }\n')
             graph=kotlin_graph(root,kotlin_home=os.environ['ARCHSONDE_K2_HOME'],k2_preview=True)
             self.assertFalse(graph['compiler_clean'])
-            self.assertTrue(any(d.get('code')=='UNRESOLVED_REFERENCE' for d in graph['diagnostics']))
+            self.assertTrue(any(d.get('code') == 'UNRESOLVED_REFERENCE' and d.get('path') == 'A.kt'
+                                and d.get('line') == 2 for d in graph['diagnostics']), graph['diagnostics'])
             self.assertEqual(sum(e['kind']=='candidate_call' for e in graph['edges']),1)
             self.assertEqual(sum(e['kind']=='unresolved_call' for e in graph['edges']),1)
 
