@@ -5,8 +5,9 @@ No dates or compatibility claims until validated. Keep Russian counterpart in sy
 ## Current JVM-01 status (2026-12-13)
 
 - [x] Pinned Kotlin K2 2.2.20 semantic acceptance: 14/14 on Linux/JDK 17 at `52ecddc62287b66f6838986720a06935d2a63631`.
-- [ ] Stable adapter promotion for current dev: repeat acceptance after the generic-shadowing regression fix; retain explicit selection until verified.
+- [x] Stable pinned adapter: 14/14 repeated acceptance after the shadowing fix at `dfc1eb37fdf243ccea647d817a8b3922403d08f5` (Linux/JDK 17, 63.757 s). Explicit selection and legacy identifiers retained.
 - [ ] Exact JVM/DEX correspondence and project-specific compiler settings.
+- [x] Initial separate K2-to-JVM/DEX candidate table in existing compare operation (synthetic graph tests).
 
 | Phase | Deliverable | Acceptance |
 |---|---|---|
@@ -160,3 +161,5 @@ JVM-01: modern member mangling includes the value-class return type; public clas
 JVM-01: sole resolved kotlin.PublishedApi on supported internal functions suppresses module suffix, retaining value-class mangling. Explicit simple ASCII moduleName literals in the selected module's top-level kotlin.compilerOptions block (assignment or set) now provide provenance for internal JVM-name candidates; no fallback to project path or snapshot module name. `kotlin_module_suffix_verified=false` until actual compiler evidence is available. Dynamic/task-specific module names and additional annotations remain unsupported. 27/27 isolated tests and 5/5 real FIR-probe-to-bytecode pairs passed; full graph/K2 acceptance OPEN (14 scenarios). No new UI actions; existing scoped Kotlin analysis emits metadata. Next: artifact-confirmed module names, generic mangling, value-class impl receivers and JVM/DEX correlation.
 
 JVM-01: actual user acceptance of the pinned K2 baseline passed all 14 scenarios in 64.781 s, with no failures, errors, skips or expected failures. A separate review found conflicting class/method type-variable names in debug rendering; conservative projection now excludes ambiguous occurrences while preserving equal bounds and unaffected concrete signatures. Five class-scope tests passed against identical local/remote blobs; a Kotlin 1.9.0 javap fixture confirmed the differing descriptors. Expanded existing K2/FIR graph fixture; repeat acceptance pending. This supersedes earlier historical K2 acceptance OPEN entries for the accepted baseline.
+
+JVM-01: stable pinned K2 2.2.20 accepted on Linux/JDK 17 at `dfc1eb37fdf243ccea647d817a8b3922403d08f5`; no general Kotlin 2.x support or default frontend change. Toolchain inventory exposes `adapter_maturity=stable_pinned` and `acceptance_baseline`; legacy status/CLI/graph IDs remain. The existing compare operation adds a separate `kotlin_binary_candidates` report for complete candidate owner/name/descriptor tuples from clean K2 graphs against JVM/DEX declarations, excluding synthetic/bridge methods and reporting ambiguity. No exact identity upgrade or call links. Seven isolated correlation/compare/HTML tests passed; real binary/K2 end-to-end correlation remains OPEN. Next: ordinary unannotated names, real artifact fixtures, provenance and mapping-aware evidence.
