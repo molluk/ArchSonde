@@ -58,3 +58,54 @@ def parameter_descriptor(name, bounds, resolve_bound):
         return None
     descriptor = resolve_bound(bound)
     return descriptor if descriptor and descriptor.startswith("L") else None
+
+def class_parameter_bounds(values):
+    """Полный набор параметров класса либо неизвестная область (старый протокол)."""
+    if len(values) <= 11:
+        return None
+    arity = int(values[10])
+    if values[9] != 'generic_reference' or len(values) != 11 + 2 * arity or not 1 <= arity <= 255:
+        raise ValueError('Invalid FIR class parameter scope')
+    bounds = {}
+    for value, tag in zip(values[11::2], values[12::2]):
+        name = parse_type_parameter_tag(tag)
+        if (name is None or name in bounds or len(value) > 4096
+                or any(ord(c) < 32 or ord(c) == 127 for c in value)):
+            raise ValueError('Invalid FIR class parameter bound')
+        bounds[name] = value
+    return bounds
+
+
+def scoped_methods(nodes, edges):
+    """Прямые методы generic-класса получают его scope; методы затеняют имена.
+
+    Вложенные классы под generic/unsupported владельцем пока исключены:
+    без семантического подтверждения нельзя переносить параметры внешнего класса.
+    """
+    parents = {e['target']: e['source'] for e in edges if e['kind'] == 'contains'}
+    scopes, blocked = {}, set()
+    for node in nodes:
+        key = node['id']
+        parent = parents.get(key)
+        kind = node['kind']
+        if kind == 'class':
+            if parent in blocked or parent in scopes or node.get('kotlin_class_shape') == 'unsupported':
+                blocked.add(key)
+                continue
+            if node.get('kotlin_type_parameter_count', 0) > 0:
+                bounds = node.get('kotlin_class_type_parameter_bounds')
+                if (node.get('kotlin_class_shape') != 'generic_reference'
+                        or not isinstance(bounds, dict)
+                        or len(bounds) != node['kotlin_type_parameter_count']):
+                    blocked.add(key)
+                else:
+                    scopes[key] = bounds
+        elif kind == 'method' and parent not in blocked:
+            local = node.get('kotlin_type_parameter_bounds', {})
+            if not isinstance(local, dict):
+                continue
+            if parent in scopes:
+                inherited = scopes[parent]
+                yield node, dict(node, kotlin_type_parameter_bounds={**inherited, **local}), inherited
+            else:
+                yield node, node, None
