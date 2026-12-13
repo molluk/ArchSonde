@@ -1,0 +1,57 @@
+# SPDX-License-Identifier: GPL-3.0-only
+import unittest
+from archsonde.core.kotlin_correlation import correlate_k2
+
+
+def source():
+    return dict(analysis='kotlin_source', compiler_clean=True, compiler_version='2.2.20',
+                compiler_frontend='k2_2_2_20_preview', diagnostics=[], nodes=[dict(
+                    id='s', kind='method', name='play', path='Player.kt',
+                    kotlin_type_evidence='fir_debug_rendering',
+                    jvm_owner_candidate='Ldemo/Player;', jvm_owner_candidate_evidence='fir_declared_owner_projection',
+                    jvm_name_candidate='play-ZtHG-uU', jvm_name_candidate_evidence='fir_member_value_mangling',
+                    jvm_signature_candidate='(I)I', jvm_signature_candidate_evidence='fir_value_class_projection')])
+
+
+def binary(mode='jvm_binary'):
+    method=dict(id='m', kind='method', name='play-ZtHG-uU', signature='(I)I', access=1)
+    owner=dict(id='c', kind='class', descriptor='Ldemo/Player;')
+    return dict(analysis=mode, nodes=[owner,method]), {('jvm_class','Ldemo/Player;'):[owner],
+        ('jvm_method','Ldemo/Player;','play-ZtHG-uU','(I)I'):[method]}
+
+
+class CorrelationTests(unittest.TestCase):
+    def test_jvm_and_dex_both_directions(self):
+        for mode in ('jvm_binary','android_binary'):
+            for side in ('left','right'):
+                b, groups=binary(mode)
+                r=correlate_k2(source(),b,groups,source_side=side)
+                self.assertEqual(r['counts']['candidate_match'],1)
+                self.assertEqual(r['rows'][0][side][0]['id'],'s')
+                self.assertFalse(r['build_verified'])
+
+    def test_partial_and_unknown_adapter(self):
+        b, groups=binary()
+        for extra in (dict(compiler_clean=False),dict(diagnostics=[{}]),dict(compiler_version='2.2.21')):
+            self.assertIsNone(correlate_k2(dict(source(),**extra),b,groups,source_side='left'))
+
+    def test_invalid_evidence_and_incomplete_tuple(self):
+        b, groups=binary()
+        for field,value in (('jvm_name_candidate_evidence','guessed'),('jvm_owner_candidate',None),
+                            ('jvm_signature_candidate','(Q)V'),('jvm_identity_evidence','exact')):
+            s=source(); s['nodes'][0][field]=value
+            self.assertEqual(correlate_k2(s,b,groups,source_side='left')['rows'],[])
+
+    def test_duplicate_source_or_binary_owner(self):
+        b, groups=binary(); s=source()
+        s['nodes'].append(dict(s['nodes'][0],id='other'))
+        self.assertEqual(correlate_k2(s,b,groups,source_side='left')['counts']['ambiguous'],1)
+        groups[('jvm_class','Ldemo/Player;')].append(dict(b['nodes'][0],id='other'))
+        self.assertEqual(correlate_k2(source(),b,groups,source_side='left')['counts']['ambiguous'],1)
+
+    def test_synthetic_bridge_unknown_access_and_absence(self):
+        for flags in (0x1001,0x41,None):
+            b, groups=binary(); b['nodes'][1]['access']=flags
+            self.assertEqual(correlate_k2(source(),b,groups,source_side='left')['counts']['candidate_unmatched'],1)
+        b, groups=binary(); del groups[('jvm_method','Ldemo/Player;','play-ZtHG-uU','(I)I')]
+        self.assertEqual(correlate_k2(source(),b,groups,source_side='left')['counts']['candidate_unmatched'],1)
