@@ -59,7 +59,12 @@ class ObserveBuildTests(unittest.TestCase):
                 claim=observe_build(root,s,meta,gradle,output,trust_build=True)
             self.assertEqual(claim['gradle_observation']['compile_task'],':app:compileDebugKotlin')
             b,_=binary('android_binary'); b.update(schema_version=1,artifact_sha256=claim['artifact_sha256'],edges=[])
-            e=compare(s,b,build_evidence=claim)['kotlin_binary_candidates']['build_evidence']
+            from archsonde.ui.report import render_comparison_html
+            report=compare(s,b,build_evidence=claim)
+            html=render_comparison_html(report,str,'en')
+            self.assertIn('report_gradle_observation',html)
+            self.assertIn(':app:packageDebug',html)
+            e=report['kotlin_binary_candidates']['build_evidence']
             self.assertEqual(e['status'],'consistent_claim'); self.assertFalse(e['attestation_verified'])
             with self.assertRaises(ValueError): validate_evidence(dict(claim,gradle_observation=dict(claim['gradle_observation'],package_task=':other:packageDebug')))
             self.assertFalse(output.exists())
