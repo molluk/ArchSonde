@@ -286,9 +286,12 @@ class KotlinTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root/'Fixture.kt').write_text(
-                'package demo\nclass Box<T: Number> {\n'
+                'package demo\nclass Box<T: Number>(val value: T) {\n'
                 'fun copy(x: T): T = x\n'
                 'fun <T: CharSequence> shadow(x: T): T = x\n'
+                'fun <T: CharSequence> inferred(x: T) = value\n'
+                'fun <T: CharSequence> concreteShadow(x: Int): Int = x\n'
+                'fun <T: Number> equalBound(x: T): T = x\n'
                 'fun concrete(x: Int): Int = x\n'
                 'fun array(x: Array<T>): Array<T> = x\n'
                 'fun <U> mixed(x: T, y: U): U = y\n}\n'
@@ -303,7 +306,8 @@ class KotlinTests(unittest.TestCase):
             self.assertEqual(classes['AnyBox']['kotlin_class_type_parameter_bounds'], {'T':'kotlin/Any?'})
             expected = {
                 'copy': '(Ljava/lang/Number;)Ljava/lang/Number;',
-                'shadow': '(Ljava/lang/CharSequence;)Ljava/lang/CharSequence;',
+                'concreteShadow': '(I)I',
+                'equalBound': '(Ljava/lang/Number;)Ljava/lang/Number;',
                 'concrete': '(I)I',
                 'array': '([Ljava/lang/Number;)[Ljava/lang/Number;',
                 'mixed': '(Ljava/lang/Number;Ljava/lang/Object;)Ljava/lang/Object;',
@@ -314,7 +318,8 @@ class KotlinTests(unittest.TestCase):
                 self.assertEqual(methods[name]['jvm_signature_candidate_evidence'], 'fir_generic_erasure_projection')
             self.assertEqual(methods['shadow']['kotlin_type_parameter_bounds'], {'T':'kotlin/CharSequence'})
             self.assertEqual(methods['shadow']['kotlin_inherited_type_parameter_bounds'], {})
-            self.assertNotIn('jvm_signature_candidate', methods['innerCopy'])
+            for name in ('shadow', 'inferred', 'innerCopy'):
+                self.assertNotIn('jvm_signature_candidate', methods[name])
             self.assertFalse(any('jvm_identity_evidence' in n for n in graph['nodes']))
             self.assertFalse(list(root.rglob('*.class')))
 
