@@ -428,3 +428,15 @@ archsonde graph compare source.json binary.json --build-evidence build-evidence.
 ```
 
 The source graph must be the clean pinned K2 graph for the selected module and variant. The operation reselects the module with the static Gradle analyzer, checks the indexed Kotlin paths and their current hashes before and after taking an APK snapshot, reads AGP metadata version 3, and hashes the single unfiltered APK named by that metadata. The output directory must be the selected module's conventional `build/outputs/apk` tree. Split APKs, custom output directories, AAB, symlinks and other metadata formats are currently excluded. The resulting JSON is directly compatible with the Compare form. No Gradle invocation, project changes or overwriting an existing output file. This is a post-build observation, not capture during the compiler invocation; Java files, generated inputs, dependencies, build scripts and compile-time classpath are not independently verified, and stale APKs cannot be ruled out. The optional classpath claim is omitted.
+
+### Observe before and after a normal build
+
+For stricter post-build capture, prepare a baseline before starting the build:
+
+```sh
+archsonde graph prepare-build-evidence /local/project source.json /local/project/app/build/outputs/apk/debug/output-metadata.json --output baseline.json
+# Run the normal trusted build separately.
+archsonde graph capture-build-evidence /local/project source.json /local/project/app/build/outputs/apk/debug/output-metadata.json --baseline baseline.json --output build-evidence.json
+```
+
+Both operations are available in the desktop panel. The expected metadata path can be entered before the output directory exists. The baseline records the selected Kotlin and Java paths/content hashes (aggregate), the exact source graph, module/variant, metadata path and hashes of existing APKs directly in that output directory (up to 16, 512 MiB total). Final capture requires the same observations and an APK whose bytes differ from every recorded APK, even if a previous APK has been renamed. Identical reproducible builds are deliberately rejected in this mode. This does not detect an older APK copied from elsewhere, transient source changes, or prove that Gradle actually ran; dependencies, generated inputs and build configuration are not independently captured. Preserve baseline.json separately; the emitted claim remains the existing schema and does not attest the observation window. No Gradle execution, project modification or overwrite. Omitting --baseline retains the earlier post-build behavior.
