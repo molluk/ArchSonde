@@ -388,9 +388,12 @@ archsonde graph studio android-jni.json --output android-jni.html
 ```
 
 ### Run the pinned K2 adapter
-Use an already installed trusted Kotlin 2.2.20 distribution from the [official release](https://github.com/JetBrains/kotlin/releases/tag/v2.2.20), separate from any project compiler or system default. The desktop Kotlin/build form has an opt-in K2 preview checkbox and existing Kotlin home picker. Do not select the experimental FIR 1.9 checkbox simultaneously. The `preview_available` status only certifies the preflight checks; the baseline adapter passed 14/14 semantic tests on Linux/JDK 17 at `52ecddc62287b66f6838986720a06935d2a63631`. Repeat acceptance for subsequent changes; CLI and GUI preview identifiers remain for compatibility. No tools are downloaded by ArchSonde. Example paths are placeholders.
+Use an already installed trusted Kotlin 2.2.20 distribution from the [official release](https://github.com/JetBrains/kotlin/releases/tag/v2.2.20), separate from any project compiler or system default. The desktop Kotlin/build form has an opt-in K2 preview checkbox and existing Kotlin home picker. Do not select the experimental FIR 1.9 checkbox simultaneously. The `preview_available` status only certifies the preflight checks; the pinned adapter is stable for its accepted scope (14/14 on Linux/JDK 17 at `dfc1eb37fdf243ccea647d817a8b3922403d08f5`). The legacy `--k2-preview` flag, status and graph identifier remain for compatibility; K1 is still the default. Inventory exposes `adapter_maturity=stable_pinned`; local distribution preflight does not certify that installation. No tools are downloaded by ArchSonde. Example paths are placeholders.
 
 ```sh
 archsonde tools list --kotlin-home /opt/kotlin-2.2.20
 archsonde graph kotlin /local/project --kotlin-home /opt/kotlin-2.2.20 --k2-preview --output k2.json
 ```
+
+### Kotlin ↔ bytecode candidates
+Compare a clean pinned K2 source graph and an existing JVM or Android binary graph with `archsonde graph compare source.json binary.json --html --output comparison.html` (or choose Compare in the desktop panel and enable HTML). JSON includes a separate `kotlin_binary_candidates` section. A complete candidate owner/name/descriptor must match a unique binary declaration; ambiguous owners, missing declarations and synthetic/bridge methods are not matches. No source/build verification, R8 alias matching or call edges. Ordinary methods lacking a projected name remain uncomparable.
