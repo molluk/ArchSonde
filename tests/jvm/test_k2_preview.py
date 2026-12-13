@@ -301,3 +301,37 @@ class K2PreviewAcceptanceTests(unittest.TestCase):
             self.assertNotIn('jvm_signature_candidate', methods['unsupported'])
             self.assertFalse(any('jvm_identity_evidence' in n or 'jvm_name' in n for n in methods.values()))
             self.assertFalse(list(root.rglob('*.class')))
+
+    def test_fir_top_level_name_mangling(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root/'Fixture.kt').write_text(
+                'package demo\n@JvmInline value class Id(val raw: Int)\n'
+                '@JvmInline value class Text(val raw: String)\n'
+                'class Outer { @JvmInline value class Nested(val raw: Long) }\n'
+                'fun direct(x: Id): Id = x\n'
+                'fun nullable(x: Id?): Id? = x\n'
+                'fun mixed(x: Int, y: Id, z: Text?): Id = y\n'
+                'fun Id.ext(z: Text): Id = this\n'
+                'suspend fun suspended(x: Id): Id = x\n'
+                'fun nested(x: Outer.Nested): Outer.Nested = x\n'
+                'fun mixedArray(x: Array<Id>, y: Id): Id = y\n'
+                'fun returnOnly(): Id = Id(1)\n'
+                'fun arrayOnly(x: Array<Id>): Array<Id> = x\n'
+                '@JvmName("customName") fun renamed(x: Id): Id = x\n'
+                'internal fun internalName(x: Id): Id = x\n',
+                encoding='utf-8')
+            graph = kotlin_graph(root, kotlin_home=os.environ['ARCHSONDE_K2_HOME'], k2_preview=True)
+            self.assertTrue(graph['compiler_clean'], graph['diagnostics'])
+            methods = {n['name']: n for n in graph['nodes'] if n['kind'] == 'method'}
+            expected = {'direct':'direct-5zXfNuc', 'nullable':'nullable--w_2z5s',
+                        'mixed':'mixed-5H1XQCU', 'ext':'ext-6rpSDK0',
+                        'suspended':'suspended-aOq0Srw', 'nested':'nested-11YT0sA',
+                        'mixedArray':'mixedArray-F6UmI34'}
+            for name, mangled in expected.items():
+                self.assertEqual(methods[name]['jvm_name_candidate'], mangled)
+                self.assertEqual(methods[name]['jvm_name_candidate_evidence'], 'fir_top_level_value_mangling')
+            for name in ('returnOnly','arrayOnly','renamed','internalName'):
+                self.assertNotIn('jvm_name_candidate', methods[name])
+            self.assertFalse(any('jvm_name' in n or 'jvm_identity_evidence' in n for n in methods.values()))
+            self.assertFalse(list(root.rglob('*.class')))
