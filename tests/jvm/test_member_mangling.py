@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
 import unittest
-from archsonde.jvm.kotlin_mangling import mangled_name_candidate, internal_member_base_candidate
+from archsonde.jvm.kotlin_mangling import mangled_name_candidate, internal_member_base_candidate, ordinary_name_candidate
 
 VALUES = {'demo/Id': ('Ldemo/Id;', 'kotlin/Int'), 'demo/Text': ('Ldemo/Text;', 'kotlin/String')}
 
@@ -64,3 +64,10 @@ class MemberManglingTests(unittest.TestCase):
         meta=shape('publishedTop',('demo/Id',),scope='published_internal_top_level')
         self.assertEqual(mangled_name_candidate(meta,values=VALUES),'publishedTop-5zXfNuc')
         self.assertIsNone(internal_member_base_candidate(meta,values=VALUES))
+
+    def test_ordinary_member_names(self):
+        plain = shape('ordinary', ('kotlin/Int',), result='kotlin/Int',
+                      jvm_signature_candidate_evidence='fir_builtin_projection')
+        self.assertEqual(ordinary_name_candidate(plain, values=VALUES), 'ordinary')
+        self.assertIsNone(ordinary_name_candidate(shape('returnOnly'), values=VALUES))
+        self.assertIsNone(ordinary_name_candidate(dict(plain, kotlin_mangling_scope='internal_member_unannotated'), values=VALUES))
