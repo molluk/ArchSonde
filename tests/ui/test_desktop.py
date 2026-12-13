@@ -22,6 +22,21 @@ class DesktopTests(unittest.TestCase):
                     values[name] = [val] if f.get('nargs') == '+' else val
                 self.assertEqual(parse_args(parser, argv_for(op, values)).command, op[0])
 
+    def test_quickstart_forms(self):
+        from archsonde.ui.desktop import is_html_operation
+        parser = build_parser(str, 'test')
+        for command in ('demo', 'explore'):
+            op = next(c for c in operations() if c[0] == command)
+            values = {'--output':'preview.html'}
+            if command == 'explore':
+                values.update(path='project dir', **{'--analyzer':'gradle'})
+            args = parse_args(parser, argv_for(op, values))
+            self.assertEqual(args.command, command)
+            self.assertEqual(args.output, Path('preview.html'))
+            self.assertTrue(is_html_operation(command, values))
+            if command == 'explore':
+                self.assertEqual((args.path,args.analyzer),(Path('project dir'),'gradle'))
+
     def test_observe_build_form(self):
         op = next(c for c in operations() if c[0] == 'observe-build')
         values = {'path':'project dir', 'source':'source graph.json', 'metadata':'output-metadata.json',
@@ -195,7 +210,7 @@ class DesktopTests(unittest.TestCase):
                             else:
                                 self.assertEqual(fake.call_count, calls+1)
                                 self.assertEqual(parse_args(parser, fake.call_args.args[0]).command, op[0])
-                                if op[0] in {'studio', 'workspace-studio', 'logs-studio'}:
+                                if op[0] in {'studio', 'workspace-studio', 'logs-studio', 'demo', 'explore'}:
                                     self.assertFalse(button('gui_open_report').instate(['disabled']))
                     # Проверяем HTML-варианты сравнения и отчёта об ошибках.
                     for opid in ('compare', 'logs-report'):
