@@ -94,6 +94,24 @@ class KotlinFirGraph {
         }
         emit(fields.toArray(String[]::new));
     }
+    static void emitClass(FirRegularClass c, String shape, String... base) {
+        if (!shape.equals("generic_reference")) { emit(base); return; }
+        var fields = new ArrayList<>(Arrays.asList(base));
+        Set<String> seen = new HashSet<>();
+        for (var parameter : c.getTypeParameters()) {
+            if (!(parameter instanceof FirTypeParameter)) { emit(base); return; }
+            var symbol = parameter.getSymbol();
+            String name = symbol.getName().asString();
+            if (name.length() > 255 || !name.matches("[A-Za-z_][A-Za-z0-9_]*") || !seen.add(name)) {
+                emit(base); return;
+            }
+            var bounds = symbol.getResolvedBounds();
+            String bound = bounds.size() == 1 ? typeText(bounds.get(0)) : null;
+            fields.add(bound == null ? "" : bound);
+            fields.add("type_parameter:" + name);
+        }
+        emit(fields.toArray(String[]::new));
+    }
     record Body(FirFile file, String path, String id, FirSimpleFunction function) {}
     static void declarations(FirFile f, String path, List<FirDeclaration> declarations, String parent,
                              Map<FirBasedSymbol<?>,String> ids, List<Body> bodies, boolean clean) {
@@ -111,7 +129,7 @@ class KotlinFirGraph {
                     String shape = !reference || arity > 255 || (arity > 0 && c.getStatus().isInner())
                             ? "unsupported" : arity == 0 ? "reference" : "generic_reference";
                     if (arity <= 255)
-                        emit("class",id,c.getName().asString(),path,line(f,offset),parent,"",qualified,
+                        emitClass(c,shape,"class",id,c.getName().asString(),path,line(f,offset),parent,"",qualified,
                                 classId.asString(),shape,Integer.toString(arity));
                     else emit("class",id,c.getName().asString(),path,line(f,offset),parent,"",qualified,
                             classId.asString(),"unsupported");
