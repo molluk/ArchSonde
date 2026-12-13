@@ -425,7 +425,8 @@ class KotlinTests(unittest.TestCase):
             self.assertEqual(methods['internalName']['jvm_name_candidate'], 'internalName-5zXfNuc')
             self.assertEqual(methods['internalName']['jvm_name_candidate_evidence'], 'fir_internal_top_level_name')
             for name in ('returnOnly','arrayOnly'):
-                self.assertNotIn('jvm_name_candidate', methods[name])
+                self.assertEqual(methods[name]['jvm_name_candidate'], name)
+                self.assertEqual(methods[name]['jvm_name_candidate_evidence'], 'fir_ordinary_public_name')
             self.assertFalse(any('jvm_name' in n or 'jvm_identity_evidence' in n for n in methods.values()))
             self.assertFalse(list(root.rglob('*.class')))
 
@@ -510,9 +511,9 @@ class KotlinTests(unittest.TestCase):
             self.assertEqual(methods['published']['jvm_name_candidate'], 'published-ZtHG-uU')
             self.assertEqual(methods['published']['jvm_name_candidate_evidence'], 'fir_published_api_name')
             self.assertNotIn('jvm_name_base_candidate', methods['published'])
-            for name in ('returnTop',):
-                self.assertNotIn('jvm_name_candidate', methods[name])
-                self.assertNotIn('jvm_name_base_candidate', methods[name])
+            self.assertEqual(methods['returnTop']['jvm_name_candidate'], 'returnTop')
+            self.assertEqual(methods['returnTop']['jvm_name_candidate_evidence'], 'fir_ordinary_public_name')
+            self.assertNotIn('jvm_name_base_candidate', methods['returnTop'])
             self.assertFalse(any('jvm_name' in n or 'jvm_identity_evidence' in n for n in methods.values()))
             self.assertFalse(list(root.rglob('*.class')))
 
