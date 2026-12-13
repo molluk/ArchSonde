@@ -91,7 +91,7 @@ def scoped_methods(nodes, edges):
         parent = parents.get(key)
         kind = node['kind']
         if kind == 'class':
-            if parent in blocked or parent in scopes or node.get('kotlin_class_shape') == 'unsupported':
+            if parent in blocked or parent in scopes or node.get('kotlin_class_shape') in {'unsupported', 'value_class'}:
                 blocked.add(key)
                 continue
             if node.get('kotlin_type_parameter_count', 0) > 0:
