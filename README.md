@@ -20,7 +20,7 @@ python -m archsonde graph explore /path/to/project --analyzer gradle --output pr
 Open the HTML files in your browser. The GUI (Tk required) starts on the demo form; click Run, save the HTML and open the report. Demo data is illustrative, not analyzed or observed execution. Explore reads real local file inventory or static Gradle declarations; neither quickstart mode runs Gradle, downloads dependencies or requires JDK/SDK. Full Kotlin/Java analysis is available separately through existing forms. Pre-alpha developer preview, not a production-ready release.
 
 ## Status
-Early development on `dev` (pre-alpha). The foundation CLI provides local file inventory, candidate Gradle modules, JSON neighbor queries, explicit Git clone, ADB device list and an external scrcpy launcher. [Getting started](docs/en/getting-started.md). Planned features are not claims of implemented support.
+Early development on `dev` (pre-alpha developer preview). Desktop operations and offline Studio now provide project inventory, static Gradle declarations, scoped Java/Kotlin analysis, JVM/DEX inspection, comparison and candidate correlation, log inspection and workspace views. ADB and scrcpy are external integrations. [Getting started](docs/en/getting-started.md). Planned features are not claims of implemented support.
 
 ## Vision
 - Explore projects, modules, packages, classes, methods, dependencies, call hierarchies and impact.
@@ -42,16 +42,16 @@ No production readiness or complete language support is implied.
 `python -m archsonde gradle PATH` adds literal Gradle module declarations and project dependency candidates to the inventory graph. No Gradle execution or semantic resolution. See [Getting started](docs/en/getting-started.md).
 
 ## Binary and remote analysis
-Experimental `python -m archsonde binary PATH` inspects trusted APK/AAB/DEX declarations. [Binary design](docs/en/binary-analysis.md) · [Remote without full clone design](docs/en/remote-analysis.md). No instruction-level call graph yet. Experimental `remote-tree` reads GitHub/GitLab tree metadata over HTTPS without clone; no blob reads or semantic analysis yet.
+Experimental `python -m archsonde binary PATH` inspects trusted APK/AAB/DEX declarations. [Binary design](docs/en/binary-analysis.md) · [Remote without full clone design](docs/en/remote-analysis.md). Optional bounded symbolic DEX invoke analysis is available; it is not runtime dispatch. Experimental `remote-tree` reads GitHub/GitLab tree metadata over HTTPS without clone; no blob reads or semantic analysis yet.
 
 ## Requirements and testing
 [Compare](docs/en/comparison.md) · [Playground](docs/en/playground.md) · [Authentication](docs/en/authentication.md) · [UI/UX](docs/en/design-system.md) · [Testing](docs/en/testing.md)
 
-Experimental `archsonde compare LEFT.json RIGHT.json [--html]` matches identities and emits JSON or an offline side-by-side table. It is not the synchronized graph canvas or semantic source analyzer yet.
+Experimental `archsonde compare LEFT.json RIGHT.json [--html]` matches identities and emits JSON or an offline side-by-side table. The exact and candidate sections are distinct; synchronized comparison canvas is not implemented.
 
 Shared language packs (EN/RU), configurable fallback and local automatic test runner: `python scripts/check.py`. See [design system](docs/en/design-system.md).
 
-Experimental `archsonde java PATH` (JDK) extracts Java symbols, JVM signatures and static call targets; `archsonde hierarchy GRAPH NODE` traverses calls. Kotlin/Android classpath not yet supported.
+Experimental `archsonde java PATH` (JDK) extracts Java symbols, JVM signatures and static call targets; `archsonde hierarchy GRAPH NODE` traverses calls. Pinned Kotlin K2 2.2.20 and explicit classpath snapshots are supported with documented scope limits.
 
 First interactive offline Studio: `python -m archsonde studio GRAPH.json > studio.html` (search and local neighbor graph).
 
