@@ -123,6 +123,7 @@ def arguments(parser, command, tr):
     if command == 'compare':
         add('left', type=Path)
         add('right', type=Path)
+        add('--build-evidence', type=Path, help=tr('cli_build_evidence'))
         add('--html', action='store_true', help=tr('cli_html'))
     if command == 'merge':
         add('structure', type=Path, help=tr('cli_merge_structure'))
