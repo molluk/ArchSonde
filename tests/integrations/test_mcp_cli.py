@@ -25,6 +25,20 @@ class McpCliTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             responses = [json.loads(x) for x in result.stdout.splitlines()]
             self.assertEqual([x['id'] for x in responses], [1,2,3])
-            self.assertEqual(len(responses[1]['result']['tools']), 6)
+            self.assertEqual(len(responses[1]['result']['tools']), 7)
             self.assertNotIn('SECRET', result.stdout)
             self.assertFalse(responses[2]['result']['isError'])
+
+
+    def test_graph_audit_cli_matches_mcp(self):
+        from archsonde.integrations.mcp_server import SnapshotTools
+        graph,_=fixture()
+        with tempfile.TemporaryDirectory() as tmp:
+            g=Path(tmp)/'graph.json'
+            g.write_text(json.dumps(graph),encoding='utf-8')
+            cmd=[sys.executable,'-m','archsonde','graph','audit',str(g),'a','--section','issues','--limit','1']
+            result=subprocess.run(cmd,text=True,capture_output=True,timeout=20,
+                                  env={**os.environ,'ARCHSONDE_CONFIG_DIR':tmp})
+            self.assertEqual(result.returncode,0,result.stderr)
+            self.assertEqual(json.loads(result.stdout),
+                             SnapshotTools(graph).invoke('audit_call_chain',{'node':'a','section':'issues','limit':1}))

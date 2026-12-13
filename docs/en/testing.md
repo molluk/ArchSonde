@@ -304,3 +304,7 @@ Isolated Chromium/Playwright: python -m unittest discover -s tests/ui -p test_st
 ### Studio UX-03 — layered 3D (2026-12-13)
 
 Chromium/Playwright checks in /tmp/as-ux03 on standalone HTML reconstructed from the prior Studio with exact updated JS blobs. Six checks: dense 101/80-node graph (79 files, five rings, minimum world spacing 90.3 layout units), branch isolation, five separate tree levels, rotation preserving world positions and network cross edges, hover contents, call tree. Four additional regression checks: 2D branch drag/wheel, 2D network, 3D drag/rotation, neighbors; zero JS errors. Exact tested JS blobs studio-spatial.js ea536f60e957f89cebc39e5b99a8f074d2d068ea, studio-layout.js 399513153400016af21e6d7bf661b0b921148ba6, studio-pointer.js 406c1ea0c52cfa84a0d88e2ce5a8eb1b27ec5a98, studio.js 41f24d5db56877cc616027ff829e8749abf506fa. Two regression cases added to tests/ui/test_studio_layout.py. Full Python suite via repository render_studio not executed (checkout blocked by DNS); actual Peers and other browsers not tested. HTML examples illustrative. No CI.
+
+### E01 — ecosystem interaction and agent audit acceptance
+- E01-01: isolated copied Python traversal/SCC routines, seven tests passed, including a 50,000-node DAG and ring. Full repository regression OPEN.
+- E01-02: workspace typed contracts, CLI/MCP parity, desktop form and real multi-app snapshot integration: OPEN; synthetic regression cases added, not executed.
