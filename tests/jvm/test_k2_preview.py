@@ -531,4 +531,17 @@ class K2PreviewAcceptanceTests(unittest.TestCase):
                                  dict(candidate_match=6, ambiguous=0, candidate_unmatched=0))
                 self.assertEqual(result['counts']['matched'], 0)
                 self.assertFalse(candidates['build_verified'])
+                coverage = candidates['coverage']
+                self.assertEqual(coverage['projected_methods'], 6)
+                self.assertEqual(coverage['matched_methods'], 6)
+                self.assertEqual(coverage['source_methods'], sum(n['kind']=='method' for n in graph['nodes']))
+                self.assertEqual(coverage['source_methods'], 6 + coverage['unprojected_methods'])
+                self.assertEqual(coverage['binary_declaration_skip_diagnostics'], 0)
+                provenance = candidates['provenance']
+                import hashlib
+                self.assertEqual(provenance['binary_artifact_sha256'], hashlib.sha256(artifact.read_bytes()).hexdigest())
+                self.assertEqual(provenance['kotlin_files']['hashed_count'], 1)
+                self.assertIsNotNone(provenance['kotlin_files']['sha256'])
+                self.assertEqual(provenance['dex_entries']['count'], 0)
+                self.assertFalse(provenance['source_build_verified'])
             self.assertFalse(list(root.rglob('*.class')))
