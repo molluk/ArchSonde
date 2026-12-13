@@ -43,13 +43,15 @@ def generic_descriptor(outer, args, generic_classes, resolve_argument):
     return descriptor
 
 
-def parameter_descriptor(name, bounds, resolve_bound):
-    """Один ссылочный upper bound; составные/циклические bounds исключены."""
+def parameter_descriptor(name, bounds, resolve_bound, resolve_generic_bound=None):
+    """Выбранное FIR ссылочное ограничение; без угадывания неизвестных типов."""
     if not bounds or name not in bounds:
         return None
     bound = bounds[name]
     if not isinstance(bound, str) or not bound or len(bound) > 4096:
         return None
+    if '<' in bound:
+        return resolve_generic_bound(bound) if resolve_generic_bound else None
     # Bare names can refer to another type variable, even if a default-package class exists.
     if '/' not in bound or not CLASS_ID.fullmatch(bound.removesuffix('?')):
         return None
