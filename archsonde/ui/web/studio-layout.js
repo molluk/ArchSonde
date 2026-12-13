@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* Bounded, deterministic layouts over existing edges; no new graph facts. */
+'use strict';
 function createStudioLayout({canvas, nodes, incoming, outgoing, shown, select, name, svg, errorClass, affected, labels, rerender, logs}) {
     const $ = id => document.getElementById(id);
     const mode = $('layout-mode'), depth = $('layout-depth'), relation = $('layout-relation');
@@ -37,7 +38,7 @@ function createStudioLayout({canvas, nodes, incoming, outgoing, shown, select, n
     });
     for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,()=>{drag=null;});
     controls();
-    const kind=n=>palette[n.kind]||'other';
+    const kind=n=>Object.hasOwn(palette,n.kind)?palette[n.kind]:'other';
     const usable=e=>nodes.has(e.source)&&nodes.has(e.target)&&shown(nodes.get(e.source))&&shown(nodes.get(e.target));
     const outgoingTree=e=>relation.value==='contains'?e.kind==='contains': ['calls','candidate_call','candidate_calls'].includes(e.kind);
     function collect(root,tree){
@@ -106,7 +107,10 @@ function createStudioLayout({canvas, nodes, incoming, outgoing, shown, select, n
                 const p=pos.get(id),f=force.get(id);p[0]=Math.max(50,Math.min(1050,p[0]+Math.max(-15,Math.min(15,f[0]))));p[1]=Math.max(40,Math.min(640,p[1]+Math.max(-15,Math.min(15,f[1]))));
             }
         }
-        return {pos,rect:[0,0,1100,680]};
+        const xs=[...pos.values()].map(p=>p[0]), ys=[...pos.values()].map(p=>p[1]);
+        const left=Math.min(...xs)-110,right=Math.max(...xs)+110,top=Math.min(...ys)-65,bottom=Math.max(...ys)+65;
+        const w=Math.max(580,right-left),h=Math.max(380,bottom-top);
+        return {pos,rect:[(left+right-w)/2,(top+bottom-h)/2,w,h]};
     }
     function draw(root){
         controls();
