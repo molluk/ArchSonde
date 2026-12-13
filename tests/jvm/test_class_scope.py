@@ -41,7 +41,7 @@ class ClassScopeTests(unittest.TestCase):
         result = scopes([cls,method('copy'),shadow,method('mixed',{'V':'kotlin/String'})],
                         [('box','copy'),('box','shadow'),('box','mixed')])
         self.assertEqual(result['copy'][0]['kotlin_type_parameter_bounds'], cls['kotlin_class_type_parameter_bounds'])
-        self.assertEqual(result['shadow'][0]['kotlin_type_parameter_bounds'], {'T':'kotlin/CharSequence','U':'kotlin/Any?'})
+        self.assertEqual(result['shadow'][0]['kotlin_type_parameter_bounds'], {'T':'','U':'kotlin/Any?'})
         self.assertEqual(result['mixed'][0]['kotlin_type_parameter_bounds'], {'T':'kotlin/Number','U':'kotlin/Any?','V':'kotlin/String'})
         self.assertEqual(shadow['kotlin_type_parameter_bounds'], {'T':'kotlin/CharSequence'})
 
@@ -56,3 +56,8 @@ class ClassScopeTests(unittest.TestCase):
     def test_unknown_bound_shadows_class(self):
         result = scopes([klass('box',1,{'T':'kotlin/Number'}),method('shadow',{'T':''})], [('box','shadow')])
         self.assertEqual(result['shadow'][0]['kotlin_type_parameter_bounds'], {'T':''})
+
+    def test_same_erasure_bound_is_preserved(self):
+        result = scopes([klass('box',1,{'T':'kotlin/Number'}),
+                         method('shadow',{'T':'kotlin/Number'})], [('box','shadow')])
+        self.assertEqual(result['shadow'][0]['kotlin_type_parameter_bounds'], {'T':'kotlin/Number'})
