@@ -305,6 +305,27 @@
     "report_kotlin_candidates": "Kotlin ↔ bytecode correspondence candidates",
     "report_kotlin_candidate_limits": "Matching owner, name and descriptor does not verify source/build correspondence. No call links are added. Synthetic/bridge methods and R8 aliases are excluded.",
     "status_candidate_match": "Candidate match",
-    "status_candidate_unmatched": "Candidate unmatched"
+    "status_candidate_unmatched": "Candidate unmatched",
+    "report_candidate_coverage": "Source method coverage",
+    "coverage_source_methods": "Source methods",
+    "coverage_projected_methods": "Projected",
+    "coverage_matched_methods": "Candidate matches",
+    "coverage_ambiguous_methods": "Ambiguous methods",
+    "coverage_unmatched_methods": "Unmatched methods",
+    "coverage_unprojected_methods": "Not projected",
+    "coverage_binary_declaration_skip_diagnostics": "Binary declaration skip diagnostics",
+    "coverage_reason_existing_identity": "Already has identity evidence",
+    "coverage_reason_missing_fir_types": "Missing FIR types",
+    "coverage_reason_missing_signature": "Missing descriptor",
+    "coverage_reason_missing_owner": "Missing JVM owner",
+    "coverage_reason_missing_name": "Missing JVM name",
+    "coverage_reason_unsupported_candidate_evidence_or_format": "Unsupported evidence or format",
+    "report_candidate_provenance": "Input snapshot fingerprints",
+    "report_provenance_limits": "SHA-256 identifies supplied graph snapshots and recorded file hashes, not a verified build. Kotlin files are only the indexed .kt files; DEX entries are only the entries read, not the whole APK/AAB.",
+    "provenance_source_graph_sha256": "Source graph SHA-256",
+    "provenance_binary_graph_sha256": "Binary graph SHA-256",
+    "provenance_binary_artifact_sha256": "Artifact SHA-256 (if recorded)",
+    "provenance_kotlin_files": "Indexed Kotlin files with hashes",
+    "provenance_dex_entries": "Read DEX entries with hashes"
   }
 }
