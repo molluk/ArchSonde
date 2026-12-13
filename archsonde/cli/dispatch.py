@@ -25,6 +25,7 @@ from archsonde.core.compare import compare, load_graph
 from archsonde.core.build_evidence import load_build_evidence
 from archsonde.gradle.capture_build_evidence import capture_build_evidence
 from archsonde.gradle.build_window import prepare_build_baseline, finish_build_window, load_baseline
+from archsonde.gradle.observe_build import observe_build
 from archsonde.ui.report import render_html
 from archsonde.jvm.java import java_graph
 from archsonde.jvm.kotlin import kotlin_graph
@@ -146,6 +147,9 @@ def main(argv=None) -> int:
             result = binary_graph(args.path, args.calls)
         elif args.command == "remote-tree":
             result = remote_tree(args.url, args.provider, args.ref, args.token_env)
+        elif args.command == "observe-build":
+            result = observe_build(args.path, load_graph(args.source), args.metadata, args.gradle_executable,
+                                   args.output, trust_build=args.trust_build)
         elif args.command == "prepare-build-evidence":
             result = prepare_build_baseline(args.path, load_graph(args.source), args.metadata)
         elif args.command == "capture-build-evidence":
