@@ -42,6 +42,10 @@ def inspect_distribution(home=None, *, executable=None):
     report.update(version=version, family='k2' if int(match[1]) >= 2 else 'k1')
     if supported_version(version):
         report.update(inspect_k2(root))
+        if report['status'] == 'preview_available':
+            # Keep legacy status/adapter identifiers for saved profiles and callers.
+            report.update(adapter_maturity='stable_pinned',
+                          acceptance_baseline='dfc1eb37fdf243ccea647d817a8b3922403d08f5')
         return report
     if version != '1.9.0' and not version.startswith('1.9.0-release-'):
         report['status'] = 'unsupported_version'
@@ -61,7 +65,7 @@ def require_k1(home=None):
     """Тот же preflight используется перед семантическим анализом, без смены toolchain."""
     result = inspect_distribution(home)
     if result['family'] == 'k2' or result['status'] == 'unsupported_version':
-        raise ValueError(f"Kotlin {result['version']}: K1 1.9.0 required; use explicit K2 preview for supported distribution")
+        raise ValueError(f"Kotlin {result['version']}: K1 1.9.0 required; use explicit K2 selection for supported distribution")
     if result['status'] != 'ready':
         raise ValueError('Select a trusted Kotlin 1.9.0 distribution with build.txt and required lib JARs')
     return [Path(result['home']) / 'lib' / name for name in K1_JARS]
