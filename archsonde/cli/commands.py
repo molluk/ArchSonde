@@ -24,6 +24,7 @@ COMMANDS = (
     ('mapping', 'graph', 'mapping', 'cli_mapping'),
     ('merge', 'graph', 'merge', 'cli_merge'),
     ('compare', 'graph', 'compare', 'cli_compare'),
+    ('capture-build-evidence', 'graph', 'capture-build-evidence', 'cli_capture_build_evidence'),
     ('neighbors', 'graph', 'neighbors', 'cli_neighbors'),
     ('hierarchy', 'graph', 'hierarchy', 'cli_hierarchy'),
     ('studio', 'graph', 'studio', 'cli_studio'),
@@ -75,7 +76,7 @@ class HintParser(argparse.ArgumentParser):
 def arguments(parser, command, tr):
     """Аргументы регистрируются один раз логически и доступны во всех алиасах."""
     add = parser.add_argument
-    if command in {'scan', 'gradle', 'java', 'binary', 'jvm', 'build', 'remote-tree', 'compare', 'neighbors', 'hierarchy', 'studio', 'workspace-view', 'workspace-studio', 'logs-analyze', 'logs-studio', 'logs-report', 'mapping', 'kotlin', 'merge', 'classpath', 'jni', 'android-jni'}:
+    if command in {'scan', 'gradle', 'java', 'binary', 'jvm', 'build', 'remote-tree', 'compare', 'neighbors', 'hierarchy', 'studio', 'workspace-view', 'workspace-studio', 'logs-analyze', 'logs-studio', 'logs-report', 'mapping', 'kotlin', 'merge', 'classpath', 'jni', 'android-jni', 'capture-build-evidence'}:
         add('--output', type=Path, help=tr('cli_output_file'))
     if command in {'scan', 'gradle', 'binary', 'jvm', 'java', 'kotlin', 'build'}:
         add('path', type=Path, help=tr('cli_path'))
@@ -120,6 +121,10 @@ def arguments(parser, command, tr):
         add('--provider', choices=['github', 'gitlab'], required=True)
         add('--ref', required=True)
         add('--token-env', help=tr('cli_token'))
+    if command == 'capture-build-evidence':
+        add('path', type=Path, help=tr('cli_classpath_root'))
+        add('source', type=Path, help=tr('cli_classpath_source_graph'))
+        add('metadata', type=Path, help=tr('cli_agp_output_metadata'))
     if command == 'compare':
         add('left', type=Path)
         add('right', type=Path)
