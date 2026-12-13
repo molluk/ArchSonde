@@ -343,6 +343,8 @@
     "build_check_missing_observation": "Нет наблюдения",
     "build_check_not_claimed": "Не заявлено",
     "cli_capture_build_evidence": "Собрать сведения о сборке из готового APK (без запуска Gradle)",
-    "cli_agp_output_metadata": "Файл AGP output-metadata.json выбранного модуля и варианта"
+    "cli_agp_output_metadata": "Файл AGP output-metadata.json выбранного модуля и варианта",
+    "cli_prepare_build_evidence": "Подготовить снимок исходников и APK перед сборкой",
+    "cli_build_baseline": "Необязательный снимок до сборки (отклонить прежние байты APK)"
   }
 }
