@@ -55,3 +55,14 @@ class AndroidNativeTests(unittest.TestCase):
             self.assertTrue(any(e['source']=='entry:'+name and e['kind']=='contains' for e in result['edges']))
             self.assertEqual(result['native_library_count'],1)
             with self.assertRaises(ValueError): native_graph(g,packaged=package_libraries(p,'arm64-v8a',g),abi='arm64-v8a')
+
+    def test_reject_changed_package_graph_before_native_analysis(self):
+        from archsonde.bytecode.android_native import android_jni_graph
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp)/'app.apk'
+            fixture(p, [('lib/x86_64/liba.so', b'a')])
+            with patch('archsonde.bytecode.binary.binary_graph', return_value={'artifact_sha256':'0'*64}), \
+                    patch('archsonde.bytecode.android_native.native_graph') as native:
+                with self.assertRaisesRegex(ValueError, 'changed during analysis'):
+                    android_jni_graph(p, 'x86_64')
+                native.assert_not_called()
