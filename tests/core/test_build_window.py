@@ -63,3 +63,22 @@ class BuildWindowTests(unittest.TestCase):
                 with self.assertRaises(ValueError): load_baseline(p)
             p.write_text('{"kind":1,"kind":2}')
             with self.assertRaises(ValueError): load_baseline(p)
+
+    def test_static_gradle_and_cli_window(self):
+        from archsonde.cli.dispatch import main
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp); s,meta,apk,data,rel=self.fixture(root)
+            (root/'settings.gradle').write_text("include ':app'", encoding='utf-8')
+            (root/'app/build.gradle').write_text('android { buildTypes { debug {} } }\n', encoding='utf-8')
+            graph=root/'source.json'; graph.write_text(json.dumps(s), encoding='utf-8')
+            baseline=root/'baseline.json'; evidence=root/'evidence.json'
+            args=[str(root),str(graph),str(meta)]
+            self.assertEqual(main(['graph','prepare-build-evidence',*args,'--output',str(baseline)]),0)
+            capture=['graph','capture-build-evidence',*args,'--baseline',str(baseline),'--output',str(evidence)]
+            self.assertNotEqual(main(capture),0)
+            self.assertFalse(evidence.exists())
+            with zipfile.ZipFile(apk,'a') as archive:
+                archive.writestr('assets/changed.txt',b'new')
+            self.assertEqual(main(capture),0)
+            self.assertEqual(json.loads(evidence.read_text())['kind'],'archsonde_build_evidence')
+            self.assertNotEqual(main(capture),0)
