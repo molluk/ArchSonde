@@ -229,3 +229,12 @@ Six isolated tests of `variants.py` and `test_variants.py` ran successfully on L
 
 ### JVM-01 — direct class generic scope
 2026-12-13: four isolated class-scope unit tests passed (`python -m unittest discover -s tests -v` in `/tmp/as-class-scope`). Local Git blobs match the repository for generic module `57d6b0ad3d62075afbd5b8e9d4564b40e6318960`, mapper `a5c86066418cb217bae8b7284b1e22476bc9b832` and tests `15e01f52779e2f607cc73d7202be51ae7131d839`. A separate Java API probe compiled, and a standalone FIR 1.9 test driver extracted real class/method bounds and value/return types on OpenJDK 21. Using those records, scoped_methods and signature_candidate matched 6/6 actual descriptors from separately compiled Kotlin fixtures via javap (class bound, shadowing, concrete method, generic array, mixed class/function bounds, unbounded class). This is not a full execution of the shipped adapter/protocol or graph. Full FIR/K2 acceptance fixtures were updated but not run: direct GitHub clone DNS unavailable, Kotlin 2.2.20 absent. Nested classes under generic owners, unsupported bounds and automatic JVM links remain excluded.
+
+### Local K2 stability acceptance (JVM-01)
+From an up-to-date dev checkout, with a trusted separate [Kotlin 2.2.20](https://github.com/JetBrains/kotlin/releases/tag/v2.2.20) distribution and JDK 17+ on PATH:
+
+```sh
+python3 -m tests.jvm.k2_acceptance /path/to/kotlinc
+```
+
+Developer acceptance only, not a user-project analysis command. No dependency download, Gradle or GitHub Actions. Checks the distribution and javac adjacent to the selected java, then runs the eight current test_k2_preview scenarios. Exit 0 requires at least eight executed tests, no failures, errors, skips or expected failures; exit 2 is preflight failure, exit 1 is acceptance failure. Record full output and `git rev-parse HEAD`. 2026-12-13: four isolated gate unit tests passed (success, incomplete/empty suite, skip/exception, assertion failure). Verified blobs `1dbc776635ce2970ddecd07339d8a5ee84986351` and `414ad2951ed650f65bfffdba19f25b13eb97ccde`. This does not verify K2 itself: local Kotlin is 1.9.0 and DNS prevents obtaining 2.2.20. Preview status retained.
