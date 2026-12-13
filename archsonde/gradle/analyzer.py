@@ -6,6 +6,7 @@ import re
 
 from archsonde.core.graph import scan
 from archsonde.gradle.source_sets import attach_source_sets
+from archsonde.jvm.kotlin_module_name import literal_module_name
 from archsonde.gradle.artifacts import artifact_dependencies, plugin_requests
 from archsonde.gradle.catalog_extras import parse_extras
 from archsonde.gradle.catalog import CATALOG_PATH, parse_catalog
@@ -318,6 +319,9 @@ def gradle_graph(root: Path) -> dict:
             single_script = sum((path.parent / name).as_posix() in files for name in ('build.gradle', 'build.gradle.kts')) == 1
             operations = []
             if single_script:
+                hint = literal_module_name(script_tokens)
+                if hint is not None:
+                    nodes[source]['kotlin_module_name_hint'] = dict(hint, path=rel)
                 variant_model = parse_variants(script_tokens)
                 if any(variant_model.values()):
                     variant_models.append(('module:' + parent, rel, variant_model))
