@@ -16,7 +16,7 @@ def render_comparison_html(report, text, language):
     def cell(items):
         if not items:
             return '<span>—</span>'
-        return '<ul>' + ''.join('<li><code>' + esc(n.get('name', n['id'])) + '</code><br><small>' + esc(n.get('path', n['id'])) + '</small></li>' for n in items) + '</ul>'
+        return '<ul>' + ''.join('<li><code>' + esc(n.get('name', n['id'])) + '</code><br><small>' + esc(n.get('path', n['id'])) + '</small>' + ('<br><code>' + esc(' · '.join(n['residual_identity'][1:])) + '</code>' if 'residual_identity' in n else '') + '</li>' for n in items) + '</ul>'
 
     def row(item):
         return '<tr><th scope="row">' + tr('status_' + item['status']) + '<br><small>' + esc(' · '.join(item['identity'])) + '</small></th><td>' + cell(item['left']) + '</td><td>' + cell(item['right']) + '</td></tr>'
@@ -34,6 +34,10 @@ def render_comparison_html(report, text, language):
         candidates = report['kotlin_binary_candidates']
         candidate_section = '<h2>' + tr('report_kotlin_candidates') + '</h2><p>' + tr('report_kotlin_candidate_limits') + '</p>'
         candidate_section += '<p>' + ', '.join(tr('status_' + k) + ': ' + esc(v) for k, v in candidates['counts'].items()) + '</p>'
+        if candidates.get('identity_mode') == 'mapping_aliases':
+            candidate_section += '<h3>' + tr('report_mapping_aliases') + '</h3><p>' + tr('report_mapping_alias_limits') + '</p><p><code>' + esc(candidates['mapping_sha256']) + '</code></p>'
+            if candidates['mapping_unsupported_metadata']:
+                candidate_section += '<p>' + tr('report_mapping_unsupported') + '</p>'
         if 'coverage' in candidates:
             coverage = candidates['coverage']
             candidate_section += '<h3>' + tr('report_candidate_coverage') + '</h3><p>' + '; '.join(
