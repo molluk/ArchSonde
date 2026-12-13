@@ -367,7 +367,7 @@
     "studio_layout_fit": "Вписать",
     "studio_layout_zoom_in": "Приблизить",
     "studio_layout_zoom_out": "Отдалить",
-    "studio_layout_help": "Колесо — масштаб под курсором; фон — перемещение (в 3D вращение); правая/средняя кнопка — панорама; узел — перетащить; Shift + узел — ветвь; наведение — содержимое.",
+    "studio_layout_help": "Колесо — масштаб под курсором; фон — перемещение (в 3D вращение); правая/средняя кнопка — панорама; узел — перетащить; Shift + узел — ветвь; наведение — содержимое. 3D: глубина обхода задаёт уровни, плотные уровни разбиваются на кольца.",
     "studio_layout_shown": "Показано узлов / связей",
     "studio_layout_no_children": "Нет дочерних связей выбранного типа",
     "studio_layout_project": "Проект",
@@ -379,6 +379,8 @@
     "studio_layout_other": "Прочее",
     "studio_layout_space": "3D-сеть",
     "studio_layout_contents": "Содержимое",
-    "studio_layout_related": "Связанные узлы"
+    "studio_layout_related": "Связанные узлы",
+    "studio_layout_space_tree": "3D-дерево",
+    "studio_layout_isolate": "Только ветвь"
   }
 }
