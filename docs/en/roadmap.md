@@ -231,3 +231,6 @@ Levels follow existing traversal edges. Local limits 80/240 remain. A synthetic 
 
 ### Studio UX-08 — workspace and scene minimap
 - Independent node/details/relation panel toggles, map focus mode with Escape exit and a browser fullscreen request with focus fallback. Camera and graph selection are not reset. The minimap displays the current projected scene (not the entire hidden project), its viewport and selected node; click/drag and arrow keys pan without changing scale. The minimap is optional and disabled in legacy neighbor mode. Workspace flags are session-only. Browser acceptance remains open.
+
+### Studio 2.0 — A01 dependency filter and shortest path
+- Filter displayed edges by exact exported kind and optionally declared/resolved evidence; applies to traversal, visible relations, previews and aggregated edges without changing group membership. Select endpoints from current focus and compute directed unweighted BFS over all visible exported nodes, independent of scene budget. Results retain original edge evidence and location; visible path edges are green unless log errors take precedence. No-path is scoped to the exported graph and filters, not proof of absence in source/runtime. Filter and path are session-only; layout saves under active filters are keyed separately and require the same filter before restore. Browser acceptance remains open.

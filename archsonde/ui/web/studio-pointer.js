@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* Mouse gestures and safe previews for the existing graph canvas. */
 'use strict';
-function createStudioPointer({canvas, nodes, outgoing, incoming, shown, name, labels, getView, setView, zoom, move, rotate, is3d, canMove, overviewInfo, onHover, onGesture}) {
+function createStudioPointer({canvas, nodes, outgoing, incoming, shown, name, labels, getView, setView, zoom, move, rotate, is3d, canMove, overviewInfo, onHover, onGesture, accept=()=>true}) {
     const tip=document.getElementById('layout-preview');
     let drag=null, suppress=false, hovered=null;
     const nodeAt=e=>e.target.closest('g[data-id]')?.dataset.id;
@@ -27,7 +27,7 @@ function createStudioPointer({canvas, nodes, outgoing, incoming, shown, name, la
                 for(const el of canvas.querySelectorAll('g[data-id]'))el.classList.add(linked.has(el.dataset.id)?'layout-highlight':'layout-dim');
                 for(const el of canvas.querySelectorAll('path[data-source]'))el.classList.add(el.dataset.source===id||el.dataset.target===id?'layout-highlight':'layout-dim');
             }else{
-            const n=nodes.get(id), outs=(outgoing.get(id)||[]).filter(e=>shown(nodes.get(e.target))), ins=(incoming.get(id)||[]).filter(e=>shown(nodes.get(e.source)));
+            const n=nodes.get(id), outs=(outgoing.get(id)||[]).filter(e=>accept(e)&&shown(nodes.get(e.target))), ins=(incoming.get(id)||[]).filter(e=>accept(e)&&shown(nodes.get(e.source)));
             const children=[...new Set(outs.filter(e=>e.kind==='contains').map(e=>e.target))];
             const text=(tag,value)=>{const el=document.createElement(tag);el.textContent=value;return el;};
             tip.replaceChildren(text('strong',name(n)),text('small',n.kind||''));

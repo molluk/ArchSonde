@@ -53,7 +53,7 @@ function createStudioWebGL(canvas, overlay, onLoss){
             function segment(e,guide=false){
                 const a=xy(e.a),b=xy(e.b),dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy);if(l<.1||Math.max(a[0],b[0])<-12||Math.min(a[0],b[0])>w+12||Math.max(a[1],b[1])<-12||Math.min(a[1],b[1])>h+12)return;
                 const active=hover!==null&&(e.source===hover||e.target===hover),alpha=hover!==null&&!active?.14:guide?.35:.8;
-                const color=rgba(e.error?'#dc2626':active?accent:guide?'#8357d9':edge,alpha),width=Math.max(.8,Math.min(8,(e.error?3.5:active?2.5:e.width||1.1)*scale));
+                const color=rgba(e.error?'#dc2626':e.path?'#10b981':active?accent:guide?'#8357d9':edge,alpha),width=Math.max(.8,Math.min(8,(e.error||e.path?3.5:active?2.5:e.width||1.1)*scale));
                 if(guide||e.candidate){const step=Math.max(5,7*scale, l/48),dash=step*.55;for(let t=0;t<l;t+=step){const end=Math.min(l,t+dash);line([a[0]+dx*t/l,a[1]+dy*t/l],[a[0]+dx*end/l,a[1]+dy*end/l],width,color);}}
                 else line(a,b,width,color);
                 if(!guide&&l>5){const u=dx/l,z=dy/l,k=Math.min(l/2,Math.max(4,6*scale));tri(b,[b[0]-u*k-z*k*.55,b[1]-z*k+u*k*.55],[b[0]-u*k+z*k*.55,b[1]-z*k-u*k*.55],color);}

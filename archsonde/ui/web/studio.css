@@ -92,3 +92,16 @@ svg g[data-expanded=true] circle.layout-shape{fill:var(--panel);stroke:#b99af7;s
 #layout-minimap .mini-dots{fill:var(--muted);opacity:.7}
 #layout-minimap .mini-selected{fill:var(--accent)}
 #layout-minimap .mini-camera{stroke:var(--accent);stroke-width:1.5;vector-effect:non-scaling-stroke;fill:var(--accent);fill-opacity:.12}
+
+/* Analysis is an explicit view filter; path highlights are independent of log errors. */
+#studio-analysis{margin:.5rem 0;font-size:.85rem;color:var(--muted)}
+#studio-analysis summary{cursor:pointer;color:var(--ink)}
+.analysis-endpoints{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}
+.analysis-endpoints>div{display:grid;gap:.3rem;border:1px solid var(--line);border-radius:7px;padding:.5rem;overflow-wrap:anywhere}
+.analysis-endpoints button{min-height:36px}
+#analysis-result{max-height:220px;overflow:auto;padding-left:1.5rem;margin:.4rem 0}
+#analysis-result:empty{display:none}
+#analysis-result li{margin:.25rem 0;overflow-wrap:anywhere}
+#analysis-result button{min-height:32px;padding:.3rem .5rem}
+.canvas #graph .edge.path-edge:not(.error-edge){stroke:#10b981;stroke-width:3.5;opacity:1}
+.canvas #graph.gpu-active .edge.path-edge{opacity:0}

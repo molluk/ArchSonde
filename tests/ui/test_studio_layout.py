@@ -472,3 +472,31 @@ class StudioLayoutTests(unittest.TestCase):
         self.assertTrue(mini.is_hidden())
         self.assertTrue(p.locator('#layout-minimap-toggle').is_disabled())
         self.assertEqual(self.errors,[])
+
+    def test_dependency_filter_and_shortest_path(self):
+        g=dict(schema_version=1,nodes=[dict(id=n,kind='class',name=n) for n in ('project','a','b','c')],edges=[
+            dict(source='project',target='a',kind='calls',evidence='resolved'),
+            dict(source='a',target='b',kind='calls',evidence='resolved'),
+            dict(source='project',target='b',kind='calls',evidence='candidate'),
+            dict(source='b',target='c',kind='contains',evidence='declared')])
+        self.open(g);p=self.page
+        p.locator('#layout-mode').select_option('network')
+        p.locator('#studio-analysis summary').click()
+        p.locator('#analysis-use-start').click()
+        p.locator('#nodes button[data-id=b]').click()
+        p.locator('#analysis-use-end').click()
+        p.locator('#analysis-run').click()
+        self.assertEqual(p.locator('#analysis-result button').count(),2)
+        self.assertEqual(p.locator('#graph path.path-edge').count(),1)
+        p.locator('#analysis-verified').check()
+        p.locator('#analysis-run').click()
+        self.assertEqual(p.locator('#analysis-result button').count(),3)
+        self.assertEqual(p.locator('#graph path.path-edge').count(),2)
+        p.locator('#analysis-swap').click()
+        p.locator('#analysis-run').click()
+        self.assertIn('studio_analysis_no_path',p.locator('#analysis-status').inner_text())
+        p.locator('#analysis-kind').select_option(label='contains')
+        self.assertEqual(p.locator('#graph path[data-source=project]').count(),0)
+        p.locator('#analysis-reset-filter').click()
+        self.assertEqual(p.locator('#graph path[data-source=project]').count(),2)
+        self.assertEqual(self.errors,[])

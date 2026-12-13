@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* Bounded, deterministic layouts over existing edges; no new graph facts. */
 'use strict';
-function createStudioLayout({canvas, nodes, incoming, outgoing, shown, select, name, svg, errorClass, affected, labels, rerender, logs, visibilityKey}) {
+function createStudioLayout({canvas, nodes, incoming, outgoing, shown, select, name, svg, errorClass, affected, labels, rerender, logs, visibilityKey, accept=()=>true, pathEdge=()=>false}) {
     const $ = id => document.getElementById(id);
     const mode = $('layout-mode'), depth = $('layout-depth'), relation = $('layout-relation');
     const budget=$('layout-budget'), spatialMode=m=>['space','space-tree','overview'].includes(m);
@@ -60,7 +60,7 @@ function createStudioLayout({canvas, nodes, incoming, outgoing, shown, select, n
     controls();
     const sceneNode=id=>scene?.overview?overview.lookup(id):nodes.get(id);
     const kind=n=>Object.hasOwn(palette,n.kind)?palette[n.kind]:'other';
-    const usable=e=>nodes.has(e.source)&&nodes.has(e.target)&&shown(nodes.get(e.source))&&shown(nodes.get(e.target));
+    const usable=e=>accept(e)&&nodes.has(e.source)&&nodes.has(e.target)&&shown(nodes.get(e.source))&&shown(nodes.get(e.target));
     const outgoingTree=e=>relation.value==='contains'?e.kind==='contains': ['calls','candidate_call','candidate_calls'].includes(e.kind);
     function collect(root,tree,limit=nodeBudget()){
         const edgeLimit=limit*3;
@@ -82,7 +82,7 @@ function createStudioLayout({canvas, nodes, incoming, outgoing, shown, select, n
         }
         if(!tree){
             for(const id of ids)for(const e of outgoing.get(id)||[]){
-                if(!levels.has(e.target)||e.source===e.target)continue;
+                if(!usable(e)||!levels.has(e.target)||e.source===e.target)continue;
                 if(links.length>=edgeLimit){truncated=true;break;}
                 links.push(e);
             }
@@ -169,7 +169,7 @@ function createStudioLayout({canvas, nodes, incoming, outgoing, shown, select, n
         onGesture:active=>{
             if(active&&scene?.spatial){moving=true;lastMotion=0;intervals=[];lastFPS=null;}
             else if(!active&&moving){moving=false;lastMotion=0;schedule();}
-        },onHover:id=>{gpuHover=id;scheduleGPU();},overviewInfo:id=>scene?.overview&&scene.graph.ids.includes(id)?{node:overview.lookup(id),members:overview.isGroup(id)?overview.lookup(id).members:null,links:scene.graph.links,lookup:overview.lookup}:null});
+        },accept,onHover:id=>{gpuHover=id;scheduleGPU();},overviewInfo:id=>scene?.overview&&scene.graph.ids.includes(id)?{node:overview.lookup(id),members:overview.isGroup(id)?overview.lookup(id).members:null,links:scene.graph.links,lookup:overview.lookup}:null});
     function overviewPositions(graph,previous){
         const pos=new Map(),rings=new Map();
         const roots=graph.ids.filter(id=>!graph.visualParents.has(id));
@@ -203,7 +203,7 @@ function createStudioLayout({canvas, nodes, incoming, outgoing, shown, select, n
         try{
             depth.value=state.depth;relation.value=state.relation;
             if(state.mode==='overview'){
-                candidate=createStudioOverview({nodes,outgoing,shown,name,labels,affected,limit:80,edgeLimit:requested*3,expansionLimit:requested});
+                candidate=createStudioOverview({nodes,outgoing,shown,name,labels,affected,accept,pathEdge,limit:80,edgeLimit:requested*3,expansionLimit:requested});
                 if(!candidate.restore(state.overview,state.inline))return false;
                 graph=candidate.view(state.inline);
             }else if(state.mode!=='neighbors'){
@@ -228,7 +228,7 @@ function createStudioLayout({canvas, nodes, incoming, outgoing, shown, select, n
         if(mode.value==='overview'){
             const key=overviewIdentity();
             const changed=!overview||overviewKey!==key;
-            if(changed){overview=createStudioOverview({nodes,outgoing,shown,name,labels,affected,limit:80,edgeLimit:nodeBudget()*3,expansionLimit:nodeBudget()});overviewKey=key;overviewNotice='';}
+            if(changed){overview=createStudioOverview({nodes,outgoing,shown,name,labels,affected,accept,pathEdge,limit:80,edgeLimit:nodeBudget()*3,expansionLimit:nodeBudget()});overviewKey=key;overviewNotice='';}
             const graph=overview.view(inline.checked);
             $('layout-overview-scope').textContent=graph.scopeName+' · '+labels.layout_overview_members+': '+graph.total;
             $('layout-overview-up').disabled=overview.atRoot();
@@ -272,9 +272,9 @@ function createStudioLayout({canvas, nodes, incoming, outgoing, shown, select, n
             if(e.source===e.target)continue;
             const distance=Math.max(1,Math.hypot(a-x,b-y)), start=radius(e.source), end=radius(e.target)+4;
             const d=flatTree?`M${x} ${y+22} C${x} ${y+62} ${a} ${b-62} ${a} ${b-22}`:`M${x+(a-x)*start/distance} ${y+(b-y)*start/distance} L${a-(a-x)*end/distance} ${b-(b-y)*end/distance}`;
-            if(gpuModel)gpuModel.edges.push({source:e.source,target:e.target,a:[x+(a-x)*start/distance,y+(b-y)*start/distance],b:[a-(a-x)*end/distance,b-(b-y)*end/distance],candidate:!['resolved','declared'].includes(e.evidence),error:scene.overview?e.highlight:affected(e),width:scene.overview?Math.min(5,1+Math.log2(e.count+1)):1.1});
+            if(gpuModel)gpuModel.edges.push({source:e.source,target:e.target,a:[x+(a-x)*start/distance,y+(b-y)*start/distance],b:[a-(a-x)*end/distance,b-(b-y)*end/distance],candidate:!['resolved','declared'].includes(e.evidence),error:scene.overview?e.highlight:affected(e),path:scene.overview?e.path:pathEdge(e),width:scene.overview?Math.min(5,1+Math.log2(e.count+1)):1.1});
             if(fast){elements.edges[edgeIndex++].setAttribute('d',d);continue;}
-            const path=svg('path',{d,class:'edge'+(['resolved','declared'].includes(e.evidence)?'':' candidate')+((scene.overview?e.highlight:affected(e))?' error-edge':''),'marker-end':'url(#layout-arrow)','data-source':e.source,'data-target':e.target});
+            const path=svg('path',{d,class:'edge'+(['resolved','declared'].includes(e.evidence)?'':' candidate')+((scene.overview?e.highlight:affected(e))?' error-edge':'')+((scene.overview?e.path:pathEdge(e))?' path-edge':''),'marker-end':'url(#layout-arrow)','data-source':e.source,'data-target':e.target});
             if(scene.overview){path.setAttribute('data-count',e.count);path.style.setProperty('--edge-weight',String(Math.min(5,1+Math.log2(e.count+1))));}
             path.append(svg('title',{},e.kind+' · '+(scene.overview?labels.layout_overview_cross+': '+e.count:e.evidence||'')));canvas.append(path);elements.edges.push(path);
         }

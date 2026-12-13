@@ -9,7 +9,7 @@ let current=null,history=[],cursor=-1;
 const projectMode=data.projects.length>0, visible=new Set(data.view.projects||data.projects.map(p=>p.id));
 const shown=n=>!projectMode||visible.has(n.project_id);
 const first=()=>data.nodes.find(n=>shown(n)&&(n.kind==='workspace_project'||n.id==='project'))||data.nodes.find(shown);
-const shownEdges=es=>es.filter(e=>shown(nodes.get(e.source))&&shown(nodes.get(e.target)));
+const shownEdges=es=>es.filter(e=>shown(nodes.get(e.source))&&shown(nodes.get(e.target))&&analysis.accept(e));
 // Подсветка — объединение выбранных ошибок; совпадение символов не доказывает причину.
 const logReport=data.logReport, selectedErrors=new Set(), matched=new Set(), candidates=new Set(), ancestors=new Set(), affectedEdges=new Set();
 const edgeIndex=new Map(data.edges.map((e,i)=>[e,i]));
@@ -26,7 +26,7 @@ function render(){const n=nodes.get(current);if(!n)return;const prioritize=es=>s
 if(!layout.draw(n)){
 const canvas=$('graph');canvas.replaceChildren();const defs=svg('defs'),marker=svg('marker',{id:'arrow',markerWidth:7,markerHeight:7,refX:6,refY:3,orient:'auto'});marker.append(svg('path',{d:'M0 0L6 3L0 6Z',fill:'currentColor'}));defs.append(marker);canvas.append(defs);
 canvas.append(svg('text',{x:20,y:24},t.incoming+' ('+ins.length+')'),svg('text',{x:540,y:24},t.outgoing+' ('+outs.length+')'));
-for(const [edges,left] of [[ins,true],[outs,false]]){edges.slice(0,8).forEach((e,i)=>{const other=nodes.get(left?e.source:e.target),y=42+i*53;const x=left?20:540;const d=left?`M240 ${y+21} C260 ${y+21} 260 240 280 240`:`M500 240 C520 240 520 ${y+21} 540 ${y+21}`;canvas.append(svg('path',{d,class:'edge'+(e.evidence==='resolved'||e.evidence==='declared'?'':' candidate')+(affectedEdges.has(edgeIndex.get(e))?' error-edge':''),'marker-end':'url(#arrow)'}));box(canvas,other,x,y);});}
+for(const [edges,left] of [[ins,true],[outs,false]]){edges.slice(0,8).forEach((e,i)=>{const other=nodes.get(left?e.source:e.target),y=42+i*53;const x=left?20:540;const d=left?`M240 ${y+21} C260 ${y+21} 260 240 280 240`:`M500 240 C520 240 520 ${y+21} 540 ${y+21}`;canvas.append(svg('path',{d,class:'edge'+(e.evidence==='resolved'||e.evidence==='declared'?'':' candidate')+(affectedEdges.has(edgeIndex.get(e))?' error-edge':'')+(analysis.marked(e)?' path-edge':''),'marker-end':'url(#arrow)'}));box(canvas,other,x,y);});}
 box(canvas,n,280,219,true);$('limit').textContent=(ins.length>8||outs.length>8)?t.limit:'';}
 
 for(const [id,edges,left] of [['incoming',ins,true],['outgoing',outs,false]]){const items=edges.slice(0,150).map(e=>nodeButton(nodes.get(left?e.source:e.target),[e.kind,e.evidence,e.configuration,e.classpath_index===undefined?undefined:t.classpath_index+'='+e.classpath_index,e.variant_scope===undefined?undefined:t.variant_scope+'='+e.variant_scope,e.dependency_bucket===undefined?undefined:t.dependency_bucket+'='+e.dependency_bucket,e.catalog_alias,e.catalog_key,e.catalog_path,e.catalog_bundle===undefined?undefined:t.catalog_bundle+'='+e.catalog_bundle,e.plugin_apply===undefined?undefined:t.plugin_apply+'='+e.plugin_apply,e.request_count===undefined?undefined:t.request_count+'='+e.request_count,e.requested_group===undefined?undefined:t.requested_group+'='+e.requested_group,e.requested_name===undefined?undefined:t.requested_name+'='+e.requested_name,e.requested_version===undefined?undefined:t.requested_version+'='+e.requested_version,e.dependency_origin===undefined?undefined:t.dependency_origin+'='+e.dependency_origin,e.resolution,e.link_status,e.path,e.line,e.offset===undefined?undefined:'offset='+e.offset+(e.offset_unit?' '+e.offset_unit:''),e.dex_offset===undefined?undefined:'DEX byte='+e.dex_offset,e.opcode===undefined?undefined:'opcode=0x'+e.opcode.toString(16),e.source_line===undefined?undefined:t.source_line+'='+e.source_line,e.source_file,e.line_evidence,e.source_analysis,e.source_edge_index===undefined?undefined:t.source_edge_index+'='+e.source_edge_index,e.analyzer,e.external_reference,e.original_resolution].filter(x=>x!==undefined&&x!=='').join(' · ')));if(!items.length){const li=document.createElement('li');li.textContent=t.empty;items.push(li);}if(edges.length>150){const li=document.createElement('li');li.textContent=t.limit+' · '+edges.length;items.push(li);}$(id).replaceChildren(...items);}
@@ -34,6 +34,7 @@ const details=$('details');details.replaceChildren();for(const k of ['id','kind'
 $('search').addEventListener('input',list);$('home').addEventListener('click',()=>select(first()?.id));$('back').addEventListener('click',()=>{if(cursor>0){cursor--;select(history[cursor],false);}});$('forward').addEventListener('click',()=>{if(cursor<history.length-1){cursor++;select(history[cursor],false);}});
 // При смене фильтра история скрытых узлов сбрасывается; выбранный видимый узел сохраняем.
 function resetVisible(){
+  analysis.invalidate();
   if(current&&shown(nodes.get(current))){history=[current];cursor=0;render();}
   else {current=null;history=[];cursor=-1;const n=first();if(n)select(n.id);else{
     layout.clear();$('layout-overview-collapse').disabled=true;$('layout-overview-notice').textContent='';$('focus-name').textContent=t.empty;$('focus-meta').textContent='';$('graph').replaceChildren();$('details').replaceChildren();$('incoming').replaceChildren();$('outgoing').replaceChildren();$('limit').textContent='';$('coverage').textContent=t.empty;$('layout-overview-scope').textContent=t.empty;$('layout-overview-up').disabled=true;$('layout-overview-home').disabled=true;$('back').disabled=true;$('forward').disabled=true;list();
@@ -92,12 +93,13 @@ if(logReport){
   $('errors-all').addEventListener('click',()=>toggleAll(true));$('errors-none').addEventListener('click',()=>toggleAll(false));
   refreshErrors(null);
 }
-const layout=createStudioLayout({canvas:$('graph'),nodes,incoming,outgoing,shown,select,name,svg,errorClass,affected:e=>affectedEdges.has(edgeIndex.get(e)),labels:t,visibilityKey:()=>JSON.stringify([...visible].sort()),rerender:()=>{if(current)render();},logs:!!logReport});
+const analysis=createStudioAnalysis({nodes,edges:data.edges,outgoing,shown,name,labels:t,current:()=>current,select,changed:()=>{if(current)render();}});
+const layout=createStudioLayout({accept:analysis.accept,pathEdge:analysis.marked,canvas:$('graph'),nodes,incoming,outgoing,shown,select,name,svg,errorClass,affected:e=>affectedEdges.has(edgeIndex.get(e)),labels:t,visibilityKey:()=>JSON.stringify([...visible].sort()),rerender:()=>{if(current)render();},logs:!!logReport});
 if(data.view.focus&&nodes.has(data.view.focus)&&shown(nodes.get(data.view.focus)))select(data.view.focus);
 else if(first())select(first().id);
 else resetVisible();
 
-const savedLayout=createStudioStateControls({labels:t,fingerprint:data.layout_fingerprint,visibility:()=>JSON.stringify([...visible].sort()),
+const savedLayout=createStudioStateControls({labels:t,fingerprint:data.layout_fingerprint,visibility:()=>JSON.stringify([...visible].sort())+(analysis.active()?'|'+analysis.key():''),
   snapshot:()=>layout.snapshot(nodes.get(current)),
   restore:state=>{
     const root=nodes.get(state.focus);
