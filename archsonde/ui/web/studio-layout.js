@@ -8,7 +8,7 @@ function createStudioLayout({canvas, nodes, incoming, outgoing, shown, select, n
     const palette = {project:'project', workspace_project:'project', module_candidate:'module', gradle_project_path:'module',
         file:'file', directory:'file', class:'class', method:'method', field:'method', gradle_artifact:'artifact',
         gradle_artifact_family:'artifact', gradle_artifact_request:'artifact'};
-    let base = [0,0,780,480], view = base.slice(), drag = null;
+    let base = [0,0,780,480], view = base.slice(), scene = null, yaw=.42, pitch=-.28, frame=0;
     mode.value = logs ? 'neighbors' : 'tree';
     if(nodes.size>80)depth.value='1';
     function controls(){
@@ -18,25 +18,15 @@ function createStudioLayout({canvas, nodes, incoming, outgoing, shown, select, n
     }
     function apply(){canvas.setAttribute('viewBox',view.join(' '));}
     function fit(rect=base){base=rect.slice();view=rect.slice();apply();}
-    function zoom(factor){
+    function zoom(factor, anchor){
         const w=Math.max(base[2]/12,Math.min(base[2]*3,view[2]*factor)), h=w*base[3]/base[2];
-        view=[view[0]+(view[2]-w)/2,view[1]+(view[3]-h)/2,w,h];apply();
+        const p=anchor||{x:view[0]+view[2]/2,y:view[1]+view[3]/2};
+        view=[p.x-(p.x-view[0])*w/view[2],p.y-(p.y-view[1])*h/view[3],w,h];apply();
     }
     $('layout-zoom-in').addEventListener('click',()=>zoom(.8));
     $('layout-zoom-out').addEventListener('click',()=>zoom(1.25));
-    $('layout-fit').addEventListener('click',()=>fit());
+    $('layout-fit').addEventListener('click',()=>scene?fit(contentRect(projected(),scene.tree)):fit());
     for(const control of [mode,depth,relation])control.addEventListener('change',()=>{controls();rerender();});
-    canvas.addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();zoom(e.deltaY<0?.8:1.25);},{passive:false});
-    canvas.addEventListener('pointerdown',e=>{
-        if(e.button!==0 || e.target.closest('g[data-id]'))return;
-        drag={id:e.pointerId,x:e.clientX,y:e.clientY,view:view.slice()};canvas.setPointerCapture(e.pointerId);
-    });
-    canvas.addEventListener('pointermove',e=>{
-        if(!drag||drag.id!==e.pointerId)return;
-        const rect=canvas.getBoundingClientRect(), scale=Math.min(rect.width/view[2],rect.height/view[3]);
-        if(scale>0){view=[drag.view[0]-(e.clientX-drag.x)/scale,drag.view[1]-(e.clientY-drag.y)/scale,view[2],view[3]];apply();}
-    });
-    for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,()=>{drag=null;});
     controls();
     const kind=n=>Object.hasOwn(palette,n.kind)?palette[n.kind]:'other';
     const usable=e=>nodes.has(e.source)&&nodes.has(e.target)&&shown(nodes.get(e.source))&&shown(nodes.get(e.target));
@@ -54,7 +44,8 @@ function createStudioLayout({canvas, nodes, incoming, outgoing, shown, select, n
                 if(levels.has(other))continue;
                 if(ids.length>=limit){truncated=true;continue;}
                 levels.set(other,level+1);ids.push(other);
-                if(tree){links.push(e);if(!children.has(id))children.set(id,[]);children.get(id).push(other);}
+                if(tree)links.push(e);
+                if(!children.has(id))children.set(id,[]);children.get(id).push(other);
             }
         }
         if(!tree){
@@ -88,7 +79,7 @@ function createStudioLayout({canvas, nodes, incoming, outgoing, shown, select, n
         }
         for(const [level,ids] of groups){
             ids.sort((a,b)=>kind(nodes.get(a)).localeCompare(kind(nodes.get(b)))||a.localeCompare(b));
-            const r=Math.min(285,100+level*60);
+            const r=Math.min(285,100+level*60+Math.max(0,ids.length-8)*2);
             ids.forEach((id,i)=>{const angle=2*Math.PI*i/ids.length;pos.set(id,[550+r*1.5*Math.cos(angle),340+r*Math.sin(angle)]);});
         }
         // Small deterministic force relaxation, bounded by node and edge limits.
@@ -112,11 +103,44 @@ function createStudioLayout({canvas, nodes, incoming, outgoing, shown, select, n
         const w=Math.max(580,right-left),h=Math.max(380,bottom-top);
         return {pos,rect:[(left+right-w)/2,(top+bottom-h)/2,w,h]};
     }
+    function contentRect(pos,tree=false){
+        const xs=[...pos.values()].map(p=>p[0]),ys=[...pos.values()].map(p=>p[1]);
+        const left=Math.min(...xs)-110,right=Math.max(...xs)+110,top=Math.min(...ys)-65,bottom=Math.max(...ys)+65;
+        const w=Math.max(tree?780:580,right-left),h=Math.max(tree?480:380,bottom-top);
+        return [(left+right-w)/2,(top+bottom-h)/2,w,h];
+    }
+    function project(p){
+        const [x,y,z=0]=p, a=x-550,b=y-340,c=Math.cos(yaw),s=Math.sin(yaw),u=Math.cos(pitch),v=Math.sin(pitch);
+        const q=-a*s+z*c;
+        return [550+a*c+z*s,340+b*u-q*v,b*v+q*u];
+    }
+    function projected(){return new Map([...scene.pos].map(([id,p])=>[id,scene.spatial?project(p):p]));}
+    function schedule(){if(!frame)frame=requestAnimationFrame(()=>{frame=0;if(scene)paint();});}
+    function move(id,dx,dy,branch){
+        if(!scene||!scene.pos.has(id))return;
+        const selected=new Set([id]), queue=[id];
+        if(branch)for(let i=0;i<queue.length;i++){
+            const children=scene.tree?(scene.graph.children.get(queue[i])||[]):(outgoing.get(queue[i])||[]).filter(e=>e.kind==='contains').map(e=>e.target);
+            for(const child of children)if(scene.pos.has(child)&&!selected.has(child)){selected.add(child);queue.push(child);}
+        }
+        const c=Math.cos(yaw),s=Math.sin(yaw),u=Math.cos(pitch),v=Math.sin(pitch);
+        const delta=scene.spatial?[c*dx+s*v*dy,u*dy,s*dx-c*v*dy]:[dx,dy,0];
+        for(const key of selected){const p=scene.pos.get(key);p[0]+=delta[0];p[1]+=delta[1];if(scene.spatial)p[2]+=delta[2];}
+        schedule();
+    }
+    const pointer=createStudioPointer({canvas,nodes,outgoing,incoming,shown,name,labels,getView:()=>view.slice(),setView:v=>{view=v;apply();},zoom,move,
+        rotate:(dx,dy)=>{yaw+=dx*.009;pitch=Math.max(-1.45,Math.min(1.45,pitch+dy*.009));schedule();},is3d:()=>!!scene?.spatial,canMove:()=>!!scene});
     function draw(root){
-        controls();
-        if(mode.value==='neighbors'){fit([0,0,780,480]);return false;}
-        const tree=mode.value==='tree', graph=collect(root,tree), {pos,rect}=tree?treePositions(root,graph):networkPositions(root,graph);
-        canvas.replaceChildren();fit(rect);
+        controls();pointer.clear();
+        if(mode.value==='neighbors'){scene=null;fit([0,0,780,480]);return false;}
+        const tree=mode.value==='tree', spatial=mode.value==='space', graph=collect(root,tree), {pos,rect}=tree?treePositions(root,graph):networkPositions(root,graph);
+        if(spatial){yaw=.42;pitch=-.28;for(const [id,p] of pos)p.push(graph.levels.get(id)*100-100);}
+        scene={root,tree,spatial,graph,pos};
+        fit(spatial?contentRect(projected()):rect);paint();return true;
+    }
+    function paint(){
+        const {root,tree,spatial,graph}=scene,pos=projected();
+        canvas.replaceChildren();
         const defs=svg('defs'),marker=svg('marker',{id:'layout-arrow',markerWidth:7,markerHeight:7,refX:6,refY:3,orient:'auto'});
         marker.append(svg('path',{d:'M0 0L6 3L0 6Z',fill:'currentColor'}));defs.append(marker);canvas.append(defs);
         for(const e of graph.links){
@@ -127,16 +151,29 @@ function createStudioLayout({canvas, nodes, incoming, outgoing, shown, select, n
             const path=svg('path',{d,class:'edge'+(['resolved','declared'].includes(e.evidence)?'':' candidate')+(affected(e)?' error-edge':''),'marker-end':'url(#layout-arrow)','data-source':e.source,'data-target':e.target});
             path.append(svg('title',{},e.kind+' · '+(e.evidence||'')));canvas.append(path);
         }
-        for(const id of graph.ids){
+        const placed=[], circles=[...pos.values()];
+        function labelPosition(x,y,label,r){
+            const w=label.length*7.7+10,h=19;
+            for(const [a,b] of [[x,y+r+18],[x,y-r-9],[x+w/2+r+7,y+5],[x-w/2-r-7,y+5]]){
+                const box=[a-w/2,b-h,a+w/2,b+4];
+                if(placed.some(p=>p[0]<box[2]&&p[2]>box[0]&&p[1]<box[3]&&p[3]>box[1])||circles.some(p=>p[0]>box[0]-10&&p[0]<box[2]+10&&p[1]>box[1]-10&&p[1]<box[3]+10))continue;
+                placed.push(box);return [a,b];
+            }
+            return null;
+        }
+        const order=spatial?[...graph.ids].sort((a,b)=>pos.get(a)[2]-pos.get(b)[2]):graph.ids;
+        for(const id of order){
             const n=nodes.get(id),[x,y]=pos.get(id),g=svg('g',{'data-id':id,tabindex:0,role:'button','aria-label':name(n),class:'layout-node kind-'+kind(n)});
             const cls='layout-shape '+(id===root.id?'layout-selected ':'')+errorClass(n);
-            g.append(tree?svg('rect',{x:x-90,y:y-22,width:180,height:44,rx:9,class:cls}):svg('circle',{cx:x,cy:y,r:id===root.id?17:10,class:cls}));
+            const radius=id===root.id?17:10;
+            if(!tree)g.append(svg('circle',{cx:x,cy:y,r:radius+6,class:'layout-halo'}));
+            g.append(tree?svg('rect',{x:x-90,y:y-22,width:180,height:44,rx:9,class:cls}):svg('circle',{cx:x,cy:y,r:radius,class:cls}));
             const title=name(n),label=title.length>23?title.slice(0,22)+'…':title;
-            g.append(svg('title',{},title),svg('text',{x,y:tree?y+5:y+28,'text-anchor':'middle',class:'layout-label'},label));
+            const labelAt=tree?[x,y+5]:labelPosition(x,y,label,radius);
+            if(labelAt)g.append(svg('text',{x:labelAt[0],y:labelAt[1],'text-anchor':'middle',class:'layout-label'},label));
             g.addEventListener('click',()=>select(id));g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();select(id);}});canvas.append(g);
         }
         $('limit').textContent=labels.layout_shown+': '+graph.ids.length+' / '+graph.links.length+(graph.truncated?' · '+labels.limit:'')+(tree&&graph.ids.length===1?' · '+labels.layout_no_children:'');
-        return true;
     }
     return {draw};
 }
