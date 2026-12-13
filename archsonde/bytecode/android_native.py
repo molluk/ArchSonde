@@ -5,8 +5,8 @@ from pathlib import Path
 import re
 import zipfile
 from .native import ABI, MAX_FILE, MAX_TOTAL, MAX_LIBS, native_graph
+from .artifact_snapshot import MAX_PACKAGE
 
-MAX_PACKAGE = 512 * 1024 * 1024
 MAX_ENTRIES = 20000
 PART = re.compile(r'[A-Za-z0-9_.+-]{1,255}\Z')
 
@@ -67,6 +67,8 @@ def android_jni_graph(path, abi, include_calls=False):
         raise ValueError('Expected APK/AAB and supported ABI')
     before = package_digest(path)
     graph = binary_graph(path, include_calls)
+    if graph['artifact_sha256'] != before:
+        raise ValueError('Android package changed during analysis')
     result = native_graph(graph, packaged=package_libraries(path, abi, graph), abi=abi)
     if package_digest(path) != before:
         raise ValueError('Android package changed during analysis')
