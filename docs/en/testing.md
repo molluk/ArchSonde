@@ -308,3 +308,5 @@ Chromium/Playwright checks in /tmp/as-ux03 on standalone HTML reconstructed from
 ### E01 — ecosystem interaction and agent audit acceptance
 - E01-01: isolated copied Python traversal/SCC routines, seven tests passed, including a 50,000-node DAG and ring. Full repository regression OPEN.
 - E01-02: workspace typed contracts, CLI/MCP parity, desktop form and real multi-app snapshot integration: OPEN; synthetic regression cases added, not executed.
+
+- E02-01: literal Android identity, manifest filter boundaries, package APIs, graph export and safety regressions added; repository acceptance OPEN.

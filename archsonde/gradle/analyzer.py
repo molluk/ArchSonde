@@ -14,6 +14,7 @@ from archsonde.gradle.versions import attach_version_groups
 from archsonde.gradle.custom_roots import custom_roots, attach_custom_roots, MAX_ROOTS
 from archsonde.gradle.variants import parse_variants, attach_variants
 from archsonde.gradle.root_replacements import parse_root_replacements, attach_root_replacements
+from archsonde.gradle.android_manifest import attach_android_contracts, literal_identity
 
 MAX_SCRIPT = 1024 * 1024
 PROJECT_PATH = re.compile(r":[A-Za-z0-9_.-]+(?::[A-Za-z0-9_.-]+)*\Z")
@@ -222,6 +223,7 @@ def gradle_graph(root: Path) -> dict:
     root_declarations = []
     root_replacement_models = []
     variant_models = []
+    android_identities = {}
     if len(settings) == 1 and (text := read(settings[0])) is not None:
         settings_tokens = tokens(text)
         conventional = not any(t.kind == "identifier" and t.value in {"projectDir", "includeBuild", "buildFileName"} for t in settings_tokens)
@@ -315,6 +317,8 @@ def gradle_graph(root: Path) -> dict:
             if source:
                 edge(source, target, "candidate_depends_on", "inferred", rel, line, configuration=config)
         script_tokens = tokens(text)
+        if sum((path.parent / name).as_posix() in files for name in ('build.gradle', 'build.gradle.kts')) == 1:
+            android_identities[parent] = literal_identity(script_tokens)
         if source:
             single_script = sum((path.parent / name).as_posix() in files for name in ('build.gradle', 'build.gradle.kts')) == 1
             operations = []
@@ -382,4 +386,5 @@ def gradle_graph(root: Path) -> dict:
             edge(source, key, 'candidate_requests_plugin', 'inferred', rel, line, **extra)
     graph = attach_custom_roots(attach_source_sets(graph), root_declarations)
     graph = attach_root_replacements(graph, root_replacement_models)
-    return attach_variants(attach_version_groups(graph), variant_models)
+    graph = attach_variants(attach_version_groups(graph), variant_models)
+    return attach_android_contracts(graph, root, tokens, android_identities)
