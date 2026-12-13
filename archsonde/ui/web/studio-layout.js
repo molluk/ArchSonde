@@ -10,7 +10,7 @@ function createStudioLayout({canvas, nodes, incoming, outgoing, shown, select, n
     const palette = {project:'project', workspace_project:'project', module_candidate:'module', gradle_project_path:'module',
         file:'file', directory:'file', class:'class', method:'method', field:'method', gradle_artifact:'artifact',
         gradle_artifact_family:'artifact', gradle_artifact_request:'artifact'};
-    let overview=null, overviewKey=null;
+    let overview=null, overviewKey=null, pendingState=null;
     let base = [0,0,780,480], view = base.slice(), scene = null, yaw=.42, pitch=-.28, frame=0;
     mode.value = logs ? 'neighbors' : 'tree';
     if(nodes.size>80)depth.value='1';
@@ -162,9 +162,42 @@ function createStudioLayout({canvas, nodes, incoming, outgoing, shown, select, n
         }
         return {pos,rings};
     }
+    function snapshot(root){
+        if(!root||(!scene&&mode.value!=='neighbors'))return null;
+        return {focus:root.id,mode:mode.value,depth:depth.value,relation:relation.value,inline:inline.checked,
+            base:base.slice(),view:view.slice(),yaw,pitch,positions:scene?[...scene.pos].map(([id,p])=>[id,p.slice()]):[],
+            overview:scene?.overview?overview.snapshot():null};
+    }
+    function restore(state,root){
+        // Build the expected frontier before committing any controls or coordinates.
+        if(!root||!shown(root))return false;
+        let candidate=null,graph=null;
+        const old=[depth.value,relation.value];
+        try{
+            depth.value=state.depth;relation.value=state.relation;
+            if(state.mode==='overview'){
+                candidate=createStudioOverview({nodes,outgoing,shown,name,labels,affected,limit,edgeLimit});
+                if(!candidate.restore(state.overview,state.inline))return false;
+                graph=candidate.view(state.inline);
+            }else if(state.mode!=='neighbors'){
+                graph=collect(root,['tree','space-tree'].includes(state.mode));
+            }
+            const expected=new Set(graph?.ids||[]);
+            if(state.positions.length!==expected.size||state.positions.some(([id])=>!expected.has(id)))return false;
+        }finally{[depth.value,relation.value]=old;}
+        mode.value=state.mode;depth.value=state.depth;relation.value=state.relation;inline.checked=state.inline;
+        overview=candidate;overviewKey=visibilityKey();overviewNotice='';scene=null;pendingState=state;
+        return true;
+    }
+    function finishRestore(){
+        if(!pendingState)return;
+        const state=pendingState;pendingState=null;
+        if(scene)scene.pos=new Map(state.positions.map(([id,p])=>[id,p.slice()]));
+        base=state.base.slice();view=state.view.slice();yaw=state.yaw;pitch=state.pitch;apply();
+    }
     function draw(root){
         controls();pointer.clear();
-        if(mode.value==='neighbors'){scene=null;fit([0,0,780,480]);return false;}
+        if(mode.value==='neighbors'){scene=null;fit([0,0,780,480]);finishRestore();return false;}
         if(mode.value==='overview'){
             const key=visibilityKey();
             const changed=!overview||overviewKey!==key;
@@ -180,13 +213,13 @@ function createStudioLayout({canvas, nodes, incoming, outgoing, shown, select, n
             const {pos,rings}=inline.checked?overviewPositions(graph,previous):spatialPositions(graph);
             if(!previous){yaw=.42;pitch=-.65;}
             scene={root,tree:false,spatial:true,overview:true,inline:inline.checked,graph,pos,rings};
-            if(!previous)fit(contentRect(projected()));paint();return true;
+            if(!previous)fit(contentRect(projected()));finishRestore();paint();return true;
         }
         const tree=['tree','space-tree'].includes(mode.value), spatial=['space','space-tree'].includes(mode.value), graph=collect(root,tree);
         const {pos,rect,rings}=spatial?spatialPositions(graph):tree?treePositions(root,graph):networkPositions(root,graph);
         if(spatial){yaw=.42;pitch=-.65;}
         scene={root,tree,spatial,graph,pos,rings};
-        fit(spatial?contentRect(projected()):rect);paint();return true;
+        fit(spatial?contentRect(projected()):rect);finishRestore();paint();return true;
     }
     function paint(){
         const {root,tree,spatial,graph}=scene,pos=projected(), flatTree=tree&&!spatial;
@@ -242,5 +275,5 @@ function createStudioLayout({canvas, nodes, incoming, outgoing, shown, select, n
         }
         $('limit').textContent=labels.layout_shown+': '+graph.ids.length+' / '+graph.links.length+(scene.overview?' / '+graph.edgePairs+' · '+labels.layout_overview_cross+': '+graph.cross+' · '+labels.layout_overview_internal+': '+graph.internal:'')+(graph.truncated?' · '+labels.limit:'')+(tree&&graph.ids.length===1?' · '+labels.layout_no_children:'');
     }
-    return {draw,clear:()=>{scene=null;overview=null;overviewNotice='';pointer.clear();},reveal:id=>{if(mode.value==='overview'&&overview&&overviewKey===visibilityKey()){overviewNotice='';overview.reveal(id,inline.checked);}}};
+    return {draw,snapshot,restore,clear:()=>{scene=null;overview=null;pendingState=null;overviewNotice='';pointer.clear();},reveal:id=>{if(mode.value==='overview'&&overview&&overviewKey===visibilityKey()){overviewNotice='';overview.reveal(id,inline.checked);}}};
 }

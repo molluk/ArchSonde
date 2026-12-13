@@ -96,3 +96,13 @@ const layout=createStudioLayout({canvas:$('graph'),nodes,incoming,outgoing,shown
 if(data.view.focus&&nodes.has(data.view.focus)&&shown(nodes.get(data.view.focus)))select(data.view.focus);
 else if(first())select(first().id);
 else resetVisible();
+
+const savedLayout=createStudioStateControls({labels:t,fingerprint:data.layout_fingerprint,visibility:()=>JSON.stringify([...visible].sort()),
+  snapshot:()=>layout.snapshot(nodes.get(current)),
+  restore:state=>{
+    const root=nodes.get(state.focus);
+    if(!root||!shown(root)||!layout.restore(state,root))return false;
+    // Restore the selected node without search-driven drill-down overriding the saved scope.
+    current=root.id;history=[current];cursor=0;render();return true;
+  }});
+savedLayout.autoRestore();

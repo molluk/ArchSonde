@@ -38,3 +38,8 @@ svg .kind-cluster circle.layout-shape{stroke:#d2bcff;stroke-width:2.5;stroke-das
 #layout-overview-notice{color:var(--ink)}
 .canvas #graph .cluster-guide{stroke:var(--kind,#8357d9);stroke-width:1.2;stroke-dasharray:2 6;opacity:.35;pointer-events:none}
 svg g[data-expanded=true] circle.layout-shape{fill:var(--panel);stroke:#b99af7;stroke-dasharray:none;stroke-width:3}
+
+#layout-state-details{margin:.5rem 0;color:var(--muted);font-size:.85rem}
+#layout-state-details summary{cursor:pointer;color:var(--ink)}
+#layout-state-json{display:block;width:100%;resize:vertical;min-height:3rem;background:var(--node);color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:.4rem;font:inherit;font-family:ui-monospace,monospace}
+#layout-state-status{margin:.35rem 0;overflow-wrap:anywhere}

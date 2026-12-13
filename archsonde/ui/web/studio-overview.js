@@ -3,7 +3,8 @@
 'use strict';
 function createStudioOverview({nodes,outgoing,shown,name,labels,affected,limit=80,edgeLimit=240}){
     // A display partition, never a modification of the analyzed graph.
-    const visible=[...nodes.values()].filter(shown).sort((a,b)=>a.id.localeCompare(b.id));
+    const cmp=(a,b)=>a<b?-1:a>b?1:0;
+    const visible=[...nodes.values()].filter(shown).sort((a,b)=>cmp(a.id,b.id));
     const real=new Set(visible.map(n=>n.id)), groups=new Map(), parents=new Map(), moduleOf=new Map();
     const moduleKinds=new Set(['module_candidate','gradle_project_path']);
     const queue=visible.filter(n=>moduleKinds.has(n.kind)).map(n=>n.id);
@@ -46,7 +47,7 @@ function createStudioOverview({nodes,outgoing,shown,name,labels,affected,limit=8
     }
     // Recursively partition oversized sibling lists; every node remains reachable.
     function finish(g){
-        g.children.sort((a,b)=>{const x=groups.get(a)||nodes.get(a),y=groups.get(b)||nodes.get(b);return Number(groups.has(b))-Number(groups.has(a))||name(x).localeCompare(name(y))||a.localeCompare(b);});
+        g.children.sort((a,b)=>{const x=groups.get(a)||nodes.get(a),y=groups.get(b)||nodes.get(b);return Number(groups.has(b))-Number(groups.has(a))||cmp(name(x),name(y))||cmp(a,b);});
         for(const id of g.children)if(groups.has(id))finish(groups.get(id));
         if(g.children.length>limit){
             const children=g.children.slice(), size=Math.ceil(children.length/limit);
@@ -110,6 +111,16 @@ function createStudioOverview({nodes,outgoing,shown,name,labels,affected,limit=8
         }
         scope=groups.get(parents.get(id));expanded.clear();
     }
+    function restore(state,inline){
+        if(!state||!groups.has(state.scope)||!Array.isArray(state.expanded)||state.expanded.length>limit||(!inline&&state.expanded.length))return false;
+        if(new Set(state.expanded).size!==state.expanded.length)return false;
+        const oldScope=scope, oldExpanded=[...expanded];
+        scope=groups.get(state.scope);expanded.clear();
+        for(const id of state.expanded){
+            if(!toggle(id)){scope=oldScope;expanded.clear();for(const old of oldExpanded)expanded.add(old);return false;}
+        }
+        return true;
+    }
     function view(inline=false){
         const state=frontier(inline), representative=new Map(), pairs=new Map();
         // Expanded anchors are controls, not endpoints: only the disjoint leaves own graph members.
@@ -133,7 +144,7 @@ function createStudioOverview({nodes,outgoing,shown,name,labels,affected,limit=8
         const links=[...pairs.values()].sort((a,b)=>Number(b.highlight)-Number(a.highlight)||b.count-a.count||a.source.localeCompare(b.source)||a.target.localeCompare(b.target)).slice(0,edgeLimit).map(e=>({...e,kind:[...e.kinds].sort().join(', ')}));
         return {...state,links,truncated:pairs.size>edgeLimit,edgePairs:pairs.size,internal,cross,total:scope.members.length,scopeName:scope.name};
     }
-    return {view,lookup,isGroup:id=>groups.has(id),enter:id=>{if(!scope.children.includes(id)||!groups.has(id))return false;scope=groups.get(id);expanded.clear();return true;},
+    return {view,restore,snapshot:()=>({scope:scope.id,expanded:[...expanded]}),lookup,isGroup:id=>groups.has(id),enter:id=>{if(!scope.children.includes(id)||!groups.has(id))return false;scope=groups.get(id);expanded.clear();return true;},
         up:()=>{if(scope===root)return false;scope=groups.get(parents.get(scope.id));expanded.clear();return true;},
         home:()=>{scope=root;expanded.clear();},reveal,toggle,collapseAll:()=>expanded.clear(),hasExpanded:()=>expanded.size>0,atRoot:()=>scope===root};
 }

@@ -219,3 +219,6 @@ Levels follow existing traversal edges. Local limits 80/240 remain. A synthetic 
 
 ### Studio UX-05 — in-place expansion
 - Optional Expand on map mode keeps cluster anchors and surrounding nodes in one scene; click again or Collapse all to close branches. Shift-drag moves visible descendants. Camera and existing world positions are preserved during in-place changes within a scope. Only disjoint leaf groups represent original nodes when aggregating edges; dotted guides are visual grouping only. Expansion is atomic within the 80-node budget; separate drill-down remains available. Positions are not persisted across reloads. Browser acceptance remains open.
+
+### Studio UX-06 — saved layout state
+- Explicit local save and automatic restore on reopening the same graph with the same project filter; manual restore and forget; portable JSON export/import. Versioned state includes selected node, layout mode, depth, relation, camera, visible coordinates, overview scope and expanded groups. Exact graph/language fingerprint and frontier validation reject stale or malformed state before changing the scene. Browser storage may be unavailable for file URLs; use JSON then. Closed branches and other scenes are not included. Browser acceptance remains open.

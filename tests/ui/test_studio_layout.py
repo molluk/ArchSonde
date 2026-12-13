@@ -280,3 +280,52 @@ class StudioLayoutTests(unittest.TestCase):
         p.locator('#graph g[data-cluster]').first.press('Enter')
         self.assertEqual(p.locator('#graph g[data-id]').count(),79)
         self.assertEqual(self.errors,[])
+
+    def test_layout_state_json_roundtrip_and_rejection(self):
+        import json
+        self.open(demo_graph());p=self.page
+        p.locator('#layout-mode').select_option('overview')
+        p.locator('#layout-overview-inline').check()
+        p.locator('#graph g[data-cluster]').filter(has=p.locator('title',has_text=':app')).press('Enter')
+        p.locator('#layout-zoom-in').click()
+        before=self.world_positions()
+        camera=p.locator('#graph').get_attribute('viewBox')
+        p.locator('#layout-state-details summary').click()
+        p.locator('#layout-state-export').click()
+        raw=p.locator('#layout-state-json').input_value()
+        p.locator('#layout-mode').select_option('tree')
+        p.locator('#layout-state-import').click()
+        self.assertEqual(p.locator('#layout-mode').input_value(),'overview')
+        self.assertEqual(self.world_positions(),before)
+        self.assertEqual(p.locator('#graph').get_attribute('viewBox'),camera)
+        self.assertGreater(p.locator('#graph g[data-expanded=true]').count(),0)
+        broken=json.loads(raw);broken['positions'][0][0]='missing-node'
+        p.locator('#layout-state-json').fill(json.dumps(broken))
+        p.locator('#layout-state-import').click()
+        self.assertEqual(self.world_positions(),before)
+        self.assertIn('studio_layout_state_invalid',p.locator('#layout-state-status').inner_text())
+        self.assertEqual(self.errors,[])
+
+    def test_layout_state_local_file_reload(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        with TemporaryDirectory() as folder:
+            report=Path(folder)/'studio.html'
+            report.write_text(render_studio(demo_graph(),str),encoding='utf-8')
+            p=self.page;p.goto(report.as_uri())
+            p.locator('#layout-mode').select_option('space-tree')
+            p.locator('#layout-depth').select_option('4')
+            p.locator('#layout-zoom-in').click()
+            before=self.world_positions();camera=p.locator('#graph').get_attribute('viewBox')
+            p.locator('#layout-state-details summary').click()
+            p.locator('#layout-state-save').click()
+            self.assertIn('studio_layout_state_saved',p.locator('#layout-state-status').inner_text())
+            p.reload()
+            self.assertEqual(p.locator('#layout-mode').input_value(),'space-tree')
+            self.assertEqual(self.world_positions(),before)
+            self.assertEqual(p.locator('#graph').get_attribute('viewBox'),camera)
+            p.locator('#layout-state-details summary').click()
+            p.locator('#layout-state-forget').click()
+            p.reload()
+            self.assertEqual(p.locator('#layout-mode').input_value(),'tree')
+            self.assertEqual(self.errors,[])
