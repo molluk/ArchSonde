@@ -79,7 +79,9 @@ def class_parameter_bounds(values):
 
 
 def scoped_methods(nodes, edges):
-    """Прямые методы generic-класса получают его scope; методы затеняют имена.
+    """Прямые методы generic-класса получают его scope.
+    Одноимённые параметры неразличимы в debug rendering; при конфликте
+    ограничений блокируем только проекции, использующие это имя.
 
     Вложенные классы под generic/unsupported владельцем пока исключены:
     без семантического подтверждения нельзя переносить параметры внешнего класса.
@@ -108,6 +110,10 @@ def scoped_methods(nodes, edges):
                 continue
             if parent in scopes:
                 inherited = scopes[parent]
-                yield node, dict(node, kotlin_type_parameter_bounds={**inherited, **local}), inherited
+                effective = {**inherited, **local}
+                for name in inherited.keys() & local.keys():
+                    if inherited[name] != local[name]:
+                        effective[name] = ''
+                yield node, dict(node, kotlin_type_parameter_bounds=effective), inherited
             else:
                 yield node, node, None
