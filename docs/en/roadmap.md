@@ -181,3 +181,14 @@ JVM-01: opt-in observed Gradle assemble workflow implemented (observe-build CLI/
 JVM-01: initial mapping-aware K2 correlation implemented via existing mapping and compare operations. Kotlin mangled names with hyphens are accepted by the mapping parser; explicit supported original tuples are indexed separately from residual tuples, including mapped parameter/return classes. Mapped mode never falls back to residual names, even when no alias is available. Unsupported R8 metadata suppresses method matching; no full Retrace or residual signature support. 32/32 isolated tests passed including 8 new mapping scenarios and a shipped DEX reader integration with synthetic DEX bytes. Next: scoped support for R8 synthesized/residual-signature metadata, real R8 fixture acceptance, then source-to-bytecode candidate edges. Existing Gradle/K2/desktop integration gates remain pending where not previously executed.
 
 Developer Preview checkpoint: prioritize hands-on usability alongside JVM-01. Demo and single-step real project exploration are now exposed in the shared CLI/desktop registry; run local acceptance on developer projects before claiming preview readiness. Continue residual-signature/inlining and candidate edges separately.
+
+### Developer Preview — Studio UX-01
+
+- [x] Top-down structure and call trees.
+- [x] Bounded force-directed network with kind colors and directed edges.
+- [x] Layout switching, depth, zoom, pan, fit and keyboard navigation.
+- [ ] Global project map with module/package grouping and collapsible groups.
+- [ ] Node/edge filters, minimap, saved layout state.
+- [ ] Source ↔ Bytecode visual candidate links, coverage and provenance.
+- [ ] Acceptance on large real Android projects and interaction performance.
+Graphify is a UX reference (interactive network and color groups), not an external analysis engine. Continue JVM-01 independently. Current network is a bounded focused neighborhood, not community detection; limits 80/240. Four new browser tests passed.
