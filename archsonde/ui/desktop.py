@@ -218,6 +218,8 @@ def launch(tr, language, fallback, locale_dir=None, languages=()):
                     def browse(var=var, name=name, multi=multi):
                         if name in ('--output', 'destination'):
                             value = filedialog.asksaveasfilename()
+                        elif name == 'metadata' and current[0] == 'prepare-build-evidence':
+                            value = filedialog.asksaveasfilename(initialfile='output-metadata.json', defaultextension='.json')
                         elif name in ('--kotlin-home', '--classpath-root'):
                             value = filedialog.askdirectory()
                         elif name in ('--library', '--native-library'):
@@ -243,7 +245,7 @@ def launch(tr, language, fallback, locale_dir=None, languages=()):
                             except ValueError:
                                 messagebox.showerror('ArchSonde', tr('gui_invalid') + ': ' + name)
                                 return
-                        elif name == 'path' and current[0] in ('classpath', 'collect-classpath', 'collect-resolution', 'capture-build-evidence'):
+                        elif name == 'path' and current[0] in ('classpath', 'collect-classpath', 'collect-resolution', 'capture-build-evidence', 'prepare-build-evidence'):
                             value = filedialog.askdirectory()
                         elif name == 'path' and current[0] == 'jvm':
                             value = filedialog.askopenfilename(filetypes=[('JVM', '*.class *.jar *.aar')])
