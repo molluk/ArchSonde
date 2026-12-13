@@ -185,3 +185,13 @@ class KotlinProtocolTests(unittest.TestCase):
             with self.subTest(extra=extra), self.assertRaises(ValueError):
                 self.parse(CLEAN,(*base,*extra))
         with self.assertRaises(ValueError): self.parse(PARTIAL,row)
+
+    def test_extended_mangling_scopes(self):
+        base = (*METHOD, 'demo.run', 'kotlin/Unit', 'regular', 'function_kind')
+        for scope in ('public_member_unannotated','internal_top_level_unannotated','internal_member_unannotated'):
+            row = (*base,scope,'mangling_scope')
+            self.assertEqual(fir_type_metadata(self.parse(CLEAN,row)[-1],'2.2.20')['kotlin_mangling_scope'],scope)
+            with self.assertRaises(ValueError):
+                self.parse(CLEAN,(*row,'other','explicit_jvm_name'))
+            with self.assertRaises(ValueError):
+                self.parse(PARTIAL,row)
