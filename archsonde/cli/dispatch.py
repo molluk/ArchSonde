@@ -218,6 +218,12 @@ def main(argv=None) -> int:
         elif args.command == "toolchains":
             overrides = dict(item.split("=", 1) for item in args.tool)
             result = inventory(args.probe, overrides, args.kotlin_home)
+        elif args.command == "file-commits":
+            params = dict(limit=args.limit,offset=args.offset)
+            for key in ("author","query"):
+                if getattr(args,key) is not None:
+                    params[key]=getattr(args,key)
+            result=SnapshotTools(load_graph(args.graph)).invoke("list_file_commits",params)
         elif args.command == "file-history":
             result = file_history(args.path, args.file, args.ref, args.limit)
             if args.html:

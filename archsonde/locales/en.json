@@ -562,5 +562,8 @@
     "history_refs": "Refs",
     "history_author_date": "Author date",
     "history_omitted": "Parents outside view",
-    "history_text_truncated": "Metadata shortened"
+    "history_text_truncated": "Metadata shortened",
+    "cli_file_commits": "List commits from a saved file history",
+    "cli_history_author": "Exact author name",
+    "cli_history_query": "Search commit subject, SHA or refs"
 }

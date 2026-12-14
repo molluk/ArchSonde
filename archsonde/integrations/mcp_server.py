@@ -33,7 +33,7 @@ TOOLS = [
     tool('list_android_dispatches', 'List straight-line Activity/Service Intent dispatch candidates and service handler status; follow edges via get_neighbors. Not runtime delivery.', {'package': STR, 'project': STR, 'operation': {'type':'string','enum':['all','startActivity','startService','startForegroundService','stopService'],'default':'all'}, 'service_status': {'type':'string','enum':['all','not_linked','unverified_dispatch','unsupported_route','unresolved_service','wrong_component_type','unmatched_class','ambiguous_class','no_direct_handler','ambiguous_handler','budget_exceeded','handler_candidates'],'default':'all'}, 'status': {'type': 'string', 'enum': ['all','lexical_candidate','dispatch_candidate','ambiguous_dispatch','unmatched_dispatch','unverified_steps','budget_exceeded'], 'default': 'all'}, 'limit': LIMIT, 'offset': OFFSET}),
     tool('review_android_dispatch', 'Compare final recorded extras against reachable receiver getter candidates for one dispatch. Missing observations are not defects. Paginate by offset.', {'dispatch': STR, 'limit': LIMIT, 'offset': OFFSET}, ('dispatch',)),
     tool('list_android_provider_requests', 'List candidate ContentResolver requests and manifest authority matches; no URI paths or payloads, access unverified.', {'authority': STR, 'project': STR, 'handler_status': {'type': 'string', 'enum': ['all','not_linked','unverified_provider','unsupported_operation','unmatched_class','ambiguous_class','no_direct_handler','ambiguous_handler','budget_exceeded','handler_candidates'], 'default': 'all'}, 'status': {'type': 'string', 'enum': ['all','not_linked','provider_candidate','unverified_api','unmatched_authority','ambiguous_authority','same_project','budget_exceeded'], 'default': 'all'}, 'limit': LIMIT, 'offset': OFFSET}),
-    tool('list_file_commits', 'List commit metadata from an explicitly selected Git file history snapshot, in topological order. Body omitted; inspect exact SHA with get_neighbors. No live Git access.', {'author': STR, 'query': STR, 'limit': LIMIT, 'offset': OFFSET}),
+    tool('list_file_commits', 'List commit metadata from an explicitly selected Git file history snapshot, in topological order. Body omitted; inspect exact SHA with get_neighbors. At most 10 commits per page; follow next_offset. No live Git access.', {'author': STR, 'query': STR, 'limit': LIMIT, 'offset': OFFSET}),
     tool('list_errors', 'List saved error summaries without raw messages. Matches are not causal proof.', {'category': {'type': 'string', 'enum': ['system', 'player', 'network', 'other']}, 'limit': LIMIT, 'offset': OFFSET}),
     tool('get_error', 'Read matched symbols and existing edges for one error; no raw log messages.', {'error': STR}, ('error',)),
 ]
@@ -134,11 +134,11 @@ class SnapshotTools:
                 raise ValueError('Select a Git file history snapshot')
             author=args.get('author')
             q=args.get('query','').casefold()
-            rows=[{k:v for k,v in n.items() if k!='git_body'} for n in self.nodes.values() if n.get('kind')=='git_commit'
+            rows=[fields(n,('id','kind','git_commit','git_author','git_author_date','git_commit_date','git_subject','git_refs','git_order','git_parent_count','git_omitted_parents','git_text_truncated')) for n in self.nodes.values() if n.get('kind')=='git_commit'
                   and (author is None or n.get('git_author')==author)
                   and q in ' '.join(str(n.get(k,'')) for k in ('git_subject','git_commit','git_refs')).casefold()]
             rows.sort(key=lambda n:n.get('git_order',0))
-            return dict(graph_sha256=self.hash,revision=self.meta.get('revision'),complete=self.meta.get('complete'),**page(rows,offset,min(limit,20)))
+            return dict(graph_sha256=self.hash,revision=self.meta.get('revision'),complete=self.meta.get('complete'),**page(rows,offset,min(limit,10)))
         if name == 'list_android_dispatches':
             status, operation, service_status = args.get('status','all'), args.get('operation','all'), args.get('service_status','all')
             rows = [dict(n,android_dispatch_operation=n.get('android_dispatch_operation','startActivity'))

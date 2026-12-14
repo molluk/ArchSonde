@@ -11,10 +11,11 @@ Implementation and acceptance are separate. The following is the current queue; 
 | E01 workspace contracts | Implemented, acceptance open | Real mixed-project snapshots |
 | E02 manifest | Implemented, acceptance open | Effective merged variants |
 | E03 Intent | Partial | Constants, receiver provenance, object flow, deep links |
-| E04 providers / services / IPC | In progress | Authority and direct handler candidates; dynamic URIs, inheritance, services and IPC |
+| E04 providers / services / IPC | In progress | Provider and started Service candidates; dynamic URIs, inheritance, bound services and IPC |
 | E05 HTTP | Planned | Client and server contracts, privacy |
 | E06 cross-project chains | Partial | End-to-end real app acceptance |
-| E07/E08 agents | Partial | 12 read-only MCP tools, 7 skills; host/client acceptance and expanded capabilities |
+| E07/E08 agents | Partial | 13 read-only MCP tools, 8 skills; host/client acceptance and expanded capabilities |
+| GIT-H history | In progress | File ancestry implemented; rename, all refs, diff, blame and revision architecture |
 | E09 runtime | Planned | Opt-in device evidence |
 | A03–A06 architecture analytics | Planned | Impact, grouping, metrics, violations |
 | UX-R redesign | Planned | Review workflows and agree concept before implementation |
@@ -298,3 +299,9 @@ Levels follow existing traversal edges. Local limits 80/240 remain. A synthetic 
 - E04: operation-specific provider handler candidates for direct main Java/Kotlin class declarations. Known ContentProvider signatures, separate overload candidates, atomic budget and ambiguity handling; optional Workspace, existing provider CLI/MCP filter and Studio metadata. Inherited methods, file delegation, override/dispatch and real application acceptance remain open. Android specialist skill updated.
 
 - E04 started Service: shared straight-line Intent flow records startService/startForegroundService/stopService. Explicit cross-project setClassName-to-main Service and direct onCreate/onStartCommand or conditional onDestroy candidates. Filters on existing CLI/MCP dispatch query, Studio metadata and owning Android skill updated; Activity Extras review excludes Service operations. No bound service, inherited callbacks, actual permissions or lifecycle proof. 12 isolated handler tests passed; full flow/integration acceptance open. Next: bindService and ServiceConnection, then Binder/AIDL.
+
+### GIT-H — repository history and architecture over time
+- GIT-H01: bounded local path history at a selected revision, simplified topological ancestry lanes, full SHA, author name, author/commit timestamps, subject/body, current refs, explicit truncated/shallow state. CLI, desktop/offline Studio, saved snapshot MCP, new git-history skill. No email field or source patches exported. No network or working-tree changes. Eight real temporary-repository tests passed; full integration open.
+- GIT-H02: file context action in Studio, branch selector/all-refs view, rename following and search.
+- GIT-H03: commit details, per-file diff, changed lines and blame, compare selected revisions without checkout.
+- GIT-H04: compare semantic graphs at commits, architectural evolution, impact and candidate regression origins; preserve revision evidence. Include integrated history UI in UX-R concept.

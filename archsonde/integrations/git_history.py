@@ -16,7 +16,7 @@ def git_read(root, args):
     """Ограничиваем stdout до разбора; исключаем унаследованные Git overrides."""
     env = {k:v for k,v in os.environ.items() if not k.startswith('GIT_')}
     env.update(GIT_TERMINAL_PROMPT='0', GIT_OPTIONAL_LOCKS='0', GIT_NO_LAZY_FETCH='1',
-               GIT_CONFIG_NOSYSTEM='1', GIT_CONFIG_GLOBAL=os.devnull)
+               GIT_CONFIG_NOSYSTEM='1', GIT_CONFIG_GLOBAL=os.devnull, GIT_ALLOW_PROTOCOL='')
     command = ['git','--no-pager','--no-replace-objects','--literal-pathspecs',
                '-c','core.fsmonitor=false','-C',str(root),*args]
     data, errors = [], []
@@ -75,7 +75,7 @@ def file_history(repo, path, ref='HEAD', limit=200):
         raise ValueError('Invalid resolved commit')
     shallow=git_read(root,['rev-parse','--is-shallow-repository']).strip()==b'true'
     raw=git_read(root,['log','--full-history','--simplify-merges','--parents','--topo-order','--no-notes','--no-show-signature',
-                      '--decorate=full','--encoding=UTF-8','-z',f'--max-count={limit+1}',
+                      '--decorate=full','--encoding=UTF-8','--no-follow','--root','--no-renames','-z',f'--max-count={limit+1}',
                       '--format=%H%x00%P%x00%an%x00%aI%x00%cI%x00%s%x00%b%x00%D',revision,'--',path])
     fields=raw.split(b'\0')[:-1] if raw else []
     if len(fields)%8 or (raw and not raw.endswith(b'\0')):

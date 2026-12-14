@@ -16,3 +16,5 @@ Use only an explicitly approved local project or snapshot. Discover MCP tools wi
 3. Report direct and transitive candidate consumers, affected project IDs, ambiguous and unresolved references, relevant tests and limits. If source/graph revisions differ, report the mismatch. Recommend a targeted validation plan, not automatic edits. No guaranteed blast-radius completeness or dynamic behavior proof.
 
 Read [comparison notes](references/compare.md).
+
+For commit history and authors of a specific path, use the `git-history` specialist before building before/after semantic snapshots. Commit metadata is context, not proof that a change caused a defect.

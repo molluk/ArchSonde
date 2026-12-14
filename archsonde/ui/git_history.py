@@ -1,17 +1,29 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Компактный офлайн-граф истории: топологические строки и дорожки родителей."""
 from html import escape
+from archsonde.integrations.git_history import HASH, MAX_COMMITS
 
 COLORS=('#4677bd','#a56738','#458b74','#9364a7','#ad5166','#758148')
 
 
 def history_layout(graph):
     """Дорожки активных родителей, без выдуманных рёбер между коммитами."""
-    nodes=graph['nodes']; ids={n['id']:i for i,n in enumerate(nodes)}
+    nodes=graph['nodes']; edges=graph['edges']
+    if len(nodes)>MAX_COMMITS or len(edges)>10000:
+        raise ValueError('History graph budget exceeded')
+    ids={n['id']:i for i,n in enumerate(nodes)}
+    if len(ids)!=len(nodes) or any(n.get('kind')!='git_commit' or not isinstance(n['id'],str)
+                                  or not HASH.fullmatch(n['id']) or n.get('git_commit')!=n['id']
+                                  or type(n.get('git_order')) is not int or n['git_order']!=i+1
+                                  or type(n.get('git_omitted_parents')) is not int or n['git_omitted_parents']<0
+                                  for i,n in enumerate(nodes)):
+        raise ValueError('Invalid history nodes')
+    if any(e.get('kind')!='git_history_parent' or e['source'] not in ids or e['target'] not in ids
+           or ids[e['source']]>=ids[e['target']] for e in edges):
+        raise ValueError('Invalid history parent edge')
     parents={n['id']:[] for n in nodes}
-    for e in graph['edges']:
-        if e['kind']=='git_history_parent' and ids[e['source']]<ids[e['target']]:
-            parents[e['source']].append(e['target'])
+    for e in edges:
+        parents[e['source']].append(e['target'])
     active=[]; rows=[]; width=1
     for n in nodes:
         commit=n['id']
@@ -37,6 +49,8 @@ def render_history(graph,tr=str,language='en'):
     label=lambda key:escape(tr('history_'+key))
     esc=lambda value:escape(str(value))
     width,layout=history_layout(graph);w=20*width+20;records=[]
+    if sum(len(connections) for _,connections,_ in layout)>100000:
+        raise ValueError('History layout budget exceeded')
     incoming={e['target'] for e in graph['edges'] if e['kind']=='git_history_parent'}
     for n,(lane,connections,_) in zip(graph['nodes'],layout):
         x=lambda i:20*i+10

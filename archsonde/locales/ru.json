@@ -562,5 +562,8 @@
     "history_refs": "Ветки и теги",
     "history_author_date": "Дата автора",
     "history_omitted": "Родителей вне графа",
-    "history_text_truncated": "Метаданные сокращены"
+    "history_text_truncated": "Метаданные сокращены",
+    "cli_file_commits": "Коммиты сохранённой истории файла",
+    "cli_history_author": "Точное имя автора",
+    "cli_history_query": "Поиск комментария, SHA или ветки/тега"
 }

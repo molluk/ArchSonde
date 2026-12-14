@@ -9,6 +9,7 @@ import re
 COMMANDS = (
     ('scan', 'project', 'scan', 'cli_scan'),
     ('file-history', 'project', 'file-history', 'cli_file_history'),
+    ('file-commits', 'graph', 'file-commits', 'cli_file_commits'),
     ('clone', 'project', 'clone', 'cli_clone'),
     ('remote-tree', 'project', 'remote-tree', 'cli_remote_tree'),
     ('build', 'graph', 'build', 'cli_build'),
@@ -87,8 +88,14 @@ class HintParser(argparse.ArgumentParser):
 def arguments(parser, command, tr):
     """Аргументы регистрируются один раз логически и доступны во всех алиасах."""
     add = parser.add_argument
-    if command in {'file-history', 'scan', 'gradle', 'java', 'binary', 'jvm', 'build', 'remote-tree', 'compare', 'neighbors', 'hierarchy', 'audit', 'android-requests', 'android-intent-fields', 'android-dispatches', 'android-contract-review', 'android-provider-requests', 'studio', 'workspace-view', 'workspace-studio', 'logs-analyze', 'logs-studio', 'logs-report', 'mapping', 'kotlin', 'merge', 'classpath', 'jni', 'android-jni', 'capture-build-evidence', 'prepare-build-evidence', 'demo', 'explore'}:
+    if command in {'file-history', 'file-commits', 'scan', 'gradle', 'java', 'binary', 'jvm', 'build', 'remote-tree', 'compare', 'neighbors', 'hierarchy', 'audit', 'android-requests', 'android-intent-fields', 'android-dispatches', 'android-contract-review', 'android-provider-requests', 'studio', 'workspace-view', 'workspace-studio', 'logs-analyze', 'logs-studio', 'logs-report', 'mapping', 'kotlin', 'merge', 'classpath', 'jni', 'android-jni', 'capture-build-evidence', 'prepare-build-evidence', 'demo', 'explore'}:
         add('--output', type=Path, help=tr('cli_output_file'))
+    if command == 'file-commits':
+        add('graph',type=Path,help=tr('cli_graph_file'))
+        add('--author',help=tr('cli_history_author'))
+        add('--query',help=tr('cli_history_query'))
+        add('--limit',type=int,default=10,help=tr('cli_limit'))
+        add('--offset',type=int,default=0,help=tr('cli_audit_offset'))
     if command == 'file-history':
         add('path', type=Path, help=tr('cli_history_repo'))
         add('file', help=tr('cli_history_file'))

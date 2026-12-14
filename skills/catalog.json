@@ -80,6 +80,16 @@
         "get_neighbors",
         "audit_call_chain"
       ]
+    },
+    {
+      "name": "git-history",
+      "path": "git-history/SKILL.md",
+      "tools": [
+        "graph_summary",
+        "find_nodes",
+        "get_neighbors",
+        "list_file_commits"
+      ]
     }
   ]
 }
