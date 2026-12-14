@@ -5,7 +5,7 @@ import re
 import xml.etree.ElementTree as ET
 from archsonde.core.android_intent import APIS as INTENT_APIS, intent_fields
 from archsonde.core.android_constants import ConstantIndex, argument
-from archsonde.core.android_flow import intent_dispatches, dispatch_step_edges, index_dispatch_steps
+from archsonde.core.android_flow import intent_dispatches, dispatch_step_edges, index_dispatch_steps, DISPATCH_RETURNS
 from archsonde.core.android_providers import APIS as PROVIDER_APIS, provider_requests
 
 ANDROID = '{http://schemas.android.com/apk/res/android}'
@@ -243,7 +243,7 @@ def attach_android_contracts(graph, root, tokenize, identities):
             continue
         ts = tokenize(text)
         index.add(rel, ts)
-        if any(api in text for api in PACKAGE_APIS | INTENT_APIS | PROVIDER_APIS | {'startActivity'}):
+        if any(api in text for api in PACKAGE_APIS | INTENT_APIS | PROVIDER_APIS | DISPATCH_RETURNS.keys()):
             candidate_sources.append((n, text))
     # One bounded read pass; retain only candidate source texts, never arbitrary constant values in exports.
     for n, text in candidate_sources:
@@ -280,7 +280,7 @@ def attach_android_contracts(graph, root, tokenize, identities):
             status, links = dispatch_step_edges(key, steps, file_nodes, rel, index=step_index)
             if len(edges)+1+len(links)>MAX_EDGES:
                 status, links = 'budget_exceeded', []
-            label = 'startActivity · '+(flow['android_target_package'] or flow['android_flow_action'] or 'Intent')
+            label = flow['android_dispatch_operation']+' · '+(flow['android_target_package'] or flow['android_flow_action'] or 'Intent')
             if not emit(key,n['id'],'android_intent_dispatch',label,rel,evidence='inferred',
                         android_flow_status='lexical_candidate',android_flow_step_status=status,**flow):
                 break

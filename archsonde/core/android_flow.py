@@ -9,6 +9,9 @@ KEY = re.compile(r'[A-Za-z_][A-Za-z0-9_.-]{0,159}\Z')
 FLAG = re.compile(r'FLAG_ACTIVITY_[A-Z_]{1,48}\Z')
 LAUNCH = {'getLaunchIntentForPackage', 'getLeanbackLaunchIntentForPackage'}
 MAX_STEPS = 64
+DISPATCH_RETURNS = {'startActivity':'V', 'startService':'Landroid/content/ComponentName;',
+                    'startForegroundService':'Landroid/content/ComponentName;', 'stopService':'Z'}
+SERVICE_OPERATIONS = frozenset(DISPATCH_RETURNS) - {'startActivity'}
 
 
 def statements(tokens):
@@ -127,12 +130,13 @@ def origin(ts,resolver):
     return state
 
 
-def dispatch_line(ts,name):
+def dispatch_call(ts,name):
+    """Recognize one-argument dispatch, not overloads or expression chains."""
     v=[t.value for t in ts]
-    if v==['startActivity','(',name,')'] and ts[0].kind==ts[2].kind=='identifier':
-        return ts[0].line
-    if len(v)==6 and ts[0].kind=='identifier' and v[1:]==['.','startActivity','(',name,')'] and ts[2].kind==ts[4].kind=='identifier':
-        return ts[2].line
+    if len(v)==4 and v[0] in DISPATCH_RETURNS and v[1:]==['(',name,')'] and ts[0].kind==ts[2].kind=='identifier':
+        return v[0],ts[0].line
+    if len(v)==6 and ts[0].kind=='identifier' and v[1]=='.' and v[2] in DISPATCH_RETURNS and v[3:]==['(',name,')'] and ts[2].kind==ts[4].kind=='identifier':
+        return v[2],ts[2].line
     return None
 
 
@@ -179,10 +183,11 @@ def intent_dispatches(tokens,resolver=None):
         if ts is None:
             state=None;continue
         if state:
-            line=dispatch_line(ts,state['name'])
-            if line:
+            dispatch=dispatch_call(ts,state['name'])
+            if dispatch:
+                operation,line=dispatch
                 steps=state.pop('steps');flags=state.pop('flags');state.pop('name')
-                yield dict(state,line=line,android_flow_flags=' | '.join(sorted(flags)),android_flow_step_count=len(steps)),steps
+                yield dict(state,line=line,android_dispatch_operation=operation,android_flow_flags=' | '.join(sorted(flags)),android_flow_step_count=len(steps)),steps
                 state=None;continue
             if mutate(state,ts,resolver):
                 continue
@@ -232,13 +237,17 @@ def attach_dispatch_senders(graph,max_edges=100000):
         if e['kind'] not in {'calls','candidate_call','unresolved_call'} or source.get('kind')!='method' or target.get('kind')!='method_reference':continue
         if source.get('project_id')!=target.get('project_id') or source.get('path')!=e.get('path') or type(e.get('line')) is not int:continue
         d=target.get('jvm_descriptor');name=target.get('jvm_name')
-        exact=d in {'Landroid/content/Context;','Landroid/app/Activity;','Landroid/content/ContextWrapper;'} and name=='startActivity' and target.get('jvm_signature')=='(Landroid/content/Intent;)V'
-        qualified = (not d and e.get('resolution')=='unindexed_target' and target.get('name') in {
-            'android.content.Context.startActivity','android.app.Activity.startActivity','android.content.ContextWrapper.startActivity'})
+        exact=(d in {'Landroid/content/Context;','Landroid/app/Activity;','Landroid/content/ContextWrapper;'}
+               and name in DISPATCH_RETURNS and target.get('jvm_signature')=='(Landroid/content/Intent;)'+DISPATCH_RETURNS[name])
+        qualified_name=target.get('name','')
+        owner,_,member=qualified_name.rpartition('.') if isinstance(qualified_name,str) else ('','','')
+        qualified=(not d and e.get('resolution')=='unindexed_target' and owner in {
+            'android.content.Context','android.app.Activity','android.content.ContextWrapper'} and member in DISPATCH_RETURNS)
         if exact or qualified:
-            starts[(source.get('project_id'),e['path'],e['line'])].append((e['source'],'jvm_signature' if exact else 'fir_qualified_name'))
+            operation=name if exact else member
+            starts[(source.get('project_id'),e['path'],e['line'],operation)].append((e['source'],'jvm_signature' if exact else 'fir_qualified_name'))
     for n in nodes.values():
-        if n.get('kind')=='android_intent_dispatch':flows[(n.get('project_id'),n.get('path'),n.get('line'))].append(n)
+        if n.get('kind')=='android_intent_dispatch':flows[(n.get('project_id'),n.get('path'),n.get('line'),n.get('android_dispatch_operation','startActivity'))].append(n)
     counts=Counter()
     for key,group in flows.items():
         matches=starts.get(key,[])
@@ -257,4 +266,4 @@ def attach_dispatch_senders(graph,max_edges=100000):
                     n['android_dispatch_api_evidence']=api_evidence
                     edges.append(dict(source=method,target=n['id'],kind='interaction_android_dispatch',evidence='inferred',analyzer='workspace_android_flow',path=n.get('path'),line=n.get('line'),resolution='same_method_qualified_calls'))
             n['android_flow_status']=status;counts[status]+=1
-    return dict(graph,nodes=list(nodes.values()),edges=edges,android_flow_links=dict(sorted(counts.items())),limitations=[*graph.get('limitations',[]),'Straight-line Intent dispatch candidates omit branches, aliases, escaping objects, unsupported statements and runtime delivery'])
+    return dict(graph,nodes=list(nodes.values()),edges=edges,android_flow_links=dict(sorted(counts.items())),limitations=[*graph.get('limitations',[]),'Straight-line Activity/Service Intent dispatch candidates omit branches, aliases, escaping objects, unsupported statements and runtime delivery'])

@@ -12,6 +12,7 @@ from archsonde.core.android_intent import attach_android_fields
 from archsonde.core.android_flow import attach_dispatch_senders
 from archsonde.core.android_providers import attach_provider_links
 from archsonde.core.android_provider_handlers import attach_provider_handlers
+from archsonde.core.android_service import attach_service_handlers
 
 MAX_BYTES = 64 * 1024 * 1024
 MAX_NODES = 50000
@@ -151,7 +152,7 @@ def workspace_graph(session, visible=None, link_jvm=False, link_android=False):
     full = result if len(selected) == len(by_id) else workspace_graph(session, list(by_id))
     linked = link_calls(full) if link_jvm else full
     if link_android:
-        linked = attach_provider_handlers(attach_provider_links(attach_dispatch_senders(attach_android_fields(attach_android_chain(link_android_requests(linked))))))
+        linked = attach_service_handlers(attach_provider_handlers(attach_provider_links(attach_dispatch_senders(attach_android_fields(attach_android_chain(link_android_requests(linked)))))))
     ids = {n['id'] for n in result['nodes']}
     return dict(linked, nodes=[n for n in linked['nodes'] if n['id'] in ids],
                 edges=[e for e in linked['edges'] if e['source'] in ids and e['target'] in ids],

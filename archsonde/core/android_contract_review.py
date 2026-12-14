@@ -24,6 +24,8 @@ def review_dispatch(nodes, outgoing, incoming, dispatch_id, *, max_methods=MAX_M
                   entries=[], recorded_writes=0, recorded_removals=0,
                   visited_methods=0, examined_edges=0, truncated=False,
                   counts={}, items=[], limitation='Static route candidates only; receiver Intent identity, required/default semantics, dispatch, variants and runtime are unverified. Missing observations do not prove missing extras.')
+    if dispatch.get('android_dispatch_operation','startActivity') != 'startActivity':
+        result['status']='unsupported_dispatch_operation';return result
     if dispatch.get('android_flow_status') != 'dispatch_candidate' or dispatch.get('android_flow_step_status') != 'linked_steps':
         return result
     senders = [e['source'] for e in incoming.get(dispatch_id, ()) if e['kind']=='interaction_android_dispatch']
