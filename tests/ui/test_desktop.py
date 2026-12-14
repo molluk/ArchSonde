@@ -627,3 +627,15 @@ class KotlinPreflightGuiTests(unittest.TestCase):
         op=next(c for c in operations() if c[0]=='android-dispatches')
         args=parse_args(parser,argv_for(op,{'graph':'graph.json','--operation':'startService','--service-status':'handler_candidates'}))
         self.assertEqual((args.operation,args.service_status),('startService','handler_candidates'))
+
+    def test_git_history_forms(self):
+        from archsonde.ui.desktop import is_html_operation
+        parser=build_parser(str,'test')
+        op=next(c for c in operations() if c[0]=='file-history')
+        values={'path':'repo','file':'src name.kt','--ref':'feature','--html':True}
+        args=parse_args(parser,argv_for(op,values))
+        self.assertEqual((args.file,args.ref,args.html),('src name.kt','feature',True))
+        self.assertTrue(is_html_operation('file-history',values))
+        op=next(c for c in operations() if c[0]=='file-commits')
+        args=parse_args(parser,argv_for(op,{'graph':'history.json','--author':'Author','--limit':'10'}))
+        self.assertEqual((args.author,args.limit),('Author',10))

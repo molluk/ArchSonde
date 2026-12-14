@@ -104,7 +104,7 @@ class McpTests(unittest.TestCase):
         self.assertEqual([x['id'] for x in r],list(range(6)))
         self.assertEqual(r[0]['error']['code'],-32002)
         self.assertEqual(r[1]['result']['protocolVersion'],PROTOCOL)
-        self.assertEqual(len(r[2]['result']['tools']),12)
+        self.assertEqual(len(r[2]['result']['tools']),13)
         self.assertEqual(json.loads(r[3]['result']['content'][0]['text'])['nodes'],2)
         self.assertTrue(r[4]['result']['isError'])
 
@@ -267,3 +267,19 @@ class McpTests(unittest.TestCase):
         result=snap.invoke('audit_call_chain',{'node':'d','section':'nodes'})
         self.assertEqual({n['id'] for n in result['items']},{'d','r','c','onCreate','onStartCommand'})
         self.assertEqual(snap.invoke('audit_call_chain',{'node':'d','scope':'calls'})['reachable_nodes'],1)
+
+    def test_history_snapshot_query(self):
+        from archsonde.integrations.mcp_server import SnapshotTools
+        graph=dict(schema_version=1,analysis='git_file_history',revision='b'*40,history_path='src/Main.kt',complete=False,
+                   nodes=[dict(id=c*40,kind='git_commit',name='change',git_commit=c*40,git_order=i+1,git_subject='change '+c,git_author='Author',git_body='details') for i,c in enumerate('ba')],
+                   edges=[dict(source='b'*40,target='a'*40,kind='git_history_parent',evidence='inferred')])
+        snap=SnapshotTools(graph)
+        r=snap.invoke('list_file_commits',{'author':'Author','query':'change','limit':1})
+        self.assertEqual(r['total'],2)
+        self.assertEqual(r['items'][0]['git_commit'],'b'*40)
+        self.assertNotIn('git_body',r['items'][0])
+        self.assertEqual(r['next_offset'],1)
+        r2=snap.invoke('list_file_commits',{'offset':1})
+        self.assertEqual(r2['items'][0]['id'],'a'*40)
+        self.assertIsNone(r2['next_offset'])
+        self.assertEqual(r['graph_sha256'],r2['graph_sha256'])

@@ -25,7 +25,7 @@ class McpCliTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             responses = [json.loads(x) for x in result.stdout.splitlines()]
             self.assertEqual([x['id'] for x in responses], [1,2,3])
-            self.assertEqual(len(responses[1]['result']['tools']), 12)
+            self.assertEqual(len(responses[1]['result']['tools']), 13)
             self.assertNotIn('SECRET', result.stdout)
             self.assertFalse(responses[2]['result']['isError'])
 
@@ -106,3 +106,13 @@ class McpCliTests(unittest.TestCase):
             result=subprocess.run(cmd,text=True,capture_output=True,timeout=20,env={**os.environ,'ARCHSONDE_CONFIG_DIR':tmp})
             self.assertEqual(result.returncode,0,result.stderr)
             self.assertEqual(json.loads(result.stdout),SnapshotTools(graph).invoke('list_android_dispatches',{'operation':'startService','service_status':'handler_candidates'}))
+
+    def test_file_commits_cli_matches_mcp(self):
+        from archsonde.integrations.mcp_server import SnapshotTools
+        graph=dict(schema_version=1,analysis='git_file_history',revision='b'*40,complete=True,nodes=[dict(id='b'*40,kind='git_commit',name='Change',git_commit='b'*40,git_order=1,git_subject='Change',git_author='Author')],edges=[])
+        with tempfile.TemporaryDirectory() as tmp:
+            g=Path(tmp)/'history.json'
+            g.write_text(json.dumps(graph),encoding='utf-8')
+            result=subprocess.run([sys.executable,'-m','archsonde','graph','file-commits',str(g),'--author','Author','--limit','1'],text=True,capture_output=True,timeout=20,env={**os.environ,'ARCHSONDE_CONFIG_DIR':tmp})
+            self.assertEqual(result.returncode,0,result.stderr)
+            self.assertEqual(json.loads(result.stdout),SnapshotTools(graph).invoke('list_file_commits',{'author':'Author','limit':1}))
