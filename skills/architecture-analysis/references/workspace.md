@@ -1,0 +1,13 @@
+# Workspace and navigation
+
+## Multi-project workspaces
+Use `archsonde workspace-create MANIFEST --output SESSION`, `archsonde workspace-view SESSION --projects ID ...` and `archsonde workspace-studio SESSION`. Explicit dependency links are user declarations; optional --link-calls and --link-android add inferred candidates. Hiding a project never creates a shortcut edge. Sessions and Studio HTML embed private graphs; do not upload. `archsonde toolchains` discovers tools; `--probe` executes trusted version commands only with approval. Java executable can be selected per analysis. No automatic installs or driver changes.
+
+## Grouped CLI
+Use `archsonde --help`, `archsonde project --help`, `archsonde graph --help`, `archsonde tree --help` to discover available actions. Prefer grouped commands; prior flat commands remain aliases. `archsonde graph build PATH --analyzer inventory|gradle|java|binary` selects a single implemented analyzer. `tree show` returns immediate neighbors; `tree hierarchy` traverses call edges. Treat exit 2 and typo suggestions as errors, not permission to execute a replacement; keep JSON stdout separate from stderr. Future commands are added only once implemented.
+
+## Binary and remote inputs
+For an authorized trusted local APK/AAB/DEX, use `archsonde binary PATH`. Inspect declared class/method containment and inheritance/interfaces with `neighbors`. Use the explicit binary --calls option for bounded symbolic DEX invocations. No decompiler, installed package extraction, or signature validation. Do not execute input. Do not infer Gradle modules from binary delivery directories. Report skipped DEX and limits. For a remote repository, request read authorization; existing clone is explicit only. For authorized HTTPS GitHub/GitLab metadata use `archsonde remote-tree URL --provider github|gitlab --ref REF` (optional explicit `--token-env NAME`). Report revision and incomplete coverage. No file contents, classes or semantic dependencies fetched by this command. Never silently clone when the user requests no clone. Never send private content to an external model.
+
+## MCP snapshot tools
+An authorized host can launch `archsonde mcp serve GRAPH [--report REPORT]` via stdio (MCP 2025-06-18). Discover tools with tools/list; use the specialist skills for domain tools. Start with coverage and exact IDs, use limits/pagination, preserve candidate/observed distinctions and never claim an error match proves causality. No raw logs, source reads, device control or code execution. Graph symbols may be confidential; only approved agents/models may receive them. Real client compatibility is not yet validated.

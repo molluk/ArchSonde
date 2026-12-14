@@ -292,3 +292,5 @@ Levels follow existing traversal edges. Local limits 80/240 remain. A synthetic 
 
 ### E04 — ContentProvider authority candidates
 - First phase: direct ContentResolver URI arguments, exact literal authority matches (including semicolon-separated declarations), unique qualified API/parse in the same method, candidate cross-project edges and CLI/MCP/Studio metadata. No request payload or URI path in new nodes, no effective manifest, URI grants, permission, provider handler or runtime proof. References: Android Content provider basics and ContentResolver API. Service/IPC and dynamic URI flow remain planned. Skill parity maintained; acceptance open.
+
+- E07/E08: split architecture-analysis into a task router and six independent specialist skills; retain scoped references and a machine-readable catalog of existing MCP tools. Load only relevant skills; no host auto-installation. Add catalog/registry acceptance tests.

@@ -1,0 +1,85 @@
+{
+  "schema_version": 1,
+  "entry": "architecture-analysis",
+  "skills": [
+    {
+      "name": "architecture-analysis",
+      "path": "architecture-analysis/SKILL.md",
+      "tools": [
+        "graph_summary",
+        "find_nodes",
+        "get_neighbors",
+        "call_hierarchy",
+        "audit_call_chain"
+      ]
+    },
+    {
+      "name": "semantic-source-analysis",
+      "path": "semantic-source-analysis/SKILL.md",
+      "tools": [
+        "graph_summary",
+        "find_nodes",
+        "get_neighbors",
+        "call_hierarchy"
+      ]
+    },
+    {
+      "name": "android-contract-audit",
+      "path": "android-contract-audit/SKILL.md",
+      "tools": [
+        "graph_summary",
+        "find_nodes",
+        "get_neighbors",
+        "audit_call_chain",
+        "list_android_requests",
+        "list_android_intent_fields",
+        "list_android_dispatches",
+        "review_android_dispatch",
+        "list_android_provider_requests"
+      ]
+    },
+    {
+      "name": "dependency-audit",
+      "path": "dependency-audit/SKILL.md",
+      "tools": [
+        "graph_summary",
+        "find_nodes",
+        "get_neighbors",
+        "audit_call_chain"
+      ]
+    },
+    {
+      "name": "runtime-diagnostics",
+      "path": "runtime-diagnostics/SKILL.md",
+      "tools": [
+        "graph_summary",
+        "find_nodes",
+        "get_neighbors",
+        "audit_call_chain",
+        "list_errors",
+        "get_error"
+      ]
+    },
+    {
+      "name": "architecture-review",
+      "path": "architecture-review/SKILL.md",
+      "tools": [
+        "graph_summary",
+        "find_nodes",
+        "get_neighbors",
+        "call_hierarchy",
+        "audit_call_chain"
+      ]
+    },
+    {
+      "name": "change-impact",
+      "path": "change-impact/SKILL.md",
+      "tools": [
+        "graph_summary",
+        "find_nodes",
+        "get_neighbors",
+        "audit_call_chain"
+      ]
+    }
+  ]
+}

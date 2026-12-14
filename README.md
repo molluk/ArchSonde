@@ -62,3 +62,7 @@ Grouped CLI: `archsonde --help`, `archsonde project --help`, `archsonde graph --
 Desktop operations panel: `archsonde gui launch` (Tk required). Forms use the shared CLI registry; full Studio remains under development.
 
 Core implementation is organized by subsystem under `archsonde/`; see the [architecture](docs/en/architecture.md) for package responsibilities.
+
+### Agent skills
+
+[Skill catalog](skills/README.md): architecture-analysis entry point and six task-specific skills. Copy the complete selected skill directory, including references, using the agent host's supported installation workflow. No automatic installation or unverified client compatibility.
