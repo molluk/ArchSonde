@@ -639,6 +639,8 @@ class KotlinPreflightGuiTests(unittest.TestCase):
         self.assertEqual((args.operation,args.binder_status),('bindService','binder_class_candidate'))
         args=parse_args(parser,argv_for(op,{'graph':'graph.json','--operation':'bindService','--binder-client-status':'client_call_candidates'}))
         self.assertEqual((args.operation,args.binder_client_status),('bindService','client_call_candidates'))
+        args=parse_args(parser,argv_for(op,{'graph':'graph.json','--operation':'bindService','--binder-transaction-status':'partial_candidates'}))
+        self.assertEqual((args.operation,args.binder_transaction_status),('bindService','partial_candidates'))
 
     def test_git_history_forms(self):
         from archsonde.ui.desktop import is_html_operation

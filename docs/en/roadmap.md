@@ -341,3 +341,5 @@ Levels follow existing traversal edges. Local limits 80/240 remain. A synthetic 
 - E04 Java client Binder use first layer: attributed unmodified callback parameter, seven IBinder methods, explicit direct/final-local cast and client call site candidates; separate CLI/Desktop/MCP filter and Studio evidence. Kotlin client usage and actual transact handler correlation remain open.
 
 - E04 client FIR/K2 Binder first layer: direct IBinder API, explicit as/local val cast, existing filters and ClassId edge provenance; K2 acceptance OPEN. Next: transaction code/handler candidates and Messenger.
+
+- E04 Java transaction-code first layer: exact direct IBinder.transact code and returned Binder direct onTransact switch case candidates; CLI/Desktop/MCP filter, Studio case nodes and agent evidence. Kotlin transaction codes/when, server method-body correlation, Messenger and AIDL remain open.
