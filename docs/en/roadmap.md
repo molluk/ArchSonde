@@ -361,3 +361,12 @@ Levels follow existing traversal edges. Local limits 80/240 remain. A synthetic 
 - E04 — Java flat Bundle key/type candidates, request and reply with direction-aware reader subset comparison and existing filters; structured FIR/K2 extraction and nesting remain open. Acceptance OPEN.
 
 - E04 — flat Bundle key/type extraction added to both Kotlin helpers; shared request/reply comparisons and mixed Java/Kotlin fixtures; next nested Bundle then Parcelable. Compiler acceptance OPEN.
+
+
+## Screen Architecture Map (S-series)
+- S01: bounded layout XML trees, declared fragment slots, include candidates, source set and qualifier, existing Studio inspection with up to 32 depth (implemented; isolated XML probe passed, integration acceptance pending).
+- S02: semantic Activity/Fragment/layout ownership and navigation/FragmentManager edges.
+- S03: approved local runtime instance tree and visual layer evidence.
+- S04: local screenshots linked to visible bounds, explicit unavailable/occluded states.
+- S05: dedicated screen map, layer explorer, navigation and agent tools.
+E04 nested Bundle and Parcelable remain next in IPC; the screen map is a separate track.

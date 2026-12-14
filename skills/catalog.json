@@ -94,6 +94,15 @@
         "list_file_blame_ranges",
         "list_commit_files"
       ]
+    },
+    {
+      "name": "android-screen-mapping",
+      "path": "android-screen-mapping/SKILL.md",
+      "tools": [
+        "graph_summary",
+        "find_nodes",
+        "get_neighbors"
+      ]
     }
   ]
 }

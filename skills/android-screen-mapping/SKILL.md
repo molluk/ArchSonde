@@ -1,0 +1,12 @@
+---
+name: android-screen-mapping
+description: Explore Android XML screen structures, declared fragment slots, layout variants and include candidates using local ArchSonde snapshots.
+license: Apache-2.0
+compatibility: Python 3.11+ and local ArchSonde CLI or authorized read-only MCP snapshot.
+---
+
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+
+# Android screen mapping
+
+Build a graph using the existing `archsonde graph gradle PATH --output GRAPH` command, or use an approved graph containing Android XML inventory. Discover MCP tools/list, then use graph_summary, find_nodes and get_neighbors. Search for android_layout, android_fragment_slot, android_layout_include and android_layout_element. Follow contains for XML nesting, and candidate_layout_include separately; keep a visited set because includes may cycle. Inspect module_id, source_set, layout qualifier, XML depth and sibling order. Fragment class names are declarations, not verified JVM identities. Do not conflate XML sibling order with z-order, fragment back stack or execution sequence. Do not combine variants into one runtime tree. No screenshot or runtime collector is implemented by this skill; never claim images exist or automatically connect a device. Use existing Studio search and tree depth to inspect branches. Report skipped inputs, ambiguity and unsupported constructs. Never upload private screenshots or source. See [architecture and roadmap](references/screen-map.md).

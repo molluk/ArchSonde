@@ -1,0 +1,11 @@
+# Screen architecture map
+
+Current phase S01: static XML inventory, fragment slots, include candidates, resource variants and module attribution (resource owner only). Search in existing Studio; tree depth up to 32 within existing node budget.
+
+Planned:
+- S02: Activity/Fragment class identity and layout binding (setContentView, inflate, ViewBinding, DataBinding, Compose), navigation XML, FragmentManager/childFragmentManager operations, Leanback and custom hosts. Never infer ownership from a file name.
+- S03: authorized local debug runtime capture with separate Activity/window, FragmentManager instance tree, lifecycle, back stack, View parent and bounds, overlays/dialogs, measured z-order when available. Device/session/time and app build provenance. No production instrumentation by default.
+- S04: local screenshot association with instance bounds, full-window capture and cropped visible region; distinguish occluded, offscreen, no-view and unavailable, never reconstruct hidden pixels or represent a composite crop as an isolated Fragment. SurfaceView/DRM/FLAG_SECURE may be blank; respect protection. Manual screenshot import with explicit provenance.
+- S05: dedicated vertical screen map and layer stack, lazy expansion, module/class source jump, separate navigation and composition edges, revision/session comparison, export and agent skill/MCP access.
+
+A class definition, fragment instance, XML declaration, layout resource and captured screen state are separate identities. Activity ownership, containment, back stack, navigation and visual overlap are different relationships. For twenty or more stacked fragments, use collapsed groups, search, focus, breadcrumbs, a layer list, visibility filters and viewport virtualization instead of a full expanded tree. Do not claim exact runtime reconstruction from source.
