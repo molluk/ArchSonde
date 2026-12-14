@@ -1,0 +1,79 @@
+# SPDX-License-Identifier: GPL-3.0-only
+import unittest
+from archsonde.core.android_binder_parcel import parcel_fields,compare_parcel,parcel_summary
+from tests.core.test_android_binder_transaction import fixture,outcome
+from tests.core.test_android_binder_transaction_fir import mixed,FIR
+from archsonde.core.android_binder_transaction import attach_binder_transactions
+
+
+def shaped(client='token,int,string',server='token,int,string',ct='demo.I',st='demo.I'):
+    g=fixture()
+    for e in g['edges'][1:3]:e.update(parcel_fields(client,ct))
+    g['nodes'][5].update(parcel_fields(server,st));g['edges'][5].update(parcel_fields(server,st))
+    return g
+
+
+def inspect(g,**kw):
+    r=attach_binder_transactions(g,**kw)
+    return r['nodes'][0],[e for e in r['edges'] if e['kind']=='interaction_android_binder_transaction']
+
+
+class ParcelTests(unittest.TestCase):
+    def test_shape_validation(self):
+        self.assertEqual(parcel_fields('',''),{})
+        self.assertEqual(parcel_fields('-','')['android_binder_parcel_sequence'],'-')
+        for seq,token in [('','demo.I'),('int,token','demo.I'),('token,token','demo.I'),('token',''),('int','demo.I'),('token','bad token'),('long',''),(',int',''),(','.join(['string']*33),''),(None,'')]:
+            with self.subTest(seq=seq,token=token),self.assertRaises(ValueError):parcel_fields(seq,token)
+
+    def test_matching(self):
+        n,edges=inspect(shaped())
+        self.assertEqual(n['android_binder_parcel_status'],'match_candidates')
+        self.assertEqual(n['android_binder_parcel_match_count'],1)
+        self.assertEqual(edges[0]['android_binder_parcel_status'],'matching_sequence')
+        self.assertEqual(edges[0]['android_binder_parcel_client_sequence'],'token,int,string')
+        self.assertEqual(edges[0]['android_binder_parcel_server_token'],'demo.I')
+        self.assertEqual(inspect(shaped('-','-','',''))[0]['android_binder_parcel_status'],'match_candidates')
+
+    def test_order_and_token_mismatch(self):
+        for c,s,ct,st,status in [('int,string','string,int','','','sequence_mismatch'),('token,int','token,int','demo.I','demo.J','token_mismatch'),('token','-','demo.I','','token_mismatch'),('-','int','','','sequence_mismatch')]:
+            n,edges=inspect(shaped(c,s,ct,st))
+            self.assertEqual(n['android_binder_parcel_status'],'mismatch_candidates')
+            self.assertEqual(n['android_binder_parcel_mismatch_count'],1)
+            self.assertEqual(edges[0]['android_binder_parcel_status'],status)
+            self.assertEqual(n['android_binder_transaction_status'],'transaction_candidates')
+
+    def test_missing_evidence(self):
+        n,edges=inspect(fixture())
+        self.assertEqual(n['android_binder_parcel_status'],'no_parcel_evidence')
+        self.assertEqual(edges[0]['android_binder_parcel_status'],'no_parcel_evidence')
+        n,edges=inspect(shaped('','int','',''))
+        self.assertEqual(n['android_binder_parcel_status'],'partial_evidence')
+        self.assertNotIn('android_binder_parcel_client_sequence',edges[0])
+
+    def test_provenance(self):
+        for record in [('edges',2),('edges',5),('nodes',5)]:
+            g=shaped();g[record[0]][record[1]]['android_binder_parcel_token']='demo.Other'
+            n,edges=inspect(g)
+            self.assertEqual(n['android_binder_parcel_status'],'partial_evidence')
+            self.assertEqual(edges[0]['android_binder_parcel_status'],'unverified_evidence')
+        g=shaped();g['edges'][1].pop('android_binder_parcel_token')
+        self.assertEqual(inspect(g)[1][0]['android_binder_parcel_status'],'unverified_evidence')
+
+    def test_frontend_unsupported(self):
+        for c,s in [(FIR[0],'javac'),('javac',FIR[1]),(FIR[0],FIR[1])]:
+            n,edges=inspect(mixed(c,s))
+            self.assertEqual(n['android_binder_parcel_status'],'no_parcel_evidence')
+            self.assertEqual(edges[0]['android_binder_parcel_status'],'unsupported_frontend')
+
+    def test_partial_transaction_and_budget(self):
+        g=shaped();g['nodes'][0]['android_binder_client_call_count']=2
+        for e in g['edges'][1:3]:g['edges'].append(dict(e,offset=90,android_binder_transaction_code=4))
+        n,edges=inspect(g);self.assertEqual(n['android_binder_transaction_status'],'partial_candidates')
+        self.assertEqual(n['android_binder_parcel_status'],'partial_evidence')
+        self.assertEqual(n['android_binder_parcel_match_count'],1)
+        n,edges=inspect(shaped(),max_edges=6)
+        self.assertEqual(n['android_binder_parcel_status'],'no_transaction_candidates');self.assertFalse(edges)
+
+    def test_summary(self):
+        self.assertEqual(parcel_summary('transaction_candidates',['matching_sequence','token_mismatch','no_parcel_evidence']),dict(android_binder_parcel_status='mismatch_candidates',android_binder_parcel_match_count=1,android_binder_parcel_mismatch_count=1))
+        self.assertEqual(parcel_summary('transaction_candidates',['matching_sequence','no_parcel_evidence'])['android_binder_parcel_status'],'partial_evidence')
