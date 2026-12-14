@@ -316,3 +316,5 @@ Chromium/Playwright checks in /tmp/as-ux03 on standalone HTML reconstructed from
 - E03-01: explicit-package linker, full-workspace ambiguity, CLI/MCP/desktop contract and Studio metadata tests added; full repository acceptance OPEN.
 
 - E03-01 isolated execution: seven Python unittest cases passed against a copied linker identical by length and FNV-1a fingerprint (5707 characters, d4113ca5) to commit 6093a2130fc9352aa85bc5470b2da99ff29b2d61: explicit matches/immutability, access, duplicate package, filter boundaries, non-main, duplicate component and INFO fallback. Full workspace/CLI/MCP/UI suite and actual Android projects remain OPEN.
+
+- E06-01: nine isolated Python unittest cases passed on android_chain.py copied from 74ce28bda800404c11d71a8de8f9ae37201e89f8, verified by length (8804 characters) and FNV-1a (b9ed6a84). Cases: immutable graph, JVM/FIR qualified API, same-line ambiguity, missing sender, alias and deduplication, source-set/project isolation, duplicate classes/handlers, renamed/suspend/extension exclusion, edge budget. Repository-wide and real-app integration gates OPEN.

@@ -580,3 +580,9 @@ class KotlinPreflightGuiTests(unittest.TestCase):
         op=next(c for c in operations() if c[0]=='android-requests')
         args=parse_args(parser,argv_for(op,{'graph':'graph.json','--package':'demo.target','--status':'ambiguous_package'}))
         self.assertEqual((args.package,args.status),('demo.target','ambiguous_package'))
+
+    def test_android_sender_status_form(self):
+        parser=build_parser(str,'test')
+        op=next(c for c in operations() if c[0]=='android-requests')
+        args=parse_args(parser,argv_for(op,{'graph':'graph.json','--sender-status':'unmatched_sender'}))
+        self.assertEqual(args.sender_status,'unmatched_sender')
