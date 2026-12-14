@@ -267,6 +267,13 @@ class McpTests(unittest.TestCase):
         bound_snap=SnapshotTools(dict(schema_version=1,analysis='workspace',nodes=[bound],edges=[]))
         item=bound_snap.invoke('list_android_dispatches',{'operation':'bindService'})['items'][0]
         self.assertEqual((item['android_binding_connection'],item['android_binding_flags']),('connection','BIND_AUTO_CREATE'))
+        released=dict(id='release',kind='android_intent_dispatch',android_dispatch_operation='unbindService',android_binding_status='release_candidate',android_binding_connection='connection')
+        release_snap=SnapshotTools(dict(schema_version=1,analysis='workspace',nodes=[bound,released],edges=[]))
+        r=release_snap.invoke('list_android_dispatches',{'operation':'unbindService','binding_status':'release_candidate'})
+        self.assertEqual(r['total'],1)
+        self.assertEqual(r['binding_counts'],{'release_candidate':1})
+        self.assertEqual(r['service_counts'],{})
+        self.assertEqual(release_snap.invoke('list_android_dispatches',{'binding_status':'not_linked'})['total'],0)
         self.assertEqual(snap.invoke('list_android_dispatches',{'service_status':'not_linked'})['total'],0)
         result=snap.invoke('audit_call_chain',{'node':'d','section':'nodes'})
         self.assertEqual({n['id'] for n in result['items']},{'d','r','c','onCreate','onStartCommand'})

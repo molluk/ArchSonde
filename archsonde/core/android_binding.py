@@ -3,6 +3,7 @@
 import re
 
 BIND_SIGNATURE = '(Landroid/content/Intent;Landroid/content/ServiceConnection;I)Z'
+UNBIND_SIGNATURE = '(Landroid/content/ServiceConnection;)V'
 BIND_FLAG = re.compile(r'BIND_[A-Z][A-Z_]{0,47}\Z')
 IDENT = re.compile(r'[A-Za-z_][A-Za-z0-9_]{0,127}\Z')
 
@@ -50,20 +51,15 @@ def binding_call(tokens, intent, split_args):
     a, c, flags = args
     if len(a) != 1 or a[0].kind != 'identifier' or a[0].value != intent:
         return None
-    # Имя является лишь лексической подсказкой, не привязкой ServiceConnection.
-    if len(c) == 1 and c[0].kind == 'identifier' and IDENT.fullmatch(c[0].value) and c[0].value not in {intent, 'null', 'true', 'false', 'this', 'super'}:
-        connection = c[0].value
-    elif (len(c) == 3 and [t.kind for t in c] == ['identifier', 'symbol', 'identifier']
-          and [t.value for t in c[:2]] == ['this', '.'] and IDENT.fullmatch(c[2].value)
-          and c[2].value != intent):
-        connection = 'this.' + c[2].value
-    else:
+    connection = connection_expression(c)
+    if connection is None or connection in {intent, 'this.'+intent}:
         return None
     recorded = binding_flags(flags)
     if recorded is None:
         return None
     return dict(android_dispatch_operation='bindService', line=ts[i].line,
-                android_binding_connection=connection, android_binding_flags=recorded)
+                android_binding_connection=connection, android_binding_flags=recorded,
+                android_binding_receiver=ts[0].value if i else '')
 
 
 def service_binding_handlers(dispatch):
@@ -72,3 +68,31 @@ def service_binding_handlers(dispatch):
     if 'BIND_AUTO_CREATE' in dispatch.get('android_binding_flags', '').split(' | '):
         result['onCreate'] = '()V'
     return result
+
+def connection_expression(c):
+    """Лексическая подсказка, не доказательство идентичности объекта."""
+    if len(c) == 1 and c[0].kind == 'identifier' and IDENT.fullmatch(c[0].value) and c[0].value not in {'null', 'true', 'false', 'this', 'super'}:
+        return c[0].value
+    if (len(c) == 3 and [t.kind for t in c] == ['identifier', 'symbol', 'identifier']
+            and [t.value for t in c[:2]] == ['this', '.'] and IDENT.fullmatch(c[2].value)):
+        return 'this.' + c[2].value
+    return None
+
+
+def release_call(ts, split_args):
+    """Только отдельный прямой вызов unbindService(connection)."""
+    v = [t.value for t in ts]
+    i = 0 if v[:1] == ['unbindService'] else 2
+    if len(ts) <= i or ts[i].kind != 'identifier':
+        return None
+    if i and (ts[0].kind != 'identifier' or v[1:3] != ['.', 'unbindService']):
+        return None
+    args = split_args(ts[i+1:])
+    if args is None or len(args) != 1:
+        return None
+    connection = connection_expression(args[0])
+    if connection is None:
+        return None
+    return dict(android_dispatch_operation='unbindService', line=ts[i].line,
+                android_binding_connection=connection,
+                android_binding_receiver=ts[0].value if i else '')

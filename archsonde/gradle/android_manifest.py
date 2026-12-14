@@ -280,7 +280,7 @@ def attach_android_contracts(graph, root, tokenize, identities):
             status, links = dispatch_step_edges(key, steps, file_nodes, rel, index=step_index)
             if len(edges)+1+len(links)>MAX_EDGES:
                 status, links = 'budget_exceeded', []
-            label = flow['android_dispatch_operation']+' · '+(flow['android_target_package'] or flow['android_flow_action'] or 'Intent')
+            label = flow['android_dispatch_operation']+' · '+(flow['android_target_package'] or flow['android_flow_action'] or flow.get('android_binding_connection') or 'Intent')
             if not emit(key,n['id'],'android_intent_dispatch',label,rel,evidence='inferred',
                         android_flow_status='lexical_candidate',android_flow_step_status=status,**flow):
                 break

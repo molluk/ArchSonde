@@ -2,6 +2,10 @@
     "locale": "en",
     "name": "English",
     "strings": {
+        "cli_android_binding_status": "Binding release status",
+        "studio_android_binding_receiver": "Binding receiver expression",
+        "studio_android_binding_previous_line": "Adjacent bind source line",
+        "studio_android_binding_status": "Binding release status",
         "studio_android_binding_connection": "Connection expression (lexical)",
         "studio_android_binding_flags": "Binding flags (lexical)",
     "cli_revision_diff": "Compare saved architecture snapshots assigned to two local Git revisions",

@@ -2,6 +2,10 @@
     "locale": "ru",
     "name": "Русский",
     "strings": {
+        "cli_android_binding_status": "Статус снятия привязки",
+        "studio_android_binding_receiver": "Выражение получателя вызова",
+        "studio_android_binding_previous_line": "Строка соседнего bindService",
+        "studio_android_binding_status": "Статус снятия привязки",
         "studio_android_binding_connection": "Выражение соединения (лексическое)",
         "studio_android_binding_flags": "Флаги привязки (лексические)",
     "cli_revision_diff": "Сравнить сохранённые архитектурные снимки двух локальных Git-ревизий",

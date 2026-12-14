@@ -3,7 +3,7 @@
 from collections import Counter, defaultdict
 import re
 from archsonde.core.android_constants import argument
-from archsonde.core.android_binding import BIND_SIGNATURE, binding_call
+from archsonde.core.android_binding import BIND_SIGNATURE, UNBIND_SIGNATURE, binding_call, release_call
 
 PACKAGE = re.compile(r'[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)+\Z')
 KEY = re.compile(r'[A-Za-z_][A-Za-z0-9_.-]{0,159}\Z')
@@ -11,8 +11,8 @@ FLAG = re.compile(r'FLAG_ACTIVITY_[A-Z_]{1,48}\Z')
 LAUNCH = {'getLaunchIntentForPackage', 'getLeanbackLaunchIntentForPackage'}
 MAX_STEPS = 64
 DISPATCH_RETURNS = {'startActivity':'V', 'startService':'Landroid/content/ComponentName;',
-                    'startForegroundService':'Landroid/content/ComponentName;', 'stopService':'Z', 'bindService':'Z'}
-SERVICE_OPERATIONS = frozenset(DISPATCH_RETURNS) - {'startActivity'}
+                    'startForegroundService':'Landroid/content/ComponentName;', 'stopService':'Z', 'bindService':'Z', 'unbindService':'V'}
+SERVICE_OPERATIONS = frozenset(DISPATCH_RETURNS) - {'startActivity','unbindService'}
 
 
 def statements(tokens):
@@ -134,9 +134,9 @@ def origin(ts,resolver):
 def dispatch_call(ts,name):
     """Recognize one-argument dispatch, not overloads or expression chains."""
     v=[t.value for t in ts]
-    if len(v)==4 and v[0] in DISPATCH_RETURNS and v[0] != 'bindService' and v[1:]==['(',name,')'] and ts[0].kind==ts[2].kind=='identifier':
+    if len(v)==4 and v[0] in DISPATCH_RETURNS and v[0] not in {'bindService','unbindService'} and v[1:]==['(',name,')'] and ts[0].kind==ts[2].kind=='identifier':
         return v[0],ts[0].line
-    if len(v)==6 and ts[0].kind=='identifier' and v[1]=='.' and v[2] in DISPATCH_RETURNS and v[2] != 'bindService' and v[3:]==['(',name,')'] and ts[2].kind==ts[4].kind=='identifier':
+    if len(v)==6 and ts[0].kind=='identifier' and v[1]=='.' and v[2] in DISPATCH_RETURNS and v[2] not in {'bindService','unbindService'} and v[3:]==['(',name,')'] and ts[2].kind==ts[4].kind=='identifier':
         return v[2],ts[2].line
     return None
 
@@ -180,14 +180,29 @@ def mutate(state,ts,resolver):
 
 def intent_dispatches(tokens,resolver=None):
     state=None
+    previous_binding=None
     for ts in statements(tokens):
+        adjacent,previous_binding=previous_binding,None
         if ts is None:
+            state=None;continue
+        release=release_call(ts,split_args)
+        if release is not None:
+            # Даже совпадение соседних выражений не устанавливает идентичность объекта.
+            if (adjacent is not None and all(adjacent[k]==release[k] for k in
+                    ('android_binding_connection','android_binding_receiver'))):
+                release['android_binding_previous_line']=adjacent['line']
+            yield dict(release,android_flow_origin='ServiceConnection',
+                       android_flow_origin_line=release['line'],android_flow_action='',
+                       android_target_package='',android_target_component='',
+                       android_flow_flags='',android_flow_flag_mode='not_recorded',
+                       android_flow_step_count=0),[]
             state=None;continue
         if state:
             dispatch=dispatch_call(ts,state['name'])
             binding=binding_call(ts,state['name'],split_args) if dispatch is None else None
             if dispatch or binding:
                 details = binding if binding is not None else dict(android_dispatch_operation=dispatch[0],line=dispatch[1])
+                previous_binding=binding
                 steps=state.pop('steps');flags=state.pop('flags');state.pop('name')
                 yield dict(state,**details,android_flow_flags=' | '.join(sorted(flags)),android_flow_step_count=len(steps)),steps
                 state=None;continue
@@ -240,7 +255,7 @@ def attach_dispatch_senders(graph,max_edges=100000):
         if source.get('project_id')!=target.get('project_id') or source.get('path')!=e.get('path') or type(e.get('line')) is not int:continue
         d=target.get('jvm_descriptor');name=target.get('jvm_name')
         exact=(d in {'Landroid/content/Context;','Landroid/app/Activity;','Landroid/content/ContextWrapper;'}
-               and name in DISPATCH_RETURNS and target.get('jvm_signature')==(BIND_SIGNATURE if name=='bindService' else '(Landroid/content/Intent;)'+DISPATCH_RETURNS[name]))
+               and name in DISPATCH_RETURNS and target.get('jvm_signature')==(BIND_SIGNATURE if name=='bindService' else UNBIND_SIGNATURE if name=='unbindService' else '(Landroid/content/Intent;)'+DISPATCH_RETURNS[name]))
         qualified_name=target.get('name','')
         owner,_,member=qualified_name.rpartition('.') if isinstance(qualified_name,str) else ('','','')
         qualified=(not d and e.get('resolution')=='unindexed_target' and owner in {
@@ -268,4 +283,4 @@ def attach_dispatch_senders(graph,max_edges=100000):
                     n['android_dispatch_api_evidence']=api_evidence
                     edges.append(dict(source=method,target=n['id'],kind='interaction_android_dispatch',evidence='inferred',analyzer='workspace_android_flow',path=n.get('path'),line=n.get('line'),resolution='same_method_qualified_calls'))
             n['android_flow_status']=status;counts[status]+=1
-    return dict(graph,nodes=list(nodes.values()),edges=edges,android_flow_links=dict(sorted(counts.items())),limitations=[*graph.get('limitations',[]),'Straight-line Activity/Service Intent dispatch candidates omit branches, aliases, escaping objects, unsupported statements and runtime delivery; bindService connection name and flags are lexical only'])
+    return dict(graph,nodes=list(nodes.values()),edges=edges,android_flow_links=dict(sorted(counts.items())),limitations=[*graph.get('limitations',[]),'Straight-line Activity/Service Intent dispatch candidates omit branches, aliases, escaping objects, unsupported statements and runtime delivery; bind/unbind connection and receiver expressions and binding flags are lexical only'])

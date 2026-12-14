@@ -252,7 +252,8 @@ def arguments(parser, command, tr):
         add('--limit', type=int, default=30, help=tr('cli_limit'))
         add('--offset', type=int, default=0, help=tr('cli_audit_offset'))
     if command == 'android-dispatches':
-        add('--operation', choices=['all','startActivity','startService','startForegroundService','stopService','bindService'], default='all', help=tr('cli_android_dispatch_operation'))
+        add('--operation', choices=['all','startActivity','startService','startForegroundService','stopService','bindService','unbindService'], default='all', help=tr('cli_android_dispatch_operation'))
+        add('--binding-status', choices=['all','not_linked','unverified_dispatch','no_adjacent_bind','ambiguous_bind','unverified_bind','budget_exceeded','release_candidate'], default='all', help=tr('cli_android_binding_status'))
         add('--service-status', choices=['all','not_linked','unverified_dispatch','unsupported_route','unresolved_service','wrong_component_type','unmatched_class','ambiguous_class','no_direct_handler','ambiguous_handler','budget_exceeded','handler_candidates'], default='all', help=tr('cli_android_service_status'))
         add('--package', help=tr('cli_android_request_package'))
         add('--project', help=tr('cli_android_intent_project'))

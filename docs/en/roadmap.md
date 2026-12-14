@@ -323,3 +323,5 @@ Levels follow existing traversal edges. Local limits 80/240 remain. A synthetic 
 - E04 bound Service initial route: classic three-argument bindService with literal/symbolic flags and simple connection expression, direct or simple result assignment, exact JVM overload/FIR qualified candidate; existing workspace route guards and onBind / conditional onCreate candidates, CLI/MCP/Studio and Android skill. Connection expression is lexical, not instance identity. unbindService, client callbacks, Binder/AIDL and effective runtime/permission validation remain open.
 
 - E04 binding verification: 14 isolated Service tests and five helper smoke cases passed; exact blobs and harness limitations recorded in testing.md. Next: inventory unbindService and correlate a conservative ServiceConnection instance and callback signatures, then Binder/AIDL.
+
+- E04 release inventory: standalone classic unbindService with exact JVM/FIR sender candidate, adjacent matching lexical expressions linked only under unique same-method attribution; binding_status filter in CLI/Desktop/MCP, Studio and agent guidance. Cross-method typed object identity and client callback mapping remain open.
