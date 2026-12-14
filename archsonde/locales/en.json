@@ -592,5 +592,20 @@
     "diff_unchanged": "Unchanged file",
     "diff_old": "Old",
     "diff_new": "New",
-    "diff_line": "Source line"
+    "diff_line": "Source line",
+    "cli_file_blame": "Inspect Git attribution for file lines",
+    "cli_file_blame_ranges": "List attribution ranges from a saved blame snapshot",
+    "cli_blame_line": "Find the attribution range containing this line",
+    "cli_blame_html": "Generate local HTML with attributed source lines",
+    "blame_title": "Git Blame — line history",
+    "blame_boundary": "History boundary",
+    "blame_lines": "lines",
+    "blame_notice": "Attribution of surviving lines at the selected revision, not proof of original authorship or defect responsibility.",
+    "blame_partial": "Shallow repository: earlier changes may be unavailable.",
+    "blame_metadata": "Metadata-only snapshot; source lines were not exported.",
+    "blame_range": "Line range",
+    "blame_commit": "Commit and original path",
+    "blame_author": "Author",
+    "blame_date": "Author date and time",
+    "blame_source": "Source"
 }

@@ -10,6 +10,8 @@ COMMANDS = (
     ('scan', 'project', 'scan', 'cli_scan'),
     ('file-history', 'project', 'file-history', 'cli_file_history'),
     ('file-diff', 'project', 'file-diff', 'cli_file_diff'),
+    ('file-blame', 'project', 'file-blame', 'cli_file_blame'),
+    ('file-blame-ranges', 'graph', 'file-blame-ranges', 'cli_file_blame_ranges'),
     ('file-diff-hunks', 'graph', 'file-diff-hunks', 'cli_file_diff_hunks'),
     ('file-commits', 'graph', 'file-commits', 'cli_file_commits'),
     ('clone', 'project', 'clone', 'cli_clone'),
@@ -90,12 +92,24 @@ class HintParser(argparse.ArgumentParser):
 def arguments(parser, command, tr):
     """Аргументы регистрируются один раз логически и доступны во всех алиасах."""
     add = parser.add_argument
-    if command in {'file-diff', 'file-diff-hunks', 'file-history', 'file-commits', 'scan', 'gradle', 'java', 'binary', 'jvm', 'build', 'remote-tree', 'compare', 'neighbors', 'hierarchy', 'audit', 'android-requests', 'android-intent-fields', 'android-dispatches', 'android-contract-review', 'android-provider-requests', 'studio', 'workspace-view', 'workspace-studio', 'logs-analyze', 'logs-studio', 'logs-report', 'mapping', 'kotlin', 'merge', 'classpath', 'jni', 'android-jni', 'capture-build-evidence', 'prepare-build-evidence', 'demo', 'explore'}:
+    if command in {'file-blame', 'file-blame-ranges', 'file-diff', 'file-diff-hunks', 'file-history', 'file-commits', 'scan', 'gradle', 'java', 'binary', 'jvm', 'build', 'remote-tree', 'compare', 'neighbors', 'hierarchy', 'audit', 'android-requests', 'android-intent-fields', 'android-dispatches', 'android-contract-review', 'android-provider-requests', 'studio', 'workspace-view', 'workspace-studio', 'logs-analyze', 'logs-studio', 'logs-report', 'mapping', 'kotlin', 'merge', 'classpath', 'jni', 'android-jni', 'capture-build-evidence', 'prepare-build-evidence', 'demo', 'explore'}:
         add('--output', type=Path, help=tr('cli_output_file'))
     if command == 'file-commits':
         add('graph',type=Path,help=tr('cli_graph_file'))
         add('--author',help=tr('cli_history_author'))
         add('--query',help=tr('cli_history_query'))
+        add('--limit',type=int,default=10,help=tr('cli_limit'))
+        add('--offset',type=int,default=0,help=tr('cli_audit_offset'))
+    if command == 'file-blame':
+        add('path', type=Path, help=tr('cli_history_repo'))
+        add('file', help=tr('cli_history_file'))
+        add('--ref', default='HEAD', help=tr('cli_history_ref'))
+        add('--include-content', action='store_true', help=tr('cli_diff_include_content'))
+        add('--html', action='store_true', help=tr('cli_blame_html'))
+    if command == 'file-blame-ranges':
+        add('graph',type=Path,help=tr('cli_graph_file'))
+        add('--line',type=int,help=tr('cli_blame_line'))
+        add('--author',help=tr('cli_history_author'))
         add('--limit',type=int,default=10,help=tr('cli_limit'))
         add('--offset',type=int,default=0,help=tr('cli_audit_offset'))
     if command == 'file-diff':
