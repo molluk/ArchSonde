@@ -116,3 +116,16 @@ class McpCliTests(unittest.TestCase):
             result=subprocess.run([sys.executable,'-m','archsonde','graph','file-commits',str(g),'--author','Author','--limit','1'],text=True,capture_output=True,timeout=20,env={**os.environ,'ARCHSONDE_CONFIG_DIR':tmp})
             self.assertEqual(result.returncode,0,result.stderr)
             self.assertEqual(json.loads(result.stdout),SnapshotTools(graph).invoke('list_file_commits',{'author':'Author','limit':1}))
+
+    def test_file_history_all_branches_cli(self):
+        from tests.integrations.test_git_history import HistoryTests
+        case=HistoryTests();case.setUp()
+        try:
+            result=subprocess.run([sys.executable,'-m','archsonde','project','file-history',str(case.root),case.file,'--all-branches'],text=True,capture_output=True,timeout=30,env={**os.environ,'ARCHSONDE_CONFIG_DIR':case.tmp.name})
+            self.assertEqual(result.returncode,0,result.stderr)
+            graph=json.loads(result.stdout)
+            self.assertEqual(graph['history_scope'],'local_branches')
+            self.assertIsNone(graph['revision'])
+            self.assertEqual(len(graph['history_roots']),2)
+        finally:
+            case.doCleanups()

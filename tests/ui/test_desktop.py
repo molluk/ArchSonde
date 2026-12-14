@@ -639,3 +639,13 @@ class KotlinPreflightGuiTests(unittest.TestCase):
         op=next(c for c in operations() if c[0]=='file-commits')
         args=parse_args(parser,argv_for(op,{'graph':'history.json','--author':'Author','--limit':'10'}))
         self.assertEqual((args.author,args.limit),('Author',10))
+
+    def test_history_scope_forms(self):
+        parser=build_parser(str,'test')
+        op=next(c for c in operations() if c[0]=='file-history')
+        args=parse_args(parser,argv_for(op,{'path':'repo','file':'src.kt','--all-branches':True}))
+        self.assertTrue(args.all_branches)
+        self.assertIsNone(args.ref)
+        args=parse_args(parser,argv_for(op,{'path':'repo','file':'src.kt','--ref':'main','--follow-renames':True}))
+        self.assertTrue(args.follow_renames)
+        self.assertEqual(args.ref,'main')

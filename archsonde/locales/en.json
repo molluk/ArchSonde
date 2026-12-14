@@ -565,5 +565,13 @@
     "history_text_truncated": "Metadata shortened",
     "cli_file_commits": "List commits from a saved file history",
     "cli_history_author": "Exact author name",
-    "cli_history_query": "Search commit subject, SHA or refs"
+    "cli_history_query": "Search commit subject, SHA or refs",
+    "cli_history_all_branches": "All local branches (without --ref)",
+    "cli_history_follow_renames": "Follow renames along the first-parent line",
+    "history_projection_revision": "Path history at a pinned revision; projected ancestry, merges may not edit the path. No rename following.",
+    "history_projection_local_branches": "Combined literal path history of pinned local branch tips. No remote-tracking refs or rename following.",
+    "history_projection_first_parent_renames": "First-parent rename trail (50% similarity heuristic). Side branches omitted; file identity unverified.",
+    "history_roots": "Pinned tips",
+    "history_all_local_branches": "All local branches",
+    "history_search": "Find commits"
 }

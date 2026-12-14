@@ -283,3 +283,11 @@ class McpTests(unittest.TestCase):
         self.assertEqual(r2['items'][0]['id'],'a'*40)
         self.assertIsNone(r2['next_offset'])
         self.assertEqual(r['graph_sha256'],r2['graph_sha256'])
+
+    def test_history_rename_query(self):
+        graph=dict(schema_version=1,analysis='git_file_history',revision='b'*40,history_scope='first_parent_renames',history_roots=[dict(ref='main',revision='b'*40)],complete=True,nodes=[dict(id='b'*40,kind='git_commit',git_commit='b'*40,git_order=1,git_subject='rename',path='new.kt',git_previous_path='old.kt',git_change_status='R100')],edges=[])
+        r=SnapshotTools(graph).invoke('list_file_commits',{'query':'old.kt'})
+        self.assertEqual(r['total'],1)
+        self.assertEqual(r['history_scope'],'first_parent_renames')
+        self.assertEqual(r['items'][0]['git_previous_path'],'old.kt')
+        self.assertEqual(r['history_root_count'],1)

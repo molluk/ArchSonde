@@ -305,3 +305,5 @@ Levels follow existing traversal edges. Local limits 80/240 remain. A synthetic 
 - GIT-H02: file context action in Studio, branch selector/all-refs view, rename following and search.
 - GIT-H03: commit details, per-file diff, changed lines and blame, compare selected revisions without checkout.
 - GIT-H04: compare semantic graphs at commits, architectural evolution, impact and candidate regression origins; preserve revision evidence. Include integrated history UI in UX-R concept.
+
+- GIT-H02 partial: pinned local branch tips (max 128), single-ref first-parent rename trail (50% similarity; not a complete rename DAG), historical paths, offline search preserving lanes, CLI/desktop/MCP and git-history skill. 14 real temporary-repository tests passed; full checkout acceptance and file-node context action remain open. Next: diff/blame and context navigation.

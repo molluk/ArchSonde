@@ -99,7 +99,9 @@ def arguments(parser, command, tr):
     if command == 'file-history':
         add('path', type=Path, help=tr('cli_history_repo'))
         add('file', help=tr('cli_history_file'))
-        add('--ref', default='HEAD', help=tr('cli_history_ref'))
+        add('--ref', help=tr('cli_history_ref'))
+        add('--all-branches', action='store_true', help=tr('cli_history_all_branches'))
+        add('--follow-renames', action='store_true', help=tr('cli_history_follow_renames'))
         add('--limit', type=int, default=200, help=tr('cli_history_limit'))
         add('--html', action='store_true', help=tr('cli_history_html'))
     if command == 'explore':

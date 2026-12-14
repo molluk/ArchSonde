@@ -225,7 +225,8 @@ def main(argv=None) -> int:
                     params[key]=getattr(args,key)
             result=SnapshotTools(load_graph(args.graph)).invoke("list_file_commits",params)
         elif args.command == "file-history":
-            result = file_history(args.path, args.file, args.ref, args.limit)
+            result = file_history(args.path, args.file, args.ref, args.limit,
+                                  all_branches=args.all_branches, follow_renames=args.follow_renames)
             if args.html:
                 emit_result(render_history(result,tr,language),args.output,html=True)
                 return 0
