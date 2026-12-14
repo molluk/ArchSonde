@@ -65,3 +65,13 @@ class ServiceTests(unittest.TestCase):
         self.assertEqual(outcome(g),('ambiguous_handler',set()))
         g=fixture('bindService');g['nodes'][3]['android_component_type']='activity'
         self.assertEqual(outcome(g),('wrong_component_type',set()))
+
+    def test_fir_exact_service_handler_evidence_without_jvm_projection(self):
+        g=fixture('bindService')
+        m=g['nodes'][-1]
+        m.pop('jvm_signature')
+        m.update(analyzer='kotlin_fir_1_9_experimental',kotlin_symbol_evidence='fir_qualified_name',
+                 android_binder_handler_evidence='fir_direct_service_override')
+        self.assertEqual(outcome(g),('handler_candidates',{'onBind'}))
+        m.pop('android_binder_handler_evidence')
+        self.assertEqual(outcome(g),('no_direct_handler',set()))

@@ -233,3 +233,16 @@ class KotlinProtocolTests(unittest.TestCase):
             self.parse(PARTIAL,record)
         with self.assertRaises(ValueError):
             self.parse(('coverage','clean','1.9.0'),record,fir=False,version='1.9.0')
+
+    def test_binder_protocol(self):
+        handler=('binder_handler','kt:A.kt:1','A.kt','2')
+        value=('binder_return','kt:A.kt:1','kt:A.kt:20','A.kt','3','50','direct_new')
+        null=(*value[:2],'',*value[3:6],'null_literal')
+        self.assertEqual(self.parse(CLEAN,handler,value)[-2:],[list(handler),list(value)])
+        self.assertEqual(self.parse(CLEAN,handler,null)[-1],list(null))
+        for bad in (handler[:-1],(*handler[:-1],'0'),(*value[:-1],'unknown'),(*value[:2],'',*value[3:]),(*value[:-1],'null_literal'),(*value[:5],'-1',value[6])):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                self.parse(CLEAN,bad)
+        for row in (handler,value):
+            with self.assertRaises(ValueError):self.parse(PARTIAL,row)
+            with self.assertRaises(ValueError):self.parse(('coverage','clean','1.9.0'),row,fir=False,version='1.9.0')
