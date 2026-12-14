@@ -52,6 +52,10 @@ COMMANDS = (
     ('workspace-view', 'workspace', 'view', 'cli_workspace_view'),
     ('workspace-update', 'workspace', 'update', 'cli_workspace_update'),
     ('workspace-refresh', 'workspace', 'refresh', 'cli_workspace_refresh'),
+    ('catalog-save', 'workspace', 'catalog-save', 'cli_catalog_save'),
+    ('catalog-list', 'workspace', 'catalog-list', 'cli_catalog_list'),
+    ('catalog-open', 'workspace', 'catalog-open', 'cli_catalog_open'),
+    ('catalog-refresh', 'workspace', 'catalog-refresh', 'cli_catalog_refresh'),
     ('workspace-studio', 'workspace', 'studio', 'cli_workspace_studio'),
     ('devices', 'device', 'list', 'cli_devices'),
     ('mirror', 'device', 'mirror', 'cli_mirror'),
@@ -307,6 +311,25 @@ def arguments(parser, command, tr):
         add('--projects', nargs='*', help=tr('cli_visible_projects'))
     if command == 'workspace-update':
         add('--view', type=Path, help=tr('cli_view_file'))
+    if command in {'catalog-save','catalog-list','catalog-open','catalog-refresh'}:
+        add('catalog',type=Path,help=tr('cli_catalog_path'))
+    if command == 'catalog-save':
+        add('session',type=Path,help=tr('cli_refresh_session'))
+    if command == 'catalog-list':
+        add('--name',help=tr('cli_catalog_name'))
+        add('--limit',type=int,default=30,help=tr('cli_limit'))
+        add('--offset',type=int,default=0,help=tr('cli_audit_offset'))
+    if command in {'catalog-open','catalog-refresh'}:
+        add('name',help=tr('cli_catalog_name'))
+    if command == 'catalog-open':
+        add('--snapshot',help=tr('cli_catalog_snapshot'))
+        add('--output',type=Path,help=tr('cli_output_file'))
+        add('--link-calls',action='store_true',help=tr('cli_link_calls'))
+        add('--link-android',action='store_true',help=tr('cli_link_android'))
+    if command == 'catalog-refresh':
+        add('project_id',help=tr('cli_refresh_project'))
+        add('path',type=Path,help=tr('cli_refresh_path'))
+        add('--input-kind',choices=['source','graph'],default='source',help=tr('cli_refresh_input_kind'))
     if command == 'workspace-refresh':
         add('session', type=Path, help=tr('cli_refresh_session'))
         add('project_id', help=tr('cli_refresh_project'))

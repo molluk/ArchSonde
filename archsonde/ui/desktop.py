@@ -86,7 +86,7 @@ def parse_list(value, allow_empty=False):
 
 def is_html_operation(command, values):
     """Отчёт должен сохраняться в файл, а не теряться в предпросмотре HTML."""
-    return command in {'studio', 'workspace-studio', 'logs-studio', 'demo', 'explore'} or (
+    return command in {'studio', 'workspace-studio', 'logs-studio', 'demo', 'explore', 'catalog-open'} or (
         command in {'compare', 'logs-report', 'file-history', 'file-diff', 'file-blame', 'commit-files', 'revision-diff'} and values.get('--html') is True)
 
 
@@ -226,7 +226,9 @@ def launch(tr, language, fallback, locale_dir=None, languages=()):
                 widget.grid(row=i, column=1, sticky='ew', pady=3)
                 if field.get('type') is Path:
                     def browse(var=var, name=name, multi=multi):
-                        if name in ('--output', 'destination'):
+                        if name == 'catalog' and current[0]=='catalog-save':
+                            value = filedialog.asksaveasfilename(defaultextension='.sqlite3')
+                        elif name in ('--output', 'destination'):
                             value = filedialog.asksaveasfilename()
                         elif name == 'metadata' and current[0] in {'prepare-build-evidence', 'observe-build'}:
                             value = filedialog.asksaveasfilename(initialfile='output-metadata.json', defaultextension='.json')
@@ -257,7 +259,7 @@ def launch(tr, language, fallback, locale_dir=None, languages=()):
                                 return
                         elif name == 'path' and current[0] in ('revision-diff', 'commit-files', 'file-history', 'file-diff', 'file-blame', 'classpath', 'collect-classpath', 'collect-resolution', 'capture-build-evidence', 'prepare-build-evidence', 'observe-build', 'explore'):
                             value = filedialog.askdirectory()
-                        elif name == 'path' and current[0] == 'workspace-refresh':
+                        elif name == 'path' and current[0] in {'workspace-refresh','catalog-refresh'}:
                             value = filedialog.askdirectory() if fields['--input-kind'][0].get() == 'source' else filedialog.askopenfilename(filetypes=[('JSON', '*.json')])
                         elif name == 'path' and current[0] == 'jvm':
                             value = filedialog.askopenfilename(filetypes=[('JVM', '*.class *.jar *.aar')])
@@ -272,7 +274,7 @@ def launch(tr, language, fallback, locale_dir=None, languages=()):
                             var.set(value)
                     ttk.Button(form, text=tr('gui_browse'), command=browse).grid(row=i, column=2, padx=4)
             fields[name] = (var, field)
-        run_button.configure(text=tr('gui_config' if current[0] == 'mcp-serve' else 'gui_refresh_analysis' if current[0] == 'workspace-refresh' else 'gui_run'))
+        run_button.configure(text=tr('gui_config' if current[0] == 'mcp-serve' else 'gui_refresh_analysis' if current[0] in {'workspace-refresh','catalog-refresh'} else 'gui_run'))
         status.set(tr('gui_multi_note'))
 
     def start(help_only=False):
@@ -362,6 +364,12 @@ def launch(tr, language, fallback, locale_dir=None, languages=()):
             tree.see('workspace-refresh')
             select()
     ttk.Button(bar, text=tr('gui_refresh_analysis'), command=open_refresh).pack(side='right', padx=5)
+    def open_catalog():
+        if not busy:
+            tree.selection_set('catalog-list')
+            tree.see('catalog-list')
+            select()
+    ttk.Button(bar, text=tr('gui_project_catalog'), command=open_catalog).pack(side='right', padx=5)
     tree.selection_set('demo')
     select()
     poll_token = root.after(100, poll)

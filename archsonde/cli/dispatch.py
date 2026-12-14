@@ -3,6 +3,7 @@ import argparse
 import json
 from pathlib import Path
 import subprocess
+import sqlite3
 import sys
 import zipfile
 
@@ -45,6 +46,7 @@ from archsonde.ui.studio import render_studio
 from archsonde.ui.quickstart import demo_graph, explore_graph
 from archsonde.core.workspace import read_json, make_session, workspace_graph, save_session, default_sessions_dir
 from archsonde.core.workspace_refresh import refresh_file
+from archsonde.core import project_catalog
 from archsonde.core.toolchains import inventory
 from archsonde.core.i18n import Catalog, config_dir, read_preferences, save_preferences
 from archsonde.cli.commands import build_parser, parse_args
@@ -291,6 +293,22 @@ def main(argv=None) -> int:
             result = {"saved": str(args.session)}
         elif args.command == "workspace-refresh":
             result = refresh_file(args.session, args.project_id, args.path, args.output, input_kind=args.input_kind)
+        elif args.command == "catalog-save":
+            result = project_catalog.store(args.catalog,read_json(args.session))
+        elif args.command == "catalog-list":
+            result = project_catalog.history(args.catalog,args.name,limit=args.limit,offset=args.offset)
+        elif args.command == "catalog-refresh":
+            result = project_catalog.refresh(args.catalog,args.name,args.project_id,args.path,input_kind=args.input_kind)
+        elif args.command == "catalog-open":
+            if args.output is not None and (args.output.resolve()==args.catalog.resolve()
+                    or (args.output.exists() and args.catalog.exists() and args.output.samefile(args.catalog))):
+                raise ValueError('Output cannot overwrite catalog')
+            session,_ = project_catalog.load(args.catalog,args.name,args.snapshot)
+            initial = workspace_graph(session)
+            full = workspace_graph(session,[p['id'] for p in session['projects']],args.link_calls,args.link_android)
+            full['view'] = initial['view']
+            emit_result(render_studio(full,tr,language),args.output,html=True)
+            return 0
         elif args.command == "workspace-studio":
             session = read_json(args.session)
             initial = workspace_graph(session)
@@ -334,6 +352,6 @@ def main(argv=None) -> int:
         # ASCII-экранирование сохраняет корректный JSON при разных кодировках консоли.
         emit_result(result, None if args.command in {"workspace-create", "workspace-refresh"} else getattr(args, "output", None))
         return 0
-    except (OSError, ValueError, KeyError, TypeError, AttributeError, subprocess.SubprocessError, zipfile.BadZipFile, RuntimeError, NotImplementedError) as exc:
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, subprocess.SubprocessError, zipfile.BadZipFile, sqlite3.Error, RuntimeError, NotImplementedError) as exc:
         print(f"archsonde: {exc}", file=sys.stderr)
         return 1

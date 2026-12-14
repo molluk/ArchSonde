@@ -49,12 +49,9 @@ def refresh_session(session, project_id, graph, *, input_kind):
     return result
 
 
-def refresh_file(session_path, project_id, path, output, *, input_kind='source'):
-    """Create a new snapshot. The source session and prior graph are never overwritten."""
-    session_path, path, output = map(Path, (session_path, path, output))
-    if output.exists() or output.is_symlink():
-        raise FileExistsError('Refresh output already exists')
-    session = read_json(session_path)
+def rebuild_project(session, project_id, path, *, input_kind='source'):
+    """Rebuild with the supported original analyzer or import an explicit graph."""
+    path=Path(path)
     workspace_graph(session)
     project = next((p for p in session['projects'] if p['id'] == project_id), None)
     if project is None:
@@ -73,6 +70,14 @@ def refresh_file(session_path, project_id, path, output, *, input_kind='source')
             raise ValueError('Rebuild this analysis with its original options and import the new graph')
     else:
         raise ValueError('Unsupported refresh input kind')
-    updated = refresh_session(session, project_id, graph, input_kind=input_kind)
+    return refresh_session(session, project_id, graph, input_kind=input_kind)
+
+
+def refresh_file(session_path, project_id, path, output, *, input_kind='source'):
+    """Create a new snapshot. The source session and prior graph are never overwritten."""
+    session_path, path, output = map(Path, (session_path, path, output))
+    if output.exists() or output.is_symlink():
+        raise FileExistsError('Refresh output already exists')
+    updated = rebuild_project(read_json(session_path),project_id,path,input_kind=input_kind)
     save_session(updated, output)
     return dict(saved=str(output), **updated['analysis_refresh'])

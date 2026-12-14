@@ -426,3 +426,8 @@ Ran 9 assertions on exact android_screens.py blob dab8e0ddad88b65ac158bd948c1c7a
 
 ### P01 — versioned workspace refresh (integration OPEN)
 Added regression fixtures for selected project refresh, source and graph import, no overwrite, focus reset and changed manual interaction rejection, plus Desktop form round-trip. Isolated Python probe on the new workspace_refresh module passed 4 test methods (mocked existing workspace persistence/validation and scan); full suite and GUI execution not run because direct checkout cannot resolve GitHub DNS.
+
+### P02 — catalog first layer (integration OPEN)
+Added real SQLite test fixtures for history, deduplication, refresh, optimistic concurrency, corruption and foreign DB rejection. Full CLI/GUI checkout acceptance remains OPEN.
+
+Isolated Python 3.13.5 / real SQLite probe: 4/4 test methods passed on exact blobs project_catalog.py dbde7566d6a29660878e36a5ac675ebe57f3d3d2 and workspace_refresh.py 4cb9578ee76013e76a3839fa8a1991dce86e11f2, with test doubles for existing workspace validation/fingerprint and inventory. Verified duplicate import, latest/history, old snapshot, notes and parent hash, pagination, concurrent-update rejection, corrupt payload, missing/foreign DB, input limits. Full checkout DNS failure; full CLI/Desktop/Studio tests not run.

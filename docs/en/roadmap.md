@@ -11,7 +11,7 @@ Implementation and acceptance are separate. The following is the current queue; 
 | E01 workspace contracts | Implemented, acceptance open | Real mixed-project snapshots |
 | E02 manifest | Implemented, acceptance open | Effective merged variants |
 | E03 Intent | Partial | Constants, receiver provenance, object flow, deep links |
-| E04 providers / services / IPC | In progress | Provider and started Service candidates; dynamic URIs, inheritance, bound services and IPC |
+| E04 providers / services / IPC | In progress, acceptance open | Nested Bundle, Parcelable, Messenger, AIDL, dynamic routes |
 | E05 HTTP | Planned | Client and server contracts, privacy |
 | E06 cross-project chains | Partial | End-to-end real app acceptance |
 | E07/E08 agents | Partial | 16 read-only MCP tools, 8 skills; host/client acceptance and expanded capabilities |
@@ -19,6 +19,8 @@ Implementation and acceptance are separate. The following is the current queue; 
 | E09 runtime | Planned | Opt-in device evidence |
 | A03–A06 architecture analytics | Planned | Impact, grouping, metrics, violations |
 | UX-R redesign | Planned | Review workflows and agree concept before implementation |
+| S01–S05 screen map | S01 implemented, acceptance open | Activity/Fragment, runtime, screenshots, layers, Leanback/Compose |
+| P01–P05 persistent knowledge | P01 and first P02 layer implemented | Profiles, incremental analysis, attachments, project dashboard |
 
 
 ## Current JVM-01 status (2026-12-13)
@@ -378,3 +380,7 @@ E04 nested Bundle and Parcelable remain next in IPC; the screen map is a separat
 - P03: changed-file/module invalidation and transitive dependency impact; selective safe rebuild and full rebuild fallback.
 - P04: durable screen captures, logs, findings, notes and agent research as revision-scoped evidence; stale evidence markers and manual reconciliation.
 - P05: project dashboard, full/selected-module refresh buttons, compare/reopen prior versions, export/import and agent discovery. Static Studio remains read-only for now.
+
+- P02 first layer: local SQLite catalog of immutable sessions, SHA-256 deduplication, history and open selected/latest snapshot in Studio without scanning, refresh with concurrent-change guard. CLI/Desktop. Workspace key is user-selected; repository identity, saved profiles and unified dashboard remain open.
+
+Near-term queue: P02 profiles → S02 Activity/Fragment/layout → E04 nested Bundle → P03 module invalidation. Continue Git history and UX-R; implementation is not full acceptance. Persist screenshots, log sessions, agent findings and notes with revision/provenance (P04). S03–S05 acceptance must cover 20+ deep fragments, Android TV API 24+, distinct containment/back stack/overlap/navigation and available screenshots. Expose actions in Desktop, Studio as implemented, CLI and suitable read-only Skills/MCP.
