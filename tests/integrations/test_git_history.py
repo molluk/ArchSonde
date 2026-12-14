@@ -50,4 +50,56 @@ class HistoryTests(unittest.TestCase):
     def test_literal_pathspec(self):
         self.write('a[1].kt','one');self.write('a1.kt','two');self.git('add','--','a[1].kt','a1.kt');self.git('commit','-qm','both');self.write('a1.kt','updated');self.git('commit','-qam','other only');self.assertEqual([n['git_subject'] for n in file_history(self.root,'a[1].kt')['nodes']],['both'])
     def test_layout_html(self):
-        g=file_history(self.root,self.file);width,rows=history_layout(g);self.assertGreaterEqual(width,2);self.assertEqual(len(rows),4);page=render_history(g);self.assertIn('&lt;script&gt;',page);self.assertNotIn('<script>',page);self.assertIn('default-src',page);self.assertIn(self.merge[:12],page)
+        g=file_history(self.root,self.file);width,rows=history_layout(g);self.assertGreaterEqual(width,2);self.assertEqual(len(rows),4);page=render_history(g);self.assertIn('&lt;script&gt;',page);self.assertEqual(page.count('<script>'),1);self.assertIn('script-src',page);self.assertIn('default-src',page);self.assertIn(self.merge[:12],page)
+
+    def test_all_local_branches(self):
+        self.git('switch','-qc','unmerged',self.base)
+        self.write(self.file,'unmerged\n2\n3\n4\n5\nlast\n');self.git('commit','-qam','unmerged change')
+        tip=self.git('rev-parse','HEAD').strip();self.git('switch','-q','main')
+        self.git('update-ref','refs/remotes/origin/private',self.unrelated)
+        g=file_history(self.root,self.file,all_branches=True)
+        self.assertIsNone(g['revision']);self.assertEqual(g['history_scope'],'local_branches')
+        self.assertEqual({t['ref'] for t in g['history_roots']},{'refs/heads/main','refs/heads/feature','refs/heads/unmerged'})
+        self.assertIn(tip,{n['id'] for n in g['nodes']});self.assertNotIn(tip,{n['id'] for n in file_history(self.root,self.file)['nodes']})
+        self.assertEqual(self.git('rev-parse','HEAD').strip(),self.merge)
+
+    def test_scope_conflicts(self):
+        for kw in ({'ref':'main','all_branches':True},{'follow_renames':True,'all_branches':True}):
+            with self.assertRaises(ValueError):file_history(self.root,self.file,**kw)
+
+    def test_branch_budget(self):
+        from unittest.mock import patch
+        from archsonde.integrations import git_history
+        with patch.object(git_history,'MAX_BRANCHES',1):
+            with self.assertRaises(ValueError):file_history(self.root,self.file,all_branches=True)
+
+    def test_rename_chain(self):
+        self.git('switch','-qc','rename-test',self.base)
+        self.git('mv','--',self.file,'new [1].kt');self.git('commit','-qm','rename')
+        self.write('new [1].kt','first\n2\n3\n4\n5\nlast\nseven\n');self.git('commit','-qam','edit')
+        self.git('mv','--','new [1].kt','final.kt');self.git('commit','-qm','rename again')
+        g=file_history(self.root,'final.kt',follow_renames=True)
+        self.assertEqual(g['history_scope'],'first_parent_renames')
+        self.assertEqual([n['path'] for n in g['nodes']],['final.kt','new [1].kt','new [1].kt',self.file])
+        self.assertEqual([n['git_previous_path'] for n in g['nodes']],['new [1].kt','',self.file,''])
+        self.assertEqual(len(g['edges']),3);self.assertTrue(all(e['resolution']=='first_parent_rename_projection' for e in g['edges']))
+        self.assertEqual(len(file_history(self.root,'final.kt')['nodes']),1)
+        small=file_history(self.root,'final.kt',limit=1,follow_renames=True);self.assertTrue(small['history_truncated']);self.assertEqual(small['nodes'][0]['git_omitted_parents'],1)
+
+    def test_first_parent_renames_merge(self):
+        g=file_history(self.root,self.file,follow_renames=True)
+        self.assertNotIn(self.feature,{n['id'] for n in g['nodes']})
+        self.assertIn(self.base,{n['id'] for n in g['nodes']})
+        self.assertTrue(all(n['path']==self.file for n in g['nodes']))
+
+    def test_multi_ref_html_and_rename_details(self):
+        page=render_history(file_history(self.root,self.file,all_branches=True))
+        self.assertIn('history_all_local_branches',page);self.assertIn('refs/heads/feature',page)
+        self.git('switch','-qc','rename-html',self.base)
+        self.git('mv','--',self.file,'new.kt');self.git('commit','-qm','rename')
+        page=render_history(file_history(self.root,'new.kt',follow_renames=True))
+        self.assertIn('src name.kt → new.kt',page);self.assertIn('history_projection_first_parent_renames',page)
+        self.assertIn('history-search',page)
+        from archsonde.ui.git_history import SEARCH_SCRIPT
+        import hashlib,base64
+        self.assertIn(base64.b64encode(hashlib.sha256(SEARCH_SCRIPT.encode()).digest()).decode(),page)
