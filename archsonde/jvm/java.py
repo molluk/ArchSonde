@@ -109,6 +109,20 @@ def java_graph(root: Path, java_executable: Path | None = None, class_dirs=(), l
                                 extra.update(jvm_name=name, jvm_signature=signature,jvm_identity_evidence='javac_exact')
                         add(key, kind, name, path, **extra)
                         edge(parent or 'file:' + path, key, 'contains', path, line=int(line))
+                    elif kind == 'binder_client':
+                        _,source,target,path,line,offset,mode,cast=fields
+                        m=by_id.get(source,{})
+                        if (not clean or m.get('kind')!='method' or m.get('path')!=path
+                                or m.get('name')!='onServiceConnected'
+                                or m.get('jvm_signature')!='(Landroid/content/ComponentName;Landroid/os/IBinder;)V'
+                                or by_id.get(target,{}).get('kind') not in {'method','method_reference'}
+                                or int(line)<=0 or int(offset)<0 or mode not in {'parameter_api','direct_cast','final_local_cast'}
+                                or (mode=='parameter_api' and cast)
+                                or (mode!='parameter_api' and (not cast.startswith('L') or not cast.endswith(';')))):
+                            raise ValueError('Invalid Java Binder client record')
+                        if not diagnostics:
+                            edge(source,target,'android_binder_client_call',path,'resolved',line=int(line),offset=int(offset),
+                                 android_binder_client_mode=mode,android_binder_cast_descriptor=cast)
                     elif kind == 'binder_return':
                         _,source,target,path,line,offset,value=fields
                         m=by_id.get(source,{})

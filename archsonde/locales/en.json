@@ -2,6 +2,10 @@
     "locale": "en",
     "name": "English",
     "strings": {
+        "cli_android_binder_client_status": "Client Binder call status",
+        "studio_android_binder_client_status": "Client Binder call status",
+        "studio_android_binder_client_call_count": "Client Binder call sites",
+        "studio_android_binder_client_cast_count": "Client Binder cast call sites",
         "studio_android_binder_type_evidence": "Binder class identity evidence",
         "studio_android_binder_handler_evidence": "Binder handler evidence",
         "cli_android_binder_status": "Binder return status",

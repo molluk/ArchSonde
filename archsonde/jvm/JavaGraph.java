@@ -68,6 +68,7 @@ public class JavaGraph {
         final Map<Element, String> declarations;
         final boolean calls, clean;
         String owner = "", method = "";
+        VariableElement activeBinderParameter;
         Scanner(Trees trees, Types types, Elements elements, CompilationUnitTree unit, Path root,
                 Map<Element, String> declarations, boolean calls, boolean clean) {
             this.trees = trees; this.types = types; this.elements = elements; this.unit = unit;
@@ -107,8 +108,10 @@ public class JavaGraph {
                 emit("method", method, node.getName().toString(), file, line(node), sig, owner);
             }
             binderReturn(node,e);
+            var oldBinderParameter=activeBinderParameter;
+            activeBinderParameter=binderParameter(e,node);
             try { return super.visitMethod(node, unused); }
-            finally { method = old; }
+            finally { method = old; activeBinderParameter=oldBinderParameter; }
         }
         // Only a direct single return of null or a freshly constructed named source Binder.
         void binderReturn(MethodTree node, Element element) {
@@ -150,6 +153,89 @@ public class JavaGraph {
                     || !target.getTypeParameters().isEmpty() || !types.isSubtype(type,binder.asType())) return;
             String id=declarations.get(target);
             if (id!=null) emit("binder_return",method,id,file,line(ret),Long.toString(start(ret)),evidence);
+        }
+        // Only a compiler-verified ServiceConnection override with an unmodified IBinder parameter.
+        VariableElement binderParameter(Element element, MethodTree node) {
+            if (!calls || !clean || !(element instanceof ExecutableElement m)
+                    || !(m.getEnclosingElement() instanceof TypeElement cls)
+                    || !m.getSimpleName().contentEquals("onServiceConnected")
+                    || !signature(m,types,elements).equals("(Landroid/content/ComponentName;Landroid/os/IBinder;)V")
+                    || node.getBody()==null) return null;
+            TypeElement iface=elements.getTypeElement("android.content.ServiceConnection");
+            if (iface==null || !types.isSubtype(cls.asType(),iface.asType())
+                    || iface.getEnclosedElements().stream().noneMatch(e -> e instanceof ExecutableElement base
+                        && base.getSimpleName().contentEquals("onServiceConnected")
+                        && signature(base,types,elements).equals("(Landroid/content/ComponentName;Landroid/os/IBinder;)V")
+                        && elements.overrides(m,base,cls))) return null;
+            VariableElement parameter=m.getParameters().get(1);
+            boolean[] written={false};
+            new TreePathScanner<Void,Void>() {
+                void check(ExpressionTree expression) {
+                    var path=new TreePath(getCurrentPath(),expression);
+                    if (parameter.equals(trees.getElement(unparen(path)))) written[0]=true;
+                }
+                @Override public Void visitAssignment(AssignmentTree n,Void d) {
+                    check(n.getVariable());return super.visitAssignment(n,d);
+                }
+                @Override public Void visitCompoundAssignment(CompoundAssignmentTree n,Void d) {
+                    check(n.getVariable());return super.visitCompoundAssignment(n,d);
+                }
+                @Override public Void visitUnary(UnaryTree n,Void d) {
+                    switch(n.getKind()) {
+                        case PREFIX_INCREMENT,PREFIX_DECREMENT,POSTFIX_INCREMENT,POSTFIX_DECREMENT -> check(n.getExpression());
+                        default -> {}
+                    }
+                    return super.visitUnary(n,d);
+                }
+            }.scan(new TreePath(getCurrentPath(),node.getBody()),null);
+            return written[0]?null:parameter;
+        }
+        static TreePath unparen(TreePath path) {
+            while (path.getLeaf() instanceof ParenthesizedTree p) path=new TreePath(path,p.getExpression());
+            return path;
+        }
+        void binderClient(MethodInvocationTree node) {
+            if (activeBinderParameter==null || method.isEmpty() || !real(node)
+                    || !(node.getMethodSelect() instanceof MemberSelectTree select)
+                    || !(trees.getElement(getCurrentPath()) instanceof ExecutableElement target)
+                    || target.getModifiers().contains(Modifier.STATIC)
+                    || !(target.getEnclosingElement() instanceof TypeElement api)) return;
+            var receiver=unparen(new TreePath(new TreePath(getCurrentPath(),select),select.getExpression()));
+            String owner=descriptor(api.asType(),types,elements),sig=signature(target,types,elements);
+            String member=target.getSimpleName().toString(), mode="", cast="";
+            if (receiver.getLeaf() instanceof IdentifierTree && activeBinderParameter.equals(trees.getElement(receiver))) {
+                if (!owner.equals("Landroid/os/IBinder;") || !Set.of(
+                        "getInterfaceDescriptor()Ljava/lang/String;","pingBinder()Z","isBinderAlive()Z",
+                        "queryLocalInterface(Ljava/lang/String;)Landroid/os/IInterface;",
+                        "transact(ILandroid/os/Parcel;Landroid/os/Parcel;I)Z",
+                        "linkToDeath(Landroid/os/IBinder$DeathRecipient;I)V",
+                        "unlinkToDeath(Landroid/os/IBinder$DeathRecipient;I)Z").contains(member+sig)) return;
+                mode="parameter_api";
+            } else {
+                mode="direct_cast";
+                if (receiver.getLeaf() instanceof IdentifierTree) {
+                    if (!(trees.getElement(receiver) instanceof VariableElement local)
+                            || local.getKind()!=ElementKind.LOCAL_VARIABLE || !local.getModifiers().contains(Modifier.FINAL)
+                            || !local.getEnclosingElement().equals(activeBinderParameter.getEnclosingElement())) return;
+                    var declaration=trees.getPath(local);
+                    if (declaration==null || !(declaration.getLeaf() instanceof VariableTree v) || v.getInitializer()==null) return;
+                    receiver=unparen(new TreePath(declaration,v.getInitializer()));mode="final_local_cast";
+                }
+                if (!(receiver.getLeaf() instanceof TypeCastTree c)) return;
+                var argument=unparen(new TreePath(receiver,c.getExpression()));
+                if (!(argument.getLeaf() instanceof IdentifierTree) || !activeBinderParameter.equals(trees.getElement(argument))) return;
+                var type=trees.getTypeMirror(new TreePath(receiver,c.getType()));
+                TypeElement binder=elements.getTypeElement("android.os.Binder");
+                if (!(type instanceof DeclaredType declared) || !(declared.asElement() instanceof TypeElement cls)
+                        || binder==null || !types.isSubtype(type,binder.asType()) || cls.getKind()!=ElementKind.CLASS
+                        || !cls.getTypeParameters().isEmpty() || !Set.of(NestingKind.TOP_LEVEL,NestingKind.MEMBER).contains(cls.getNestingKind())
+                        || !cls.equals(api) || cls.equals(binder)) return;
+                cast=descriptor(type,types,elements);
+                if (cast.isEmpty() || !cast.equals(owner)) return;
+            }
+            if (owner.isEmpty() || sig.isEmpty()) return;
+            String id=declarations.getOrDefault(target,"external:"+owner+"->"+member+sig);
+            emit("binder_client",method,id,file,line(node),Long.toString(start(node)),mode,cast);
         }
         void call(Tree node, String label) {
             if (!calls || method.isEmpty() || !real(node)) return;
@@ -256,6 +342,7 @@ public class JavaGraph {
         @Override public Void visitMethodInvocation(MethodInvocationTree node, Void unused) {
             call(node, node.getMethodSelect().toString());
             connection(node);
+            binderClient(node);
             return super.visitMethodInvocation(node, unused);
         }
         @Override public Void visitNewClass(NewClassTree node, Void unused) {

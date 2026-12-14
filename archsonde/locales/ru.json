@@ -2,6 +2,10 @@
     "locale": "ru",
     "name": "Русский",
     "strings": {
+        "cli_android_binder_client_status": "Статус клиентских вызовов Binder",
+        "studio_android_binder_client_status": "Статус клиентских вызовов Binder",
+        "studio_android_binder_client_call_count": "Места клиентских вызовов Binder",
+        "studio_android_binder_client_cast_count": "Места вызовов после cast Binder",
         "studio_android_binder_type_evidence": "Доказательство идентичности класса Binder",
         "studio_android_binder_handler_evidence": "Доказательство обработчика Binder",
         "cli_android_binder_status": "Статус возврата Binder",
