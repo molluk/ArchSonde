@@ -257,3 +257,9 @@ Levels follow existing traversal edges. Local limits 80/240 remain. A synthetic 
 
 ### E06 — sender and direct activity lifecycle candidates
 - Opt-in Android workspace links now bridge a unique same-file/line qualified semantic API call to its literal request, and a main manifest activity/alias to a unique JVM/FIR class and direct supported lifecycle signatures. Statuses exposed in Studio, existing CLI/MCP request queries and graph summary. Calls-and-interactions audit traverses the bridges; strict calls-only excludes them. No source revision, override, argument-flow or runtime proof. Skill updated; integration acceptance open.
+
+### E03/E06 follow-up — Intent field inventory
+- Literal action/category, extra read/write/remove keys and URI schemes with no extra values or URI payload. Unique same-line qualified semantic API attribution; putExtra type from known overload descriptor. CLI/MCP/Studio metadata and skill updated. No object flow, delivery, requiredness or cross-app key mismatch inference. Next: conservative constant propagation, scoped Intent instance flow and route-level contract review.
+
+### UX-R — Studio redesign (planned, user approval before implementation)
+- Replace accumulated technical controls with a coherent professional workspace: left project/navigation tree, graph-first center, contextual inspector, searchable commands, compact status and progressive disclosure. Review existing user workflows and real screenshots first. Prepare alternative mockups with consistent typography, spacing, accessible contrast, restrained colors, keyboard/mouse behavior and desktop scaling. User approves concept before implementation. Preserve existing analysis/CLI/MCP functionality and saved layout compatibility; test real UI at small and ultrawide resolutions. No cosmetic-only reskin or gratuitous cards/gradients.
