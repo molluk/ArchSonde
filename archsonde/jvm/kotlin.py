@@ -12,6 +12,7 @@ from archsonde.jvm.classpath import prepare_classpath
 from archsonde.jvm.source_scope import prepare_source_scope, source_walk, check_classpath_scope
 from archsonde.jvm.kotlin_toolchain import K1_JARS as JARS, require_k1, require_k2
 from archsonde.jvm.kotlin_protocol import helper_records, fir_type_metadata
+from archsonde.jvm.kotlin_binder import apply_binder_record
 from archsonde.jvm.kotlin_type_mapper import signature_candidate, source_class_index
 from archsonde.jvm.kotlin_generic import generic_class_index, class_parameter_bounds, scoped_methods
 from archsonde.jvm.kotlin_runner import run_k2_helper
@@ -56,6 +57,7 @@ def kotlin_graph(root, kotlin_home=None, java_executable=None, class_dirs=(), *,
     edges, diagnostics, paths, java_paths, java_roots = [], [], [], [], set()
     java_roots_skipped = 0
     seen = {'project'}
+    by_id = {'project':nodes[0]}
     total = visited = 0
     clean = False
     version = '2.2.20' if k2_preview else '1.9.0'
@@ -65,6 +67,7 @@ def kotlin_graph(root, kotlin_home=None, java_executable=None, class_dirs=(), *,
             raise ValueError('Duplicate Kotlin graph node')
         seen.add(key)
         nodes.append(dict(id=key, kind=kind, name=name, path=path, evidence=evidence, analyzer=analyzer, **extra))
+        by_id[key]=nodes[-1]
 
     def edge(source, target, kind, path, evidence='declared', **extra):
         if source not in seen or target not in seen:
@@ -180,6 +183,9 @@ def kotlin_graph(root, kotlin_home=None, java_executable=None, class_dirs=(), *,
                         if log_owner_candidate: extra['log_owner_candidate'] = log_owner_candidate
                         add(key,kind,name,path,**extra)
                         edge(parent,key,'contains',path,line=int(line))
+                    elif kind in {'binder_handler','binder_return'}:
+                        if not diagnostics:
+                            apply_binder_record(values, by_id, allowed, edge)
                     elif kind=='connection_scope':
                         _,source,target,path,line,offset,operation,slot_offset=values
                         if path not in allowed: raise ValueError('Unknown Kotlin source path')

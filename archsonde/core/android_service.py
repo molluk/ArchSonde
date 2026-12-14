@@ -8,6 +8,16 @@ from archsonde.core.android_binding import service_binding_handlers
 
 START_HANDLERS = {'onCreate':'()V','onStartCommand':'(Landroid/content/Intent;II)I'}
 STOP_HANDLERS = {'onDestroy':'()V'}
+FIR_BINDER_ANALYZERS = {'kotlin_fir_1_9_experimental','kotlin_k2_2_2_20_preview'}
+ON_BIND_SIGNATURE = '(Landroid/content/Intent;)Landroid/os/IBinder;'
+
+
+def fir_binder_handler(node):
+    return (node.get('kind')=='method' and node.get('name')=='onBind'
+            and node.get('analyzer') in FIR_BINDER_ANALYZERS
+            and node.get('kotlin_symbol_evidence')=='fir_qualified_name'
+            and node.get('android_binder_handler_evidence')=='fir_direct_service_override'
+            and not node.get('jvm_identity_evidence'))
 
 
 def handler(node, signatures):
@@ -18,6 +28,8 @@ def handler(node, signatures):
             or (node.get('jvm_name') or node.get('jvm_name_candidate') or name) != name):
         return None
     sig = node.get('jvm_signature') or node.get('jvm_signature_candidate')
+    if name=='onBind' and signatures[name]==ON_BIND_SIGNATURE and sig is None and fir_binder_handler(node):
+        return name
     return name if sig == signatures[name] else None
 
 

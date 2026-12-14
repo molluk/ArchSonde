@@ -26,6 +26,7 @@ import org.jetbrains.kotlin.fir.resolve.providers.FirSymbolProviderKt;
 import org.jetbrains.kotlin.descriptors.ClassKind;
 import org.jetbrains.kotlin.descriptors.Modality;
 import org.jetbrains.kotlin.fir.symbols.impl.FirFunctionSymbol;
+import org.jetbrains.kotlin.fir.symbols.impl.FirConstructorSymbol;
 import org.jetbrains.kotlin.fir.symbols.impl.FirVariableSymbol;
 import org.jetbrains.kotlin.fir.types.ConeFlexibleType;
 import org.jetbrains.kotlin.fir.types.ConeErrorType;
@@ -341,6 +342,58 @@ class KotlinK2Graph {
         emit("connection_scope",body.id(),ids.get(owner),body.path(),line(body.file(),offset),
                 Integer.toString(offset),op,Integer.toString(property.getSource().getStartOffset()));
     }
+    // Direct Service override and bounded single-return shape, no JVM ABI assertion.
+    static void binderReturn(Body body, Map<FirBasedSymbol<?>,String> ids) {
+        var m=body.function();
+        if (!m.getName().asString().equals("onBind") || !m.getStatus().isOverride()
+                || m.getStatus().isSuspend() || m.getReceiverParameter()!=null
+                || !m.getTypeParameters().isEmpty() || !m.getAnnotations().isEmpty()
+                || !m.getContextParameters().isEmpty()
+                || !connectionParameters(m.getSymbol(),"android/os/IBinder","android/content/Intent")) return;
+        var ownerId=m.getSymbol().getCallableId().getClassId();
+        if (ownerId==null || ownerId.isLocal()) return;
+        var provider=FirSymbolProviderKt.getSymbolProvider(m.getModuleData().getSession());
+        if (!(provider.getClassLikeSymbolByClassId(ownerId) instanceof FirRegularClassSymbol owner)
+                || !ids.containsKey(owner) || owner.getClassKind()!=ClassKind.CLASS
+                || !owner.getFir().getDeclarations().contains(m)
+                || owner.getResolvedSuperTypes().stream().noneMatch(t -> connectionType(t).equals("android/app/Service"))) return;
+        int methodOffset=m.getSource().getStartOffset();
+        emit("binder_handler",body.id(),body.path(),line(body.file(),methodOffset));
+        var block=m.getBody();
+        if (block==null || block.getStatements().size()!=1
+                || !(block.getStatements().get(0) instanceof FirReturnExpression ret)
+                || ret.getTarget().getLabeledElement()!=m || !real(ret.getResult())) return;
+        var expr=ret.getResult();
+        int offset=expr.getSource().getStartOffset();
+        if (expr.getSource().getElementType()==org.jetbrains.kotlin.KtNodeTypes.NULL) {
+            emit("binder_return",body.id(),"",body.path(),line(body.file(),offset),Integer.toString(offset),"null_literal");
+            return;
+        }
+        String evidence="direct_new";
+        if (expr instanceof FirPropertyAccessExpression access) {
+            if (!(access.getCalleeReference() instanceof FirResolvedNamedReference ref)
+                    || !(ref.getResolvedSymbol() instanceof FirVariableSymbol<?> variable)
+                    || !(variable.getFir() instanceof FirProperty property) || !real(property)
+                    || !property.isVal() || property.isLocal() || property.getDelegate()!=null
+                    || property.getReceiverParameter()!=null || property.getStatus().getModality()!=Modality.FINAL
+                    || property.getStatus().isExpect() || property.getStatus().isExternal()
+                    || property.getGetter()==null || property.getGetter().getBody()!=null || real(property.getGetter())
+                    || !owner.getFir().getDeclarations().contains(property)
+                    || thisSymbol(access.getDispatchReceiver())!=owner || property.getInitializer()==null) return;
+            expr=property.getInitializer();evidence="final_field_new";
+        }
+        if (!(expr instanceof FirFunctionCall call) || !real(call)
+                || !(call.getCalleeReference() instanceof FirResolvedNamedReference ref)
+                || !(ref.getResolvedSymbol() instanceof FirConstructorSymbol constructor)) return;
+        var targetId=constructor.getCallableId().getClassId();
+        if (targetId==null || targetId.isLocal()) return;
+        if (!(provider.getClassLikeSymbolByClassId(targetId) instanceof FirRegularClassSymbol target)
+                || !ids.containsKey(target) || target.getClassKind()!=ClassKind.CLASS
+                || !target.getFir().getTypeParameters().isEmpty()
+                || target.getFir().getStatus().isExpect() || target.getFir().getStatus().isInline() || target.getFir().getStatus().isValue()
+                || target.getResolvedSuperTypes().stream().noneMatch(t -> connectionType(t).equals("android/os/Binder"))) return;
+        emit("binder_return",body.id(),ids.get(target),body.path(),line(body.file(),offset),Integer.toString(offset),evidence);
+    }
     record Body(FirFile file, String path, String id, FirSimpleFunction function) {}
     static void declarations(FirFile f, String path, List<FirDeclaration> declarations, String parent,
                              Map<FirBasedSymbol<?>,String> ids, List<Body> bodies, boolean clean) {
@@ -448,6 +501,7 @@ class KotlinK2Graph {
             List<Body> bodies = new ArrayList<>();
             for (var entry : files.entrySet()) declarations(entry.getValue(),entry.getKey(),entry.getValue().getDeclarations(),"file:"+entry.getKey(),ids,bodies,clean);
             for (Body body : bodies) if (body.function().getBody()!=null) {
+                if (clean) binderReturn(body,ids);
                 Set<Integer> offsets = new HashSet<>();
                 body.function().getBody().accept(new FirVisitor<Void,Void>() {
                     @Override public Void visitElement(FirElement e, Void data) {

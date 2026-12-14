@@ -2,6 +2,8 @@
     "locale": "en",
     "name": "English",
     "strings": {
+        "studio_android_binder_type_evidence": "Binder class identity evidence",
+        "studio_android_binder_handler_evidence": "Binder handler evidence",
         "cli_android_binder_status": "Binder return status",
         "studio_android_binder_status": "Binder return status",
         "studio_android_binder_descriptor": "Returned Binder class",

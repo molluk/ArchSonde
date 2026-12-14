@@ -4,7 +4,7 @@ import base64
 import re
 from archsonde.jvm.kotlin_generic import parse_type_parameter_tag, class_parameter_bounds
 
-FIELDS = {'diagnostic': 4, 'coverage': 3, 'class': 7, 'method': 10, 'call': 11, 'connection': 7, 'connection_class': 7, 'connection_scope': 8}
+FIELDS = {'diagnostic': 4, 'coverage': 3, 'class': 7, 'method': 10, 'call': 11, 'connection': 7, 'connection_class': 7, 'connection_scope': 8, 'binder_handler': 4, 'binder_return': 7}
 CALL_STATES = {'resolved', 'inferred', 'unresolved', 'unindexed_target',
                'resolved_external', 'inferred_external'}
 
@@ -120,6 +120,19 @@ def helper_records(stream, version, *, fir=False):
                     raise ValueError('Resolved Kotlin call in partial compiler output')
                 if fir and (status.endswith('_external') or any(values[8:])):
                     raise ValueError('Unexpected FIR JVM identity')
+            elif kind == 'binder_handler':
+                if (not fir or coverage!='clean' or any(not _valid_type(v) for v in values[1:3])
+                        or not values[3].isascii() or not values[3].isdecimal() or len(values[3])>10
+                        or str(int(values[3]))!=values[3] or int(values[3])<=0):
+                    raise ValueError('Invalid FIR Binder handler')
+            elif kind == 'binder_return':
+                if (not fir or coverage!='clean' or any(not _valid_type(v) for v in (values[1],values[3]))
+                        or any(not v.isascii() or not v.isdecimal() or len(v)>10 or str(int(v))!=v
+                               for v in values[4:6]) or int(values[4])<=0
+                        or values[6] not in {'null_literal','direct_new','final_field_new'}
+                        or (values[6]=='null_literal' and values[2])
+                        or (values[6]!='null_literal' and not _valid_type(values[2]))):
+                    raise ValueError('Invalid FIR Binder return')
             elif kind == 'connection_scope':
                 if (not fir or coverage!='clean' or values[6] not in {'bindService','unbindService'}
                         or any(not _valid_type(v) for v in values[1:4])

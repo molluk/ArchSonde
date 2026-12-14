@@ -2,6 +2,8 @@
     "locale": "ru",
     "name": "Русский",
     "strings": {
+        "studio_android_binder_type_evidence": "Доказательство идентичности класса Binder",
+        "studio_android_binder_handler_evidence": "Доказательство обработчика Binder",
         "cli_android_binder_status": "Статус возврата Binder",
         "studio_android_binder_status": "Статус возврата Binder",
         "studio_android_binder_descriptor": "Класс возвращаемого Binder",
