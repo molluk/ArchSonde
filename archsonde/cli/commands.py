@@ -167,6 +167,7 @@ def arguments(parser, command, tr):
         add('node', help=tr('cli_node'))
     if command == 'android-provider-requests':
         add('--authority', help=tr('cli_android_provider_authority'))
+        add('--handler-status', choices=['all','not_linked','unverified_provider','unsupported_operation','unmatched_class','ambiguous_class','no_direct_handler','ambiguous_handler','budget_exceeded','handler_candidates'], default='all', help=tr('cli_android_provider_handler_status'))
         add('--project', help=tr('cli_android_intent_project'))
         add('--status', choices=['all','not_linked','provider_candidate','unverified_api','unmatched_authority','ambiguous_authority','same_project','budget_exceeded'], default='all', help=tr('cli_android_request_status'))
         add('--limit', type=int, default=30, help=tr('cli_limit'))

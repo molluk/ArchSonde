@@ -182,6 +182,7 @@
     "cli_class_dir": "Compiled JVM class directory (repeatable; Java/Kotlin)",
     "cli_link_android": "Infer Android package interaction candidates",
     "cli_android_provider_requests": "List candidate ContentResolver requests",
+    "cli_android_provider_handler_status": "Provider handler attribution status",
     "cli_android_provider_authority": "Exact provider authority",
     "cli_android_contract_review": "Review Extras for one Intent dispatch",
     "cli_android_dispatch_id": "Exact Intent dispatch node ID",

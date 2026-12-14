@@ -174,7 +174,7 @@ def main(argv=None) -> int:
         elif args.command == "java":
             result = java_graph(args.path, args.java_executable, args.class_dir, args.library, **source_cp)
         elif args.command == "android-provider-requests":
-            params = dict(status=args.status, limit=args.limit, offset=args.offset)
+            params = dict(status=args.status, handler_status=args.handler_status, limit=args.limit, offset=args.offset)
             for key in ("authority", "project"):
                 if getattr(args,key) is not None:
                     params[key] = getattr(args,key)
