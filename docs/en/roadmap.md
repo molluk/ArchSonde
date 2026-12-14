@@ -337,3 +337,5 @@ Levels follow existing traversal edges. Local limits 80/240 remain. A synthetic 
 - E04 server Binder return first layer (Java): exact onBind override and direct new/final field new/null return; workspace return candidate edge and CLI/Desktop/MCP filter, Studio and agent guidance. Kotlin return analysis, client-side cast and transaction correlation, Messenger and AIDL remain open.
 
 - E04 FIR/K2 server Binder returns: exact direct Service override evidence, direct return/new/val/null, common binder_status filter and explicit projected source ClassId provenance; K2 gate extended, acceptance OPEN. Next: client-side Binder access and transaction candidates.
+
+- E04 Java client Binder use first layer: attributed unmodified callback parameter, seven IBinder methods, explicit direct/final-local cast and client call site candidates; separate CLI/Desktop/MCP filter and Studio evidence. Kotlin client usage and actual transact handler correlation remain open.
