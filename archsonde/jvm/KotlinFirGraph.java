@@ -12,7 +12,6 @@ import org.jetbrains.kotlin.config.*;
 import org.jetbrains.kotlin.diagnostics.*;
 import org.jetbrains.kotlin.fir.FirElement;
 import org.jetbrains.kotlin.fir.declarations.*;
-import org.jetbrains.kotlin.fir.declarations.impl.FirDefaultPropertyGetter;
 import org.jetbrains.kotlin.fir.expressions.*;
 import org.jetbrains.kotlin.fir.references.FirResolvedNamedReference;
 import org.jetbrains.kotlin.fir.symbols.FirBasedSymbol;
@@ -254,7 +253,7 @@ class KotlinFirGraph {
                 || !property.isVal() || property.isLocal() || property.getDelegate()!=null
                 || property.getReceiverParameter()!=null || property.getStatus().getModality()!=Modality.FINAL
                 || property.getStatus().isExpect() || property.getStatus().isExternal()
-                || !(property.getGetter() instanceof FirDefaultPropertyGetter)
+                || property.getGetter()==null || property.getGetter().getBody()!=null || real(property.getGetter())
                 || !(property.getInitializer() instanceof FirAnonymousObjectExpression expr)) return null;
         var obj=expr.getAnonymousObject();
         if (!real(obj) || !obj.getSymbol().getResolvedSuperTypes().stream()

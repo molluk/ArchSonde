@@ -48,7 +48,50 @@ class Client {
 '''
 
 
-def check_connection(test, **options):
+ANONYMOUS_SOURCE = '''package demo
+import android.content.*
+import android.os.IBinder
+class Client {
+    private val connection: ServiceConnection = object : ServiceConnection {
+        override fun onServiceConnected(name: ComponentName, binder: IBinder) {}
+        override fun onServiceDisconnected(name: ComponentName) {}
+        override fun onBindingDied(name: ComponentName) {}
+        override fun onNullBinding(name: ComponentName) {}
+    }
+    private val other = object : ServiceConnection {
+        override fun onServiceConnected(name: ComponentName, binder: IBinder) {}
+        override fun onServiceDisconnected(name: ComponentName) {}
+    }
+    private var mutable: ServiceConnection = object : ServiceConnection {
+        override fun onServiceConnected(name: ComponentName, binder: IBinder) {}
+        override fun onServiceDisconnected(name: ComponentName) {}
+    }
+    private val custom: ServiceConnection = object : ServiceConnection {
+        override fun onServiceConnected(name: ComponentName, binder: IBinder) {}
+        override fun onServiceDisconnected(name: ComponentName) {}
+    }
+        get() = field
+    fun bind(ctx: Context) {
+        val i = Intent()
+        ctx.bindService(i, connection, 0)
+    }
+    fun unbind(ctx: Context) {
+        ctx.unbindService(this.connection)
+    }
+    fun releaseOther(ctx: Context) {
+        ctx.unbindService(other)
+    }
+    fun releaseMutable(ctx: Context) {
+        ctx.unbindService(mutable)
+    }
+    fun releaseCustom(ctx: Context) {
+        ctx.unbindService(custom)
+    }
+}
+'''
+
+
+def check_connection(test, *, source=SOURCE, anonymous=False, **options):
     with tempfile.TemporaryDirectory() as tmp:
         root=Path(tmp)
         stubs={
@@ -64,11 +107,11 @@ def check_connection(test, **options):
         classes=root/'classes';classes.mkdir()
         env={k:v for k,v in os.environ.items() if k not in {'JDK_JAVA_OPTIONS','JAVA_TOOL_OPTIONS','_JAVA_OPTIONS','JDK_JAVAC_OPTIONS','CLASSPATH'}}
         subprocess.run(['javac','-proc:none','-classpath',str(classes),'-d',str(classes),*files],env=env,check=True,timeout=30)
-        src=root/'src';src.mkdir();(src/'Client.kt').write_text(SOURCE,encoding='utf-8')
+        src=root/'src';src.mkdir();(src/'Client.kt').write_text(source,encoding='utf-8')
         g=kotlin_graph(src,class_dirs=[classes],**options)
         test.assertTrue(g['compiler_clean'],g['diagnostics'])
         g=dict(g,nodes=[dict(n,project_id='client') for n in g['nodes']],edges=list(g['edges']))
-        for i,(n,steps) in enumerate(intent_dispatches(tokens(SOURCE,source=True))):
+        for i,(n,steps) in enumerate(intent_dispatches(tokens(source,source=True))):
             test.assertEqual(steps,[])
             g['nodes'].append(dict(n,id=f'dispatch:{i}',kind='android_intent_dispatch',path='Client.kt',project_id='client',android_flow_step_status='linked_steps'))
         typed=[e for e in g['edges'] if e['kind']=='android_connection_type']
@@ -77,8 +120,18 @@ def check_connection(test, **options):
         test.assertEqual(result['android_connection_links'],{'callback_candidates':1,'type_candidate':2,'no_typed_connection':2})
         nodes={n['id']:n for n in result['nodes']}
         b=nodes['dispatch:0']
-        test.assertEqual(b['android_connection_descriptor'],'Ldemo/Conn;')
-        test.assertEqual(b['android_connection_type_evidence'],'fir_resolved_class_id')
+        if anonymous:
+            test.assertTrue(b['android_connection_anonymous'])
+            test.assertEqual(b['android_connection_type_evidence'],'fir_anonymous_initializer')
+            test.assertNotIn('android_connection_descriptor',b)
+            targets={e['source']:e['target'] for e in result['edges'] if e['kind']=='interaction_android_connection'}
+            test.assertEqual(targets['dispatch:0'],targets['dispatch:1'])
+            test.assertNotEqual(targets['dispatch:0'],targets['dispatch:2'])
+            test.assertEqual(set(targets),{'dispatch:0','dispatch:1','dispatch:2'})
+            test.assertTrue(all(nodes[c].get('android_connection_anonymous') and not nodes[c].get('jvm_descriptor') for c in targets.values()))
+        else:
+            test.assertEqual(b['android_connection_descriptor'],'Ldemo/Conn;')
+            test.assertEqual(b['android_connection_type_evidence'],'fir_resolved_class_id')
         test.assertEqual(b['android_connection_callback_count'],4)
         test.assertNotIn('android_connection_slot',b)
         test.assertEqual({nodes[e['target']]['name'] for e in result['edges'] if e['kind']=='interaction_android_connection_callback'},
@@ -94,3 +147,6 @@ def check_connection(test, **options):
 class FirConnectionAcceptanceTests(unittest.TestCase):
     def test_typed_connection(self):
         check_connection(self,experimental_fir=True)
+
+    def test_anonymous_connection(self):
+        check_connection(self,source=ANONYMOUS_SOURCE,anonymous=True,experimental_fir=True)

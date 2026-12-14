@@ -209,3 +209,15 @@ class KotlinProtocolTests(unittest.TestCase):
             self.parse(PARTIAL,record)
         with self.assertRaises(ValueError):
             self.parse(('coverage','clean','1.9.0'),record,fir=False,version='1.9.0')
+
+    def test_anonymous_connection_class_protocol(self):
+        record=('connection_class','kt-anonymous:A.kt:10','ServiceConnection (anonymous)','A.kt','1','file:A.kt','')
+        self.assertEqual(self.parse(CLEAN,record)[-1],list(record))
+        for bad in ((*record[:-1],'Ldemo/Fake;'),(*record[:2],'Fake',*record[3:]),
+                    (*record[:1],'kt:A.kt:10',*record[2:]),(*record[:4],'0',*record[5:])):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                self.parse(CLEAN,bad)
+        with self.assertRaises(ValueError):
+            self.parse(PARTIAL,record)
+        with self.assertRaises(ValueError):
+            self.parse(('coverage','clean','1.9.0'),record,fir=False,version='1.9.0')
