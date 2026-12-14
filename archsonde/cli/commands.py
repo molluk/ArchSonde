@@ -31,6 +31,7 @@ COMMANDS = (
     ('hierarchy', 'graph', 'hierarchy', 'cli_hierarchy'),
     ('audit', 'graph', 'audit', 'cli_audit'),
     ('android-requests', 'graph', 'android-requests', 'cli_android_requests'),
+    ('android-intent-fields', 'graph', 'android-intent-fields', 'cli_android_intent_fields'),
     ('studio', 'graph', 'studio', 'cli_studio'),
     ('demo', 'graph', 'demo', 'cli_demo'),
     ('explore', 'graph', 'explore', 'cli_explore'),
@@ -82,7 +83,7 @@ class HintParser(argparse.ArgumentParser):
 def arguments(parser, command, tr):
     """Аргументы регистрируются один раз логически и доступны во всех алиасах."""
     add = parser.add_argument
-    if command in {'scan', 'gradle', 'java', 'binary', 'jvm', 'build', 'remote-tree', 'compare', 'neighbors', 'hierarchy', 'audit', 'android-requests', 'studio', 'workspace-view', 'workspace-studio', 'logs-analyze', 'logs-studio', 'logs-report', 'mapping', 'kotlin', 'merge', 'classpath', 'jni', 'android-jni', 'capture-build-evidence', 'prepare-build-evidence', 'demo', 'explore'}:
+    if command in {'scan', 'gradle', 'java', 'binary', 'jvm', 'build', 'remote-tree', 'compare', 'neighbors', 'hierarchy', 'audit', 'android-requests', 'android-intent-fields', 'studio', 'workspace-view', 'workspace-studio', 'logs-analyze', 'logs-studio', 'logs-report', 'mapping', 'kotlin', 'merge', 'classpath', 'jni', 'android-jni', 'capture-build-evidence', 'prepare-build-evidence', 'demo', 'explore'}:
         add('--output', type=Path, help=tr('cli_output_file'))
     if command == 'explore':
         add('--analyzer', choices=['inventory', 'gradle'], default='inventory', help=tr('cli_explore_analyzer'))
@@ -157,10 +158,17 @@ def arguments(parser, command, tr):
     if command == 'mapping':
         add('graph', type=Path, help=tr('cli_graph_file'))
         add('mapping', type=Path, help=tr('cli_mapping_file'))
-    if command in {'neighbors', 'hierarchy', 'audit', 'android-requests', 'studio'}:
+    if command in {'neighbors', 'hierarchy', 'audit', 'android-requests', 'android-intent-fields', 'studio'}:
         add('graph', type=Path, help=tr('cli_graph_file'))
     if command in {'neighbors', 'hierarchy', 'audit'}:
         add('node', help=tr('cli_node'))
+    if command == 'android-intent-fields':
+        add('--operation', choices=['all','read','write','remove','action','category','uri'], default='all', help=tr('cli_android_intent_operation'))
+        add('--key', help=tr('cli_android_intent_key'))
+        add('--project', help=tr('cli_android_intent_project'))
+        add('--status', choices=['all','not_linked','api_candidate','ambiguous_api','unmatched_api','budget_exceeded'], default='all', help=tr('cli_android_request_status'))
+        add('--limit', type=int, default=30, help=tr('cli_limit'))
+        add('--offset', type=int, default=0, help=tr('cli_audit_offset'))
     if command == 'android-requests':
         add('--package', help=tr('cli_android_request_package'))
         add('--sender-status', choices=['all', 'not_linked', 'sender_candidate', 'ambiguous_sender', 'unmatched_sender', 'budget_exceeded'], default='all', help=tr('cli_android_sender_status'))

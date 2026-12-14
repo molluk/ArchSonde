@@ -3,6 +3,7 @@
 from pathlib import Path
 import re
 import xml.etree.ElementTree as ET
+from archsonde.core.android_intent import APIS as INTENT_APIS, intent_fields
 
 ANDROID = '{http://schemas.android.com/apk/res/android}'
 MAX_FILE = 1024 * 1024
@@ -117,7 +118,7 @@ def attach_android_contracts(graph, root, tokenize, identities):
     manifest_files = [n for n in files if Path(n['path']).name == 'AndroidManifest.xml']
     if not manifest_files:
         return graph
-    counts = dict(manifests=0, components=0, filters=0, package_requests=0, skipped=0)
+    counts = dict(manifests=0, components=0, filters=0, package_requests=0, intent_fields=0, skipped=0)
     def read(rel):
         nonlocal remaining
         path = root / rel
@@ -222,13 +223,20 @@ def attach_android_contracts(graph, root, tokenize, identities):
             counts['skipped'] += 1
             break
         text = read(rel)
-        if text is None or not any(api in text for api in PACKAGE_APIS):
+        if text is None or not any(api in text for api in PACKAGE_APIS | INTENT_APIS):
             continue
-        for i,(api,pkg,component,line) in enumerate(package_requests(tokenize(text))):
+        ts = tokenize(text)
+        for i,(api,pkg,component,line) in enumerate(package_requests(ts)):
             if not emit('android_package_request:'+rel+':'+str(i),n['id'],'android_package_request',api+' → '+pkg,rel,
                         evidence='inferred',android_api=api,android_target_package=pkg,android_target_component=component,line=line):
                 break
             counts['package_requests'] += 1
+        for i, field in enumerate(intent_fields(ts)):
+            label = field['android_api'] + ' · ' + field['android_intent_key']
+            if not emit('android_intent_field:'+rel+':'+str(i), n['id'], 'android_intent_field', label, rel,
+                        evidence='inferred', **field):
+                break
+            counts['intent_fields'] += 1
     graph['android_contract_counts'] = counts
     graph['limitations'].append('Android contracts are literal unmerged manifests and lexical package API candidates; effective applicationId, component dispatch and runtime are unverified')
     return graph
