@@ -177,6 +177,8 @@ def arguments(parser, command, tr):
         add('--limit', type=int, default=30, help=tr('cli_limit'))
         add('--offset', type=int, default=0, help=tr('cli_audit_offset'))
     if command == 'android-dispatches':
+        add('--operation', choices=['all','startActivity','startService','startForegroundService','stopService'], default='all', help=tr('cli_android_dispatch_operation'))
+        add('--service-status', choices=['all','not_linked','unverified_dispatch','unsupported_route','unresolved_service','wrong_component_type','unmatched_class','ambiguous_class','no_direct_handler','ambiguous_handler','budget_exceeded','handler_candidates'], default='all', help=tr('cli_android_service_status'))
         add('--package', help=tr('cli_android_request_package'))
         add('--project', help=tr('cli_android_intent_project'))
         add('--status', choices=['all','lexical_candidate','dispatch_candidate','ambiguous_dispatch','unmatched_dispatch','unverified_steps','budget_exceeded'], default='all', help=tr('cli_android_request_status'))

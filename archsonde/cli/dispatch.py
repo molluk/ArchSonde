@@ -182,7 +182,7 @@ def main(argv=None) -> int:
         elif args.command == "android-contract-review":
             result = SnapshotTools(load_graph(args.graph)).invoke("review_android_dispatch", dict(dispatch=args.dispatch, limit=args.limit, offset=args.offset))
         elif args.command == "android-dispatches":
-            params = dict(status=args.status, limit=args.limit, offset=args.offset)
+            params = dict(status=args.status, operation=args.operation, service_status=args.service_status, limit=args.limit, offset=args.offset)
             for key in ("package", "project"):
                 if getattr(args, key) is not None:
                     params[key] = getattr(args, key)
