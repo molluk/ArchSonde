@@ -181,6 +181,8 @@
     "gui_html_extension": "Выберите имя файла с расширением .html или .htm.",
     "cli_class_dir": "Каталог скомпилированных JVM-классов (можно повторять; Java/Kotlin)",
     "cli_link_android": "Сопоставить кандидаты Android-взаимодействий по пакетам",
+    "cli_android_provider_requests": "Список кандидатов запросов ContentResolver",
+    "cli_android_provider_authority": "Точный authority провайдера",
     "cli_android_contract_review": "Ревью совместимости Extras конкретной отправки",
     "cli_android_dispatch_id": "Точный ID узла отправки Intent",
     "cli_android_dispatches": "Список кандидатов отправки Intent",

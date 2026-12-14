@@ -34,6 +34,7 @@ COMMANDS = (
     ('android-intent-fields', 'graph', 'android-intent-fields', 'cli_android_intent_fields'),
     ('android-dispatches', 'graph', 'android-dispatches', 'cli_android_dispatches'),
     ('android-contract-review', 'graph', 'android-contract-review', 'cli_android_contract_review'),
+    ('android-provider-requests', 'graph', 'android-provider-requests', 'cli_android_provider_requests'),
     ('studio', 'graph', 'studio', 'cli_studio'),
     ('demo', 'graph', 'demo', 'cli_demo'),
     ('explore', 'graph', 'explore', 'cli_explore'),
@@ -85,7 +86,7 @@ class HintParser(argparse.ArgumentParser):
 def arguments(parser, command, tr):
     """Аргументы регистрируются один раз логически и доступны во всех алиасах."""
     add = parser.add_argument
-    if command in {'scan', 'gradle', 'java', 'binary', 'jvm', 'build', 'remote-tree', 'compare', 'neighbors', 'hierarchy', 'audit', 'android-requests', 'android-intent-fields', 'android-dispatches', 'android-contract-review', 'studio', 'workspace-view', 'workspace-studio', 'logs-analyze', 'logs-studio', 'logs-report', 'mapping', 'kotlin', 'merge', 'classpath', 'jni', 'android-jni', 'capture-build-evidence', 'prepare-build-evidence', 'demo', 'explore'}:
+    if command in {'scan', 'gradle', 'java', 'binary', 'jvm', 'build', 'remote-tree', 'compare', 'neighbors', 'hierarchy', 'audit', 'android-requests', 'android-intent-fields', 'android-dispatches', 'android-contract-review', 'android-provider-requests', 'studio', 'workspace-view', 'workspace-studio', 'logs-analyze', 'logs-studio', 'logs-report', 'mapping', 'kotlin', 'merge', 'classpath', 'jni', 'android-jni', 'capture-build-evidence', 'prepare-build-evidence', 'demo', 'explore'}:
         add('--output', type=Path, help=tr('cli_output_file'))
     if command == 'explore':
         add('--analyzer', choices=['inventory', 'gradle'], default='inventory', help=tr('cli_explore_analyzer'))
@@ -160,10 +161,16 @@ def arguments(parser, command, tr):
     if command == 'mapping':
         add('graph', type=Path, help=tr('cli_graph_file'))
         add('mapping', type=Path, help=tr('cli_mapping_file'))
-    if command in {'neighbors', 'hierarchy', 'audit', 'android-requests', 'android-intent-fields', 'android-dispatches', 'android-contract-review', 'studio'}:
+    if command in {'neighbors', 'hierarchy', 'audit', 'android-requests', 'android-intent-fields', 'android-dispatches', 'android-contract-review', 'android-provider-requests', 'studio'}:
         add('graph', type=Path, help=tr('cli_graph_file'))
     if command in {'neighbors', 'hierarchy', 'audit'}:
         add('node', help=tr('cli_node'))
+    if command == 'android-provider-requests':
+        add('--authority', help=tr('cli_android_provider_authority'))
+        add('--project', help=tr('cli_android_intent_project'))
+        add('--status', choices=['all','not_linked','provider_candidate','unverified_api','unmatched_authority','ambiguous_authority','same_project','budget_exceeded'], default='all', help=tr('cli_android_request_status'))
+        add('--limit', type=int, default=30, help=tr('cli_limit'))
+        add('--offset', type=int, default=0, help=tr('cli_audit_offset'))
     if command == 'android-contract-review':
         add('dispatch', help=tr('cli_android_dispatch_id'))
         add('--limit', type=int, default=30, help=tr('cli_limit'))

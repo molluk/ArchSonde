@@ -6,6 +6,7 @@ import xml.etree.ElementTree as ET
 from archsonde.core.android_intent import APIS as INTENT_APIS, intent_fields
 from archsonde.core.android_constants import ConstantIndex, argument
 from archsonde.core.android_flow import intent_dispatches, dispatch_step_edges, index_dispatch_steps
+from archsonde.core.android_providers import APIS as PROVIDER_APIS, provider_requests
 
 ANDROID = '{http://schemas.android.com/apk/res/android}'
 MAX_FILE = 1024 * 1024
@@ -129,7 +130,7 @@ def attach_android_contracts(graph, root, tokenize, identities):
     manifest_files = [n for n in files if Path(n['path']).name == 'AndroidManifest.xml']
     if not manifest_files:
         return graph
-    counts = dict(manifests=0, components=0, filters=0, package_requests=0, intent_fields=0, intent_dispatches=0, constant_requests=0, skipped=0)
+    counts = dict(manifests=0, components=0, filters=0, package_requests=0, intent_fields=0, intent_dispatches=0, provider_requests=0, constant_requests=0, skipped=0)
     def read(rel):
         nonlocal remaining
         path = root / rel
@@ -242,7 +243,7 @@ def attach_android_contracts(graph, root, tokenize, identities):
             continue
         ts = tokenize(text)
         index.add(rel, ts)
-        if any(api in text for api in PACKAGE_APIS | INTENT_APIS | {'startActivity'}):
+        if any(api in text for api in PACKAGE_APIS | INTENT_APIS | PROVIDER_APIS | {'startActivity'}):
             candidate_sources.append((n, text))
     # One bounded read pass; retain only candidate source texts, never arbitrary constant values in exports.
     for n, text in candidate_sources:
@@ -263,6 +264,12 @@ def attach_android_contracts(graph, root, tokenize, identities):
                 break
             counts['intent_fields'] += 1
             counts['constant_requests'] += 'android_constant_reference' in field
+        for i, request in enumerate(provider_requests(ts,resolver)):
+            label = request['android_api']+' · '+request['android_provider_authority']
+            if not emit('android_provider_request:'+rel+':'+str(i),n['id'],'android_provider_request',label,rel,evidence='inferred',**request):
+                break
+            counts['provider_requests'] += 1
+            counts['constant_requests'] += 'android_constant_reference' in request
         file_nodes = nodes[file_start:]
         step_index = index_dispatch_steps(file_nodes)
         for i,(flow,steps) in enumerate(intent_dispatches(ts,resolver)):

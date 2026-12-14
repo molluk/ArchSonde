@@ -4,7 +4,7 @@ from collections import defaultdict, deque
 
 CALLS = {'calls', 'candidate_call', 'unresolved_call', 'observed_call'}
 INTERACTIONS = {'interaction_' + kind for kind in ('android_intent', 'android_deep_link',
-                'android_package', 'android_request', 'android_component', 'android_lifecycle', 'android_intent_field', 'android_dispatch', 'android_flow_step', 'android_content_provider', 'android_service', 'android_broadcast', 'http_api', 'ipc')}
+                'android_package', 'android_request', 'android_component', 'android_lifecycle', 'android_intent_field', 'android_dispatch', 'android_flow_step', 'android_content_provider', 'android_provider_request', 'android_service', 'android_broadcast', 'http_api', 'ipc')}
 
 
 def hierarchy(graph, node_id, direction='outgoing', depth=3, limit=500):
