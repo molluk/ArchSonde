@@ -1,6 +1,6 @@
 ---
 name: android-contract-audit
-description: Audit Android inter-app Intent, extras, package routing and ContentProvider contracts with ArchSonde; trace candidate sender/receiver paths and compatibility issues.
+description: Audit Android inter-app Intent, extras, package routing ContentProvider and started Service contracts with ArchSonde; trace candidate sender/receiver paths and compatibility issues.
 license: Apache-2.0
 compatibility: Python 3.11+ and ArchSonde CLI or authorized read-only MCP snapshot on the host.
 ---
@@ -21,6 +21,8 @@ Build Gradle and matching Java/Kotlin snapshots per approved project, merge, the
 | Compare one dispatch's recorded Extras | review_android_dispatch | android-contract-review GRAPH DISPATCH_ID |
 | ContentResolver authority | list_android_provider_requests | android-provider-requests GRAPH |
 
-Use get_neighbors on exact IDs and follow ordered flow steps; audit_call_chain scope calls_and_interactions traverses candidate boundaries. For extras review preserve last write/removal and distinguish type mismatch candidates from actual errors; absent observations do not prove required keys missing. A package-only link is not an Activity. A provider authority match does not establish permission or actual data exchange. Verify effective manifest, runtime URI grants, variants, object flow and source semantics before asserting defects. Service/Binder/AIDL, complete deep-link resolution and runtime correlation are not implemented as automatic analyses yet.
+Use get_neighbors on exact IDs and follow ordered flow steps; audit_call_chain scope calls_and_interactions traverses candidate boundaries. For extras review preserve last write/removal and distinguish type mismatch candidates from actual errors; absent observations do not prove required keys missing. A package-only link is not an Activity. A provider authority match does not establish permission or actual data exchange. Verify effective manifest, runtime URI grants, variants, object flow and source semantics before asserting defects. Bound Service/Binder/AIDL, complete deep-link resolution and runtime correlation are not implemented as automatic analyses yet.
 
 For provider handler attribution use `list_android_provider_requests` with `handler_status=handler_candidates` or `archsonde graph android-provider-requests GRAPH --handler-status handler_candidates`. Follow `interaction_android_provider_handler` edges directly from the request, then audit the selected method. Different supported overload signatures are separate candidates; duplicate signatures suppress the linkage. Do not claim override or permission verification. See the provider handler section in the reference.
+
+For started Services filter `list_android_dispatches` with `operation=startService` / `startForegroundService` / `stopService` and `service_status=handler_candidates` (CLI: `graph android-dispatches GRAPH --operation startService --service-status handler_candidates`). Follow `interaction_android_service_handler` edges for operation-specific direct method candidates. Service route requires explicit setClassName and a uniquely matched main-manifest service. Started Service handlers are not evidence of actual execution, foreground compliance or permissions. Do not use the Activity-only Extras review on a service dispatch. See the started Service reference; binding and Binder/AIDL are pending.

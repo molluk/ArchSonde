@@ -49,3 +49,7 @@ class Tests(unittest.TestCase):
         n,o,i=fixture();self.assertRaises(ValueError,review_dispatch,n,o,i,'unknown')
     def test_no_cross_project_read(self):
         n,o,i=fixture();r=review_dispatch(n,o,i,'d');self.assertNotIn('g',[row.get('reader') for row in r['items']]);self.assertNotIn('h',[row.get('reader') for row in r['items']])
+
+    def test_service_not_activity_review(self):
+        n,o,i=fixture();n['d']['android_dispatch_operation']='startService'
+        self.assertEqual(review_dispatch(n,o,i,'d')['status'],'unsupported_dispatch_operation')

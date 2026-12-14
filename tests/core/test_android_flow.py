@@ -81,3 +81,14 @@ class IntentFlowTests(unittest.TestCase):
         r=attach_dispatch_senders(g)
         self.assertEqual(r['nodes'][-1]['android_flow_status'],'dispatch_candidate')
         self.assertEqual(r['nodes'][-1]['android_dispatch_api_evidence'],'fir_qualified_name')
+
+    def test_service_operations(self):
+        for op, ret in [('startService','Landroid/content/ComponentName;'),('startForegroundService','Landroid/content/ComponentName;'),('stopService','Z')]:
+            [(node,steps)]=scan('val i = Intent(); i.setClassName("demo.tv", "demo.PlaybackService"); '+op+'(i);')
+            self.assertEqual(node['android_dispatch_operation'],op)
+            self.assertEqual(node['android_target_component'],'demo.PlaybackService')
+            g=fixture();g['nodes'][-1]['android_dispatch_operation']=op
+            g['nodes'][1].update(jvm_name=op,jvm_signature='(Landroid/content/Intent;)'+ret)
+            self.assertEqual(attach_dispatch_senders(g)['nodes'][-1]['android_flow_status'],'dispatch_candidate')
+            g['nodes'][1]['jvm_name']='startActivity'
+            self.assertEqual(attach_dispatch_senders(g)['nodes'][-1]['android_flow_status'],'unmatched_dispatch')
