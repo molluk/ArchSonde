@@ -1,0 +1,67 @@
+# SPDX-License-Identifier: GPL-3.0-only
+import unittest
+from archsonde.core.android_binder_reply import reply_fields,reply_summary
+from tests.core.test_android_binder_parcel import inspect,shaped
+from tests.core.test_android_binder_transaction import fixture
+from tests.core.test_android_binder_transaction_fir import mixed,FIR
+
+
+def exchange(c='exception,int,string',s='exception,int,string',g=None):
+    if g is None:g=shaped()
+    for e in g['edges'][1:3]:e.update(reply_fields(c,client=True))
+    g['nodes'][5].update(reply_fields(s));g['edges'][5].update(reply_fields(s))
+    return g
+
+
+class ReplyTests(unittest.TestCase):
+    def test_validation(self):
+        for seq in ('none','token','int,exception','exception,exception','long','int,',','.join(['string']*33),None):
+            with self.subTest(seq=seq),self.assertRaises(ValueError):reply_fields(seq)
+        self.assertEqual(reply_fields('none',client=True),{'android_binder_reply_sequence':'none'})
+        self.assertEqual(reply_fields(''),{})
+
+    def test_matching(self):
+        n,es=inspect(exchange());self.assertEqual(n['android_binder_reply_status'],'match_candidates')
+        self.assertEqual(n['android_binder_reply_match_count'],1)
+        self.assertEqual(es[0]['android_binder_reply_client_sequence'],'exception,int,string')
+        self.assertEqual(es[0]['android_binder_reply_server_sequence'],'exception,int,string')
+        self.assertEqual(inspect(exchange('-','-'))[0]['android_binder_reply_status'],'match_candidates')
+
+    def test_mismatch_independent_of_request(self):
+        for c,s in [('int,string','string,int'),('exception,int','int'),('-','int')]:
+            n,es=inspect(exchange(c,s));self.assertEqual(n['android_binder_reply_status'],'mismatch_candidates')
+            self.assertEqual(n['android_binder_reply_mismatch_count'],1)
+            self.assertEqual(es[0]['android_binder_reply_status'],'sequence_mismatch')
+            self.assertEqual(n['android_binder_parcel_status'],'match_candidates')
+            self.assertEqual(n['android_binder_transaction_status'],'transaction_candidates')
+        n,es=inspect(exchange(g=shaped('int,string','string,int','','')))
+        self.assertEqual(n['android_binder_reply_status'],'match_candidates');self.assertEqual(n['android_binder_parcel_status'],'mismatch_candidates')
+
+    def test_none_vs_unknown(self):
+        n,es=inspect(exchange('none','int'));self.assertEqual(n['android_binder_reply_status'],'not_requested')
+        self.assertEqual(es[0]['android_binder_reply_status'],'no_reply_requested')
+        self.assertEqual(inspect(exchange('','int'))[0]['android_binder_reply_status'],'partial_evidence')
+        self.assertEqual(inspect(exchange('int',''))[0]['android_binder_reply_status'],'partial_evidence')
+        self.assertEqual(inspect(fixture())[0]['android_binder_reply_status'],'no_reply_evidence')
+
+    def test_provenance(self):
+        for where,i in [('edges',1),('edges',2),('nodes',5),('edges',5)]:
+            g=exchange();g[where][i]['android_binder_reply_sequence']='-'
+            n,es=inspect(g);self.assertEqual(es[0]['android_binder_reply_status'],'unverified_evidence')
+            self.assertEqual(n['android_binder_reply_status'],'partial_evidence')
+
+    def test_mixed_missing_and_fabricated(self):
+        g=mixed(FIR[0],'javac');n,es=inspect(exchange('','int',g));self.assertEqual(n['android_binder_reply_status'],'partial_evidence')
+        g=mixed(FIR[0],'javac');n,es=inspect(exchange('int','int',g));self.assertEqual(es[0]['android_binder_reply_status'],'unverified_evidence')
+        g=mixed('javac',FIR[1]);n,es=inspect(exchange('int','int',g));self.assertEqual(es[0]['android_binder_reply_status'],'unverified_evidence')
+
+    def test_partial_budget(self):
+        g=exchange();g['nodes'][0]['android_binder_client_call_count']=2
+        for e in g['edges'][1:3]:g['edges'].append(dict(e,offset=90,android_binder_transaction_code=4))
+        n,es=inspect(g);self.assertEqual(n['android_binder_reply_status'],'partial_evidence')
+        n,es=inspect(exchange(),max_edges=6);self.assertEqual(n['android_binder_reply_status'],'no_transaction_candidates');self.assertFalse(es)
+
+    def test_summary(self):
+        self.assertEqual(reply_summary('transaction_candidates',['matching_sequence','no_reply_requested'])['android_binder_reply_status'],'match_candidates')
+        self.assertEqual(reply_summary('partial_candidates',['no_reply_requested'])['android_binder_reply_status'],'partial_evidence')
+        self.assertEqual(reply_summary('transaction_candidates',['matching_sequence','sequence_mismatch'])['android_binder_reply_status'],'mismatch_candidates')
