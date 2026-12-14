@@ -14,7 +14,7 @@ Implementation and acceptance are separate. The following is the current queue; 
 | E04 providers / services / IPC | In progress | Provider and started Service candidates; dynamic URIs, inheritance, bound services and IPC |
 | E05 HTTP | Planned | Client and server contracts, privacy |
 | E06 cross-project chains | Partial | End-to-end real app acceptance |
-| E07/E08 agents | Partial | 13 read-only MCP tools, 8 skills; host/client acceptance and expanded capabilities |
+| E07/E08 agents | Partial | 14 read-only MCP tools, 8 skills; host/client acceptance and expanded capabilities |
 | GIT-H history | In progress | File ancestry implemented; rename, all refs, diff, blame and revision architecture |
 | E09 runtime | Planned | Opt-in device evidence |
 | A03–A06 architecture analytics | Planned | Impact, grouping, metrics, violations |
@@ -307,3 +307,5 @@ Levels follow existing traversal edges. Local limits 80/240 remain. A synthetic 
 - GIT-H04: compare semantic graphs at commits, architectural evolution, impact and candidate regression origins; preserve revision evidence. Include integrated history UI in UX-R concept.
 
 - GIT-H02 partial: pinned local branch tips (max 128), single-ref first-parent rename trail (50% similarity; not a complete rename DAG), historical paths, offline search preserving lanes, CLI/desktop/MCP and git-history skill. 14 real temporary-repository tests passed; full checkout acceptance and file-node context action remain open. Next: diff/blame and context navigation.
+
+- GIT-H03 partial: local pinned two-revision regular-file diff, explicit old/new paths, metadata-only default JSON, optional unified HTML/text, line ranges and counts, binary metadata, CLI/desktop/Studio and metadata-only MCP `list_file_diff_hunks`. git-history and change-impact skills updated. 12 real temporary-repository tests passed; whole-commit inventory, direct history-row action, side-by-side diff, blame, and full integration acceptance remain open. Next: blame and commit/file navigation, then return to E04 IPC.

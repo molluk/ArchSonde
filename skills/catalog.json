@@ -88,7 +88,8 @@
         "graph_summary",
         "find_nodes",
         "get_neighbors",
-        "list_file_commits"
+        "list_file_commits",
+        "list_file_diff_hunks"
       ]
     }
   ]

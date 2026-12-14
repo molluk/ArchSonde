@@ -104,7 +104,7 @@ class McpTests(unittest.TestCase):
         self.assertEqual([x['id'] for x in r],list(range(6)))
         self.assertEqual(r[0]['error']['code'],-32002)
         self.assertEqual(r[1]['result']['protocolVersion'],PROTOCOL)
-        self.assertEqual(len(r[2]['result']['tools']),13)
+        self.assertEqual(len(r[2]['result']['tools']),14)
         self.assertEqual(json.loads(r[3]['result']['content'][0]['text'])['nodes'],2)
         self.assertTrue(r[4]['result']['isError'])
 
@@ -291,3 +291,15 @@ class McpTests(unittest.TestCase):
         self.assertEqual(r['history_scope'],'first_parent_renames')
         self.assertEqual(r['items'][0]['git_previous_path'],'old.kt')
         self.assertEqual(r['history_root_count'],1)
+
+    def test_file_diff_hunks_private_rows(self):
+        graph=dict(schema_version=1,analysis='git_file_diff',complete=True,revision='b'*40,git_diff_before='a'*40,git_diff_after='b'*40,git_diff_status='changed',git_diff_text=True,git_diff_content=True,git_diff_added=2,git_diff_deleted=0,nodes=[dict(id='hunk:'+str(i),kind='git_diff_hunk',name='Hunk',git_diff_order=i,git_diff_added=1,git_diff_deleted=0,git_diff_rows=[dict(text='private line')]) for i in (2,1)],edges=[])
+        snap=SnapshotTools(graph)
+        r=snap.invoke('list_file_diff_hunks',{'limit':1})
+        self.assertEqual(r['total'],2)
+        self.assertEqual(r['items'][0]['id'],'hunk:1')
+        self.assertEqual(r['next_offset'],1)
+        self.assertFalse(r['git_diff_rows_exposed'])
+        self.assertNotIn('private line',str(r))
+        self.assertEqual(snap.invoke('list_file_diff_hunks',{'offset':1})['items'][0]['id'],'hunk:2')
+        self.assertNotIn('private line',str(snap.invoke('get_neighbors',{'node':'hunk:1'})))

@@ -649,3 +649,15 @@ class KotlinPreflightGuiTests(unittest.TestCase):
         args=parse_args(parser,argv_for(op,{'path':'repo','file':'src.kt','--ref':'main','--follow-renames':True}))
         self.assertTrue(args.follow_renames)
         self.assertEqual(args.ref,'main')
+
+    def test_file_diff_forms(self):
+        from archsonde.ui.desktop import is_html_operation
+        parser=build_parser(str,'test')
+        op=next(c for c in operations() if c[0]=='file-diff')
+        values={'path':'repo','file':'new.kt','before':'main','after':'dev','--old-path':'old.kt','--html':True}
+        args=parse_args(parser,argv_for(op,values))
+        self.assertEqual((args.file,args.before,args.after,args.old_path),('new.kt','main','dev','old.kt'))
+        self.assertTrue(is_html_operation('file-diff',values))
+        op=next(c for c in operations() if c[0]=='file-diff-hunks')
+        args=parse_args(parser,argv_for(op,{'graph':'diff.json','--limit':'10'}))
+        self.assertEqual(args.limit,10)

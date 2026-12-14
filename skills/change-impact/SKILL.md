@@ -18,3 +18,5 @@ Use only an explicitly approved local project or snapshot. Discover MCP tools wi
 Read [comparison notes](references/compare.md).
 
 For commit history and authors of a specific path, use the `git-history` specialist before building before/after semantic snapshots. Commit metadata is context, not proof that a change caused a defect.
+
+For source changes between two pinned commits use the `git-history` specialist's file-diff workflow, then compare compatible semantic snapshots. Changed line ranges help select symbols for review but do not establish causality or equivalent behavior.
