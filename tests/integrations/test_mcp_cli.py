@@ -25,7 +25,7 @@ class McpCliTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             responses = [json.loads(x) for x in result.stdout.splitlines()]
             self.assertEqual([x['id'] for x in responses], [1,2,3])
-            self.assertEqual(len(responses[1]['result']['tools']), 8)
+            self.assertEqual(len(responses[1]['result']['tools']), 9)
             self.assertNotIn('SECRET', result.stdout)
             self.assertFalse(responses[2]['result']['isError'])
 

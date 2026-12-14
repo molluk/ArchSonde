@@ -104,7 +104,7 @@ class McpTests(unittest.TestCase):
         self.assertEqual([x['id'] for x in r],list(range(6)))
         self.assertEqual(r[0]['error']['code'],-32002)
         self.assertEqual(r[1]['result']['protocolVersion'],PROTOCOL)
-        self.assertEqual(len(r[2]['result']['tools']),8)
+        self.assertEqual(len(r[2]['result']['tools']),9)
         self.assertEqual(json.loads(r[3]['result']['content'][0]['text'])['nodes'],2)
         self.assertTrue(r[4]['result']['isError'])
 
@@ -178,3 +178,12 @@ class McpTests(unittest.TestCase):
         self.assertIn('handler',[n['id'] for n in r['items']])
         r=snap.invoke('audit_call_chain',{'node':'a','scope':'calls','section':'nodes'})
         self.assertNotIn('handler',[n['id'] for n in r['items']])
+
+    def test_intent_fields_filter(self):
+        graph,_=fixture()
+        graph['nodes'] += [dict(id='f',kind='android_intent_field',project_id='launcher',android_intent_operation='write',android_intent_key='film_id',android_intent_type='long',android_intent_status='api_candidate'), dict(id='r',kind='android_intent_field',project_id='peers',android_intent_operation='read',android_intent_key='film_id',android_intent_type='int',payload='NOT_EXPORTED')]
+        snap=SnapshotTools(graph)
+        r=snap.invoke('list_android_intent_fields',{'key':'film_id','project':'peers','operation':'read','status':'not_linked'})
+        self.assertEqual(r['total'],1)
+        self.assertEqual(r['items'][0]['android_intent_type'],'int')
+        self.assertNotIn('NOT_EXPORTED',str(r))

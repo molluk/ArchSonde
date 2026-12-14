@@ -62,3 +62,13 @@ val fake = "getLaunchIntentForPackage(fake)"
             self.assertTrue(any(n['kind']=='android_package_request' and n['evidence']=='inferred' for n in g['nodes']))
             self.assertEqual(g['android_contract_counts']['package_requests'],1)
             self.assertEqual(g,gradle_graph(root))
+
+    def test_intent_field_nodes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            for rel,body in {'app/src/main/AndroidManifest.xml':'<manifest/>','app/src/main/java/Main.java':'class Main { void open() { intent.putExtra("film_id", "NOT_EXPORTED"); intent.getLongExtra("film_id",0); }}'}.items():
+                p=root/rel;p.parent.mkdir(parents=True,exist_ok=True);p.write_text(body,encoding='utf-8')
+            graph=gradle_graph(root)
+            fields=[n for n in graph['nodes'] if n['kind']=='android_intent_field']
+            self.assertEqual([n['android_intent_operation'] for n in fields],['write','read'])
+            self.assertNotIn('NOT_EXPORTED',str(fields))
