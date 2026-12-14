@@ -264,7 +264,11 @@ class McpTests(unittest.TestCase):
         self.assertEqual(r['service_counts'],{'handler_candidates':1})
         self.assertEqual(snap.invoke('list_android_dispatches',{'operation':'startActivity'})['items'][0]['id'],'old')
         bound = dict(id='bound',kind='android_intent_dispatch',name='bindService',android_dispatch_operation='bindService',android_binding_connection='connection',android_binding_flags='BIND_AUTO_CREATE',android_service_status='handler_candidates')
+        bound.update(android_connection_status='callback_candidates',android_connection_callback_count=2,android_connection_descriptor='Ldemo/Conn;')
         bound_snap=SnapshotTools(dict(schema_version=1,analysis='workspace',nodes=[bound],edges=[]))
+        typed=bound_snap.invoke('list_android_dispatches',{'connection_status':'callback_candidates'})
+        self.assertEqual(typed['connection_counts'],{'callback_candidates':1})
+        self.assertEqual(typed['items'][0]['android_connection_descriptor'],'Ldemo/Conn;')
         item=bound_snap.invoke('list_android_dispatches',{'operation':'bindService'})['items'][0]
         self.assertEqual((item['android_binding_connection'],item['android_binding_flags']),('connection','BIND_AUTO_CREATE'))
         released=dict(id='release',kind='android_intent_dispatch',android_dispatch_operation='unbindService',android_binding_status='release_candidate',android_binding_connection='connection')

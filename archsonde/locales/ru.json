@@ -2,6 +2,13 @@
     "locale": "ru",
     "name": "Русский",
     "strings": {
+        "cli_android_connection_status": "Статус анализа соединения",
+        "studio_android_connection_descriptor": "Дескриптор типа соединения",
+        "studio_android_connection_slot": "Позиция объявления final-переменной",
+        "studio_android_connection_slot_kind": "Вид объявления переменной",
+        "studio_android_connection_status": "Статус анализа соединения",
+        "studio_android_connection_callback_count": "Кандидатов прямых callback",
+        "studio_android_connection_operation": "Операция соединения",
         "cli_android_binding_status": "Статус снятия привязки",
         "studio_android_binding_receiver": "Выражение получателя вызова",
         "studio_android_binding_previous_line": "Строка соседнего bindService",

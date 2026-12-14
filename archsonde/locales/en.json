@@ -2,6 +2,13 @@
     "locale": "en",
     "name": "English",
     "strings": {
+        "cli_android_connection_status": "Connection analysis status",
+        "studio_android_connection_descriptor": "Connection type descriptor",
+        "studio_android_connection_slot": "Final variable declaration slot",
+        "studio_android_connection_slot_kind": "Variable declaration kind",
+        "studio_android_connection_status": "Connection analysis status",
+        "studio_android_connection_callback_count": "Direct callback candidates",
+        "studio_android_connection_operation": "Connection operation",
         "cli_android_binding_status": "Binding release status",
         "studio_android_binding_receiver": "Binding receiver expression",
         "studio_android_binding_previous_line": "Adjacent bind source line",

@@ -122,8 +122,57 @@ public class JavaGraph {
             }
             emit("call", method, target == null ? "" : target, file, line(node), Long.toString(start(node)), status, external, label);
         }
+        // Только чистая компиляция, точный Android API и конкретный final source class.
+        // Идентичность декларации переменной не доказывает идентичность runtime-объекта.
+        void connection(MethodInvocationTree node) {
+            if (!calls || !clean || method.isEmpty() || !real(node)) return;
+            if (!(trees.getElement(getCurrentPath()) instanceof ExecutableElement m)
+                    || !(m.getEnclosingElement() instanceof TypeElement api)) return;
+            String d = descriptor(api.asType(), types, elements);
+            if (!Set.of("Landroid/content/Context;", "Landroid/content/ContextWrapper;",
+                        "Landroid/app/Activity;").contains(d)) return;
+            String op = m.getSimpleName().toString(), sig = signature(m, types, elements);
+            int index;
+            if (op.equals("bindService") && sig.equals("(Landroid/content/Intent;Landroid/content/ServiceConnection;I)Z")
+                    && node.getArguments().size() == 3) index = 1;
+            else if (op.equals("unbindService") && sig.equals("(Landroid/content/ServiceConnection;)V")
+                    && node.getArguments().size() == 1) index = 0;
+            else return;
+            ExpressionTree arg = node.getArguments().get(index);
+            if (!(arg instanceof IdentifierTree)
+                    && !(arg instanceof MemberSelectTree select && select.getExpression() instanceof IdentifierTree ident
+                         && ident.getName().contentEquals("this"))) return;
+            var argPath = new TreePath(getCurrentPath(), arg);
+            if (!(trees.getElement(argPath) instanceof VariableElement variable)) return;
+            if (!Set.of(ElementKind.LOCAL_VARIABLE, ElementKind.PARAMETER, ElementKind.FIELD).contains(variable.getKind())) return;
+            TypeMirror type = variable.asType();
+            if (!(type instanceof DeclaredType declared) || !(declared.asElement() instanceof TypeElement cls)
+                    || cls.getKind() != ElementKind.CLASS || !cls.getModifiers().contains(Modifier.FINAL)
+                    || !cls.getTypeParameters().isEmpty()
+                    || !Set.of(NestingKind.TOP_LEVEL, NestingKind.MEMBER).contains(cls.getNestingKind())) return;
+            TypeElement iface = elements.getTypeElement("android.content.ServiceConnection");
+            String target = declarations.get(cls);
+            if (iface == null || target == null || !types.isAssignable(type, iface.asType())) return;
+            String slot = "", slotKind = "";
+            var declaration = trees.getPath(variable);
+            if (variable.getModifiers().contains(Modifier.FINAL) && declaration != null
+                    && !variable.getModifiers().contains(Modifier.STATIC)
+                    && (variable.getKind() != ElementKind.FIELD
+                        || owner.equals(declarations.get(variable.getEnclosingElement())))) {
+                var u = declaration.getCompilationUnit();
+                long pos = trees.getSourcePositions().getStartPosition(u, declaration.getLeaf());
+                Path p = Path.of(u.getSourceFile().toUri()).normalize();
+                if (pos >= 0 && p.startsWith(root)) {
+                    slot = root.relativize(p).toString().replace(File.separatorChar, '/') + "#" + pos;
+                    slotKind = variable.getKind().name().toLowerCase(Locale.ROOT);
+                }
+            }
+            emit("connection", method, target, file, line(node), Long.toString(start(node)),
+                    op, slot, slotKind);
+        }
         @Override public Void visitMethodInvocation(MethodInvocationTree node, Void unused) {
             call(node, node.getMethodSelect().toString());
+            connection(node);
             return super.visitMethodInvocation(node, unused);
         }
         @Override public Void visitNewClass(NewClassTree node, Void unused) {

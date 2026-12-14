@@ -102,6 +102,12 @@ def java_graph(root: Path, java_executable: Path | None = None, class_dirs=(), l
                                 extra.update(jvm_name=name, jvm_signature=signature,jvm_identity_evidence='javac_exact')
                         add(key, kind, name, path, **extra)
                         edge(parent or 'file:' + path, key, 'contains', path, line=int(line))
+                    elif kind == 'connection':
+                        _, source, target, path, line, offset, operation, slot, slot_kind = fields
+                        extra = dict(android_connection_operation=operation, line=int(line), offset=int(offset))
+                        if slot:
+                            extra.update(android_connection_slot=slot, android_connection_slot_kind=slot_kind)
+                        edge(source,target,'android_connection_type',path,'resolved',**extra)
                     elif kind == 'call':
                         _, source, target, path, line, offset, status, external, label = fields
                         if not target:
