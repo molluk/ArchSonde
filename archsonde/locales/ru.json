@@ -2,6 +2,12 @@
     "locale": "ru",
     "name": "Русский",
     "strings": {
+        "cli_android_binder_parcel_status": "Статус контракта Parcel",
+        "studio_android_binder_parcel_status": "Статус контракта Parcel",
+        "studio_android_binder_parcel_match_count": "Места совпадения Parcel",
+        "studio_android_binder_parcel_mismatch_count": "Места расхождения Parcel",
+        "studio_android_binder_parcel_sequence": "Последовательность операций Parcel",
+        "studio_android_binder_parcel_token": "Токен интерфейса Parcel",
         "studio_android_binder_transaction_handler_evidence": "Исходное доказательство обработчика транзакций",
         "cli_android_binder_transaction_status": "Статус транзакций Binder",
         "studio_android_binder_transaction_status": "Статус транзакций Binder",

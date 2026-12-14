@@ -2,6 +2,12 @@
     "locale": "en",
     "name": "English",
     "strings": {
+        "cli_android_binder_parcel_status": "Parcel contract status",
+        "studio_android_binder_parcel_status": "Parcel contract status",
+        "studio_android_binder_parcel_match_count": "Matching Parcel call sites",
+        "studio_android_binder_parcel_mismatch_count": "Parcel mismatch call sites",
+        "studio_android_binder_parcel_sequence": "Parcel operation sequence",
+        "studio_android_binder_parcel_token": "Parcel interface token",
         "studio_android_binder_transaction_handler_evidence": "Transaction handler source evidence",
         "cli_android_binder_transaction_status": "Binder transaction status",
         "studio_android_binder_transaction_status": "Binder transaction status",

@@ -2,6 +2,7 @@
 """Static user transaction-code candidates, not remote invocation proof."""
 from collections import Counter, defaultdict
 from archsonde.core.android_chain import class_descriptor
+from archsonde.core.android_binder_parcel import compare_parcel, parcel_summary
 
 FIR={'kotlin_fir_1_9_experimental','kotlin_k2_2_2_20_preview'}
 TRANSACT_SIGNATURE='(ILandroid/os/Parcel;Landroid/os/Parcel;I)Z'
@@ -73,7 +74,7 @@ def attach_binder_transactions(graph,max_edges=100000):
                     or rr[0].get('android_binder_transaction_code')!=code
                     or (code is not None and not valid_code(code))):return 'unverified_client',[]
             seen.add(e['offset'])
-            if code is not None:known.append(e)
+            if code is not None:known.append((e,rr[0]))
         if not known:return 'no_constant_code',[]
         rs=servers[n['id']]
         if (n.get('android_binder_status')!='binder_class_candidate' or len(rs)!=1 or rs[0].get('analyzer')!='workspace_android_binder' or rs[0].get('evidence')!='inferred'):
@@ -113,27 +114,33 @@ def attach_binder_transactions(graph,max_edges=100000):
                     or (server_fir and (case.get('offset_unit')!='utf16_source' or e.get('offset_unit')!='utf16_source'))
                     or any(e.get(k)!=case.get(k) for k in ('path','line','offset','android_binder_transaction_code'))):
                 return 'unverified_case',[]
-            groups[code].append(case)
+            groups[code].append((case,e))
         if not groups:return 'no_case_evidence',[]
         pairs=[];ambiguous=False
-        for e in known:
+        for e,raw_site in known:
             code=e['android_binder_transaction_code'];matches=groups[code]
-            if len(matches)==1:pairs.append((e,matches[0]))
+            if len(matches)==1:pairs.append((e,matches[0][0],raw_site,matches[0][1]))
             elif len(matches)>1:ambiguous=True
         if not pairs:return ('ambiguous_case' if ambiguous else 'unmatched_code'),[]
         return ('transaction_candidates' if len(pairs)==len(tx) else 'partial_candidates'),pairs
 
-    counts=Counter()
+    counts=Counter();parcel_counts=Counter()
     for n in nodes.values():
         if n.get('kind')!='android_intent_dispatch' or n.get('android_dispatch_operation')!='bindService':continue
         status,pairs=candidates(n)
         if len(edges)+len(pairs)>max_edges and pairs:status,pairs='budget_exceeded',[]
-        for site,case in pairs:
+        comparisons=[]
+        for site,case,raw_site,label in pairs:
+            parcel=compare_parcel(site,raw_site,case,label)
+            comparisons.append(parcel['android_binder_parcel_status'])
             edges.append(dict(source=n['id'],target=case['id'],kind='interaction_android_binder_transaction',
                               evidence='inferred',analyzer='workspace_android_binder_transaction',
-                              resolution='same_returned_binder_constant_code_candidate',
+                              resolution='same_returned_binder_constant_code_candidate',**parcel,
                               **{k:site[k] for k in ('path','line','offset','android_binder_transaction_code','offset_unit') if k in site}))
         n.update(android_binder_transaction_status=status,android_binder_transaction_count=len(pairs))
+        n.update(parcel_summary(status,comparisons))
+        parcel_counts[n['android_binder_parcel_status']]+=1
         counts[status]+=1
     return dict(graph,nodes=list(nodes.values()),edges=edges,android_binder_transaction_links=dict(sorted(counts.items())),
-                limitations=[*graph.get('limitations',[]),'Java/FIR transaction-code candidates: direct IBinder.transact with supported int literal/constant and direct switch/when on the code of an exact onTransact override on the returned Binder class; no descriptor token, runtime delivery, case execution, fallthrough, permission or Parcel compatibility proof'])
+                android_binder_parcel_links=dict(sorted(parcel_counts.items())),
+                limitations=[*graph.get('limitations',[]),'Java/FIR transaction-code candidates: direct IBinder.transact with supported int literal/constant and direct switch/when on the code of an exact onTransact override on the returned Binder class; no runtime delivery, case execution, fallthrough, permission or Parcel compatibility proof; Java Parcel comparison is a bounded straight-line request shape candidate, not a full wire contract'])
