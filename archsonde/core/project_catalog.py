@@ -98,3 +98,23 @@ def refresh(path, name, project_id, source, *, input_kind='source'):
     session,digest=load(path,name)
     updated=rebuild_project(session,project_id,source,input_kind=input_kind)
     return store(path,updated,expected_latest=digest)
+
+
+def save_profile(path,name,project_id,root,options):
+    from archsonde.core.analysis_profile import configure
+    session,digest=load(path,name)
+    return store(path,configure(session,project_id,root,options),expected_latest=digest)
+
+
+def show_profile(path,name,project_id,snapshot=None):
+    from archsonde.core.analysis_profile import project, validate_profile
+    session,digest=load(path,name,snapshot)
+    selected=project(session,project_id)
+    profile=validate_profile(selected.get('analysis_profile'),selected['graph'])
+    return dict(name=name,project_id=project_id,snapshot=digest,profile=profile)
+
+
+def run_profile(path,name,project_id,*,trust_profile=False):
+    from archsonde.core.analysis_profile import run
+    session,digest=load(path,name)
+    return store(path,run(session,project_id,trust_profile=trust_profile),expected_latest=digest)

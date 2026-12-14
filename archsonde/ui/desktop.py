@@ -257,7 +257,7 @@ def launch(tr, language, fallback, locale_dir=None, languages=()):
                             except ValueError:
                                 messagebox.showerror('ArchSonde', tr('gui_invalid') + ': ' + name)
                                 return
-                        elif name == 'path' and current[0] in ('revision-diff', 'commit-files', 'file-history', 'file-diff', 'file-blame', 'classpath', 'collect-classpath', 'collect-resolution', 'capture-build-evidence', 'prepare-build-evidence', 'observe-build', 'explore'):
+                        elif name == 'path' and current[0] in ('revision-diff', 'commit-files', 'file-history', 'file-diff', 'file-blame', 'classpath', 'collect-classpath', 'collect-resolution', 'capture-build-evidence', 'prepare-build-evidence', 'observe-build', 'explore', 'catalog-profile'):
                             value = filedialog.askdirectory()
                         elif name == 'path' and current[0] in {'workspace-refresh','catalog-refresh'}:
                             value = filedialog.askdirectory() if fields['--input-kind'][0].get() == 'source' else filedialog.askopenfilename(filetypes=[('JSON', '*.json')])
@@ -274,7 +274,7 @@ def launch(tr, language, fallback, locale_dir=None, languages=()):
                             var.set(value)
                     ttk.Button(form, text=tr('gui_browse'), command=browse).grid(row=i, column=2, padx=4)
             fields[name] = (var, field)
-        run_button.configure(text=tr('gui_config' if current[0] == 'mcp-serve' else 'gui_refresh_analysis' if current[0] in {'workspace-refresh','catalog-refresh'} else 'gui_run'))
+        run_button.configure(text=tr('gui_config' if current[0] == 'mcp-serve' else 'gui_refresh_analysis' if current[0] in {'workspace-refresh','catalog-refresh','catalog-run'} else 'gui_run'))
         status.set(tr('gui_multi_note'))
 
     def start(help_only=False):

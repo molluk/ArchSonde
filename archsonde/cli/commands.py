@@ -56,6 +56,9 @@ COMMANDS = (
     ('catalog-list', 'workspace', 'catalog-list', 'cli_catalog_list'),
     ('catalog-open', 'workspace', 'catalog-open', 'cli_catalog_open'),
     ('catalog-refresh', 'workspace', 'catalog-refresh', 'cli_catalog_refresh'),
+    ('catalog-profile', 'workspace', 'catalog-profile', 'cli_catalog_profile'),
+    ('catalog-profile-show', 'workspace', 'catalog-profile-show', 'cli_catalog_profile_show'),
+    ('catalog-run', 'workspace', 'catalog-run', 'cli_catalog_run'),
     ('workspace-studio', 'workspace', 'studio', 'cli_workspace_studio'),
     ('devices', 'device', 'list', 'cli_devices'),
     ('mirror', 'device', 'mirror', 'cli_mirror'),
@@ -311,7 +314,7 @@ def arguments(parser, command, tr):
         add('--projects', nargs='*', help=tr('cli_visible_projects'))
     if command == 'workspace-update':
         add('--view', type=Path, help=tr('cli_view_file'))
-    if command in {'catalog-save','catalog-list','catalog-open','catalog-refresh'}:
+    if command in {'catalog-save','catalog-list','catalog-open','catalog-refresh','catalog-profile','catalog-profile-show','catalog-run'}:
         add('catalog',type=Path,help=tr('cli_catalog_path'))
     if command == 'catalog-save':
         add('session',type=Path,help=tr('cli_refresh_session'))
@@ -319,13 +322,31 @@ def arguments(parser, command, tr):
         add('--name',help=tr('cli_catalog_name'))
         add('--limit',type=int,default=30,help=tr('cli_limit'))
         add('--offset',type=int,default=0,help=tr('cli_audit_offset'))
-    if command in {'catalog-open','catalog-refresh'}:
+    if command in {'catalog-open','catalog-refresh','catalog-profile','catalog-profile-show','catalog-run'}:
         add('name',help=tr('cli_catalog_name'))
     if command == 'catalog-open':
         add('--snapshot',help=tr('cli_catalog_snapshot'))
         add('--output',type=Path,help=tr('cli_output_file'))
         add('--link-calls',action='store_true',help=tr('cli_link_calls'))
         add('--link-android',action='store_true',help=tr('cli_link_android'))
+    if command in {'catalog-profile','catalog-profile-show','catalog-run'}:
+        add('project_id',help=tr('cli_refresh_project'))
+    if command == 'catalog-profile':
+        add('path',type=Path,help=tr('cli_path'))
+        add('--java-executable',type=Path,help=tr('cli_java_executable'))
+        add('--kotlin-home',type=Path,help=tr('cli_kotlin_home'))
+        add('--frontend',choices=['k1','fir_1_9_experimental','k2_2_2_20_preview'],help=tr('cli_profile_frontend'))
+        add('--class-dir',action='append',type=Path,help=tr('cli_class_dir'))
+        add('--library',action='append',type=Path,help=tr('cli_library'))
+        add('--classpath-manifest',type=Path,help=tr('cli_source_classpath_manifest'))
+        add('--classpath-root',type=Path,help=tr('cli_source_classpath_root'))
+        add('--allow-root',action='append',type=Path,help=tr('cli_classpath_extra_root'))
+        add('--source-module',help=tr('cli_source_module'))
+        add('--source-variant',help=tr('cli_source_variant'))
+    if command == 'catalog-profile-show':
+        add('--snapshot',help=tr('cli_catalog_snapshot'))
+    if command == 'catalog-run':
+        add('--trust-profile',action='store_true',help=tr('cli_profile_trust'))
     if command == 'catalog-refresh':
         add('project_id',help=tr('cli_refresh_project'))
         add('path',type=Path,help=tr('cli_refresh_path'))

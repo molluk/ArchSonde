@@ -299,6 +299,26 @@ def main(argv=None) -> int:
             result = project_catalog.history(args.catalog,args.name,limit=args.limit,offset=args.offset)
         elif args.command == "catalog-refresh":
             result = project_catalog.refresh(args.catalog,args.name,args.project_id,args.path,input_kind=args.input_kind)
+        elif args.command == "catalog-profile":
+            options={}
+            for field,key in [('java_executable','java_executable'),('kotlin_home','kotlin_home'),
+                              ('classpath_manifest','manifest'),('classpath_root','manifest_root')]:
+                value=getattr(args,field)
+                if value is not None:
+                    options[key]=str(value.resolve())
+            for field,key in [('class_dir','class_dirs'),('library','libraries'),('allow_root','allowed_roots')]:
+                value=getattr(args,field)
+                if value:
+                    options[key]=[str(v.resolve()) for v in value]
+            for key in ('frontend','source_module','source_variant'):
+                value=getattr(args,key)
+                if value is not None:
+                    options[key]=value
+            result=project_catalog.save_profile(args.catalog,args.name,args.project_id,args.path,options)
+        elif args.command == "catalog-profile-show":
+            result=project_catalog.show_profile(args.catalog,args.name,args.project_id,args.snapshot)
+        elif args.command == "catalog-run":
+            result=project_catalog.run_profile(args.catalog,args.name,args.project_id,trust_profile=args.trust_profile)
         elif args.command == "catalog-open":
             if args.output is not None and (args.output.resolve()==args.catalog.resolve()
                     or (args.output.exists() and args.catalog.exists() and args.output.samefile(args.catalog))):

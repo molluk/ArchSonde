@@ -712,3 +712,15 @@ class KotlinPreflightGuiTests(unittest.TestCase):
         args=parse_args(build_parser(str,'test'),argv_for(op,values))
         self.assertEqual((args.command,args.project_id,args.path,args.output,args.input_kind),
                          ('workspace-refresh','app',Path('project dir'),Path('new session.json'),'source'))
+
+
+    def test_catalog_profile_forms(self):
+        parser=build_parser(str,'test')
+        by_id={c[0]:c for c in operations()}
+        values={'catalog':'local db.sqlite3','name':'demo','project_id':'app','path':'project dir',
+                '--frontend':'k2_2_2_20_preview','--class-dir':['class dir']}
+        args=parse_args(parser,argv_for(by_id['catalog-profile'],values))
+        self.assertEqual(args.frontend,'k2_2_2_20_preview')
+        self.assertEqual(args.class_dir,[Path('class dir')])
+        args=parse_args(parser,argv_for(by_id['catalog-run'],{'catalog':'local db.sqlite3','name':'demo','project_id':'app','--trust-profile':True}))
+        self.assertTrue(args.trust_profile)
