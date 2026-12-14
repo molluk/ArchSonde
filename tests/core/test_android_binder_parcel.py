@@ -59,11 +59,11 @@ class ParcelTests(unittest.TestCase):
         g=shaped();g['edges'][1].pop('android_binder_parcel_token')
         self.assertEqual(inspect(g)[1][0]['android_binder_parcel_status'],'unverified_evidence')
 
-    def test_frontend_unsupported(self):
+    def test_old_snapshots_missing_evidence(self):
         for c,s in [(FIR[0],'javac'),('javac',FIR[1]),(FIR[0],FIR[1])]:
             n,edges=inspect(mixed(c,s))
             self.assertEqual(n['android_binder_parcel_status'],'no_parcel_evidence')
-            self.assertEqual(edges[0]['android_binder_parcel_status'],'unsupported_frontend')
+            self.assertEqual(edges[0]['android_binder_parcel_status'],'no_parcel_evidence')
 
     def test_partial_transaction_and_budget(self):
         g=shaped();g['nodes'][0]['android_binder_client_call_count']=2

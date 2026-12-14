@@ -2,6 +2,7 @@
 """Строгий протокол вывода Kotlin-адаптеров (K1 и FIR/K2)."""
 import base64
 import re
+from archsonde.core.android_binder_parcel import parcel_fields
 from archsonde.jvm.kotlin_generic import parse_type_parameter_tag, class_parameter_bounds
 
 FIELDS = {'diagnostic': 4, 'coverage': 3, 'class': 7, 'method': 10, 'call': 11, 'connection': 7, 'connection_class': 7, 'connection_scope': 8, 'binder_handler': 4, 'binder_return': 7, 'binder_client': 8, 'binder_transaction_handler': 4, 'binder_case': 6}
@@ -94,9 +95,10 @@ def helper_records(stream, version, *, fir=False):
         typed = fir and kind == 'method' and 12 <= len(values) <= 12 + 2 * (MAX_FIR_PARAMETERS + 1) and len(values) % 2 == 0
         class_shape = fir and kind == 'class' and (len(values) == 10 or
             11 <= len(values) <= 11 + 2 * MAX_FIR_PARAMETERS and len(values) % 2 == 1)
-        client_code = fir and kind=='binder_client' and len(values)==9
+        client_code = fir and kind=='binder_client' and len(values) in {9,11}
+        case_shape = fir and kind=='binder_case' and len(values)==8
         connection = kind == 'connection' and fir and 7 <= len(values) <= 15 and len(values)%2 == 1
-        if kind not in FIELDS or (len(values) != FIELDS[kind] and not extended and not typed and not class_shape and not connection and not client_code):
+        if kind not in FIELDS or (len(values) != FIELDS[kind] and not extended and not typed and not class_shape and not connection and not client_code and not case_shape):
             raise ValueError('Invalid Kotlin helper record')
         if kind == 'diagnostic':
             if coverage is not None:
@@ -123,9 +125,10 @@ def helper_records(stream, version, *, fir=False):
                     raise ValueError('Unexpected FIR JVM identity')
             elif kind in {'binder_transaction_handler','binder_case'}:
                 if (not fir or coverage!='clean' or any(not _valid_type(v) for v in values[1:3])
-                        or any(not v.isascii() or not v.isdecimal() or len(v)>10 or str(int(v))!=v for v in values[3:])
+                        or any(not v.isascii() or not v.isdecimal() or len(v)>10 or str(int(v))!=v for v in values[3:6])
                         or int(values[3])<=0 or (kind=='binder_case' and not 1<=int(values[5])<=0x00ffffff)):
                     raise ValueError('Invalid FIR Binder transaction declaration')
+                if case_shape:parcel_fields(*values[6:])
             elif kind == 'binder_client':
                 if (not fir or coverage!='clean' or any(not _valid_type(v) for v in (values[1],values[3]))
                         or any(not v.isascii() or not v.isdecimal() or len(v)>10 or str(int(v))!=v
@@ -139,6 +142,8 @@ def helper_records(stream, version, *, fir=False):
                         or not values[8].isdecimal() or len(values[8])>8 or str(int(values[8]))!=values[8]
                         or not 1<=int(values[8])<=0x00ffffff):
                     raise ValueError('Invalid FIR Binder client transaction code')
+                if len(values)==11 and parcel_fields(*values[9:]) and not values[8]:
+                    raise ValueError('Parcel shape requires transaction code')
             elif kind == 'binder_handler':
                 if (not fir or coverage!='clean' or any(not _valid_type(v) for v in values[1:3])
                         or not values[3].isascii() or not values[3].isdecimal() or len(values[3])>10

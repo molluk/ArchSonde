@@ -13,6 +13,7 @@ from archsonde.jvm.source_scope import prepare_source_scope, source_walk, check_
 from archsonde.jvm.kotlin_toolchain import K1_JARS as JARS, require_k1, require_k2
 from archsonde.jvm.kotlin_protocol import helper_records, fir_type_metadata
 from archsonde.jvm.kotlin_binder import apply_binder_record
+from archsonde.core.android_binder_parcel import parcel_fields
 from archsonde.jvm.kotlin_type_mapper import signature_candidate, source_class_index
 from archsonde.jvm.kotlin_generic import generic_class_index, class_parameter_bounds, scoped_methods
 from archsonde.jvm.kotlin_runner import run_k2_helper
@@ -195,18 +196,22 @@ def kotlin_graph(root, kotlin_home=None, java_executable=None, class_dirs=(), *,
                                 raise ValueError('Invalid FIR Binder transaction handler')
                             method['android_binder_transaction_handler_evidence']='fir_direct_binder_override'
                         else:
-                            offset,number=values[4:]
+                            offset,number=values[4:6]
+                            shape=parcel_fields(*values[6:]) if len(values)==8 else {}
                             if (method.get('android_binder_transaction_handler_evidence')!='fir_direct_binder_override'
                                     or int(line)<method['line']):
                                 raise ValueError('Invalid FIR Binder transaction case')
                             key=f'kt-binder-case:{path}:{offset}'
+                            if key in by_id:
+                                raise ValueError('Duplicate FIR Binder transaction case')
                             extra=dict(line=int(line),offset=int(offset),offset_unit='utf16_source',
-                                       android_binder_transaction_code=int(number))
+                                       android_binder_transaction_code=int(number),**shape)
                             add(key,'android_binder_transaction_case',f'case {number}',path,'inferred',**extra)
                             edge(source,key,'contains',path,'inferred',resolution='fir_transaction_case_label',**extra)
                     elif kind == 'binder_client':
                         _,source,target,path,line,offset,mode,cast=values[:8]
-                        number=values[8] if len(values)==9 else ''
+                        number=values[8] if len(values)>=9 else ''
+                        shape=parcel_fields(*values[9:]) if len(values)==11 else {}
                         if mode=='parameter_api':
                             target=f'kt-ref:{path}:{offset}'
                         method,callee=by_id.get(source,{}),by_id.get(target,{})
@@ -222,7 +227,7 @@ def kotlin_graph(root, kotlin_home=None, java_executable=None, class_dirs=(), *,
                             extra['android_binder_transaction_code']=int(number)
                         if not diagnostics:
                             edge(source,target,'android_binder_client_call',path,'inferred',line=int(line),offset=int(offset),
-                                 offset_unit='utf16_source',android_binder_client_mode=mode,android_binder_cast_class_id=cast,**extra)
+                                 offset_unit='utf16_source',android_binder_client_mode=mode,android_binder_cast_class_id=cast,**extra,**shape)
                     elif kind in {'binder_handler','binder_return'}:
                         if not diagnostics:
                             apply_binder_record(values, by_id, allowed, edge)

@@ -2,6 +2,7 @@
 """Compare bounded Parcel request shapes, never claim runtime wire compatibility."""
 import re
 
+FRONTENDS={'javac','kotlin_fir_1_9_experimental','kotlin_k2_2_2_20_preview'}
 SEQUENCE='android_binder_parcel_sequence'
 TOKEN='android_binder_parcel_token'
 PARCEL_STATUSES=('not_linked','no_transaction_candidates','no_parcel_evidence','partial_evidence',
@@ -30,7 +31,7 @@ def evidence(record):
 
 def compare_parcel(site,raw,case,label):
     key='android_binder_parcel_status'
-    if raw.get('analyzer')!='javac' or case.get('analyzer')!='javac':
+    if raw.get('analyzer') not in FRONTENDS or case.get('analyzer') not in FRONTENDS:
         return {key:'unsupported_frontend'}
     try:
         client=evidence(site);server=evidence(case)
