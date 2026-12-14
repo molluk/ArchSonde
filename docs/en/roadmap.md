@@ -333,3 +333,5 @@ Levels follow existing traversal edges. Local limits 80/240 remain. A synthetic 
 - E04 anonymous initializer candidates: Java final local/current-class field and FIR final nonlocal val with direct object initializer; source-position class and direct callbacks, no generated JVM identity. Inline arguments, local Kotlin objects, aliases and runtime identity remain open.
 
 - E04 cross-method field release first layer: Java/FIR immutable current-class field + same this receiver, unique observed bind/unbind in different methods; additive CLI/Desktop/MCP filter and Studio evidence. Runtime lifetime and inherited/alias contexts remain open. Binder/IBinder next.
+
+- E04 server Binder return first layer (Java): exact onBind override and direct new/final field new/null return; workspace return candidate edge and CLI/Desktop/MCP filter, Studio and agent guidance. Kotlin return analysis, client-side cast and transaction correlation, Messenger and AIDL remain open.
