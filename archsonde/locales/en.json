@@ -2,6 +2,7 @@
     "locale": "en",
     "name": "English",
     "strings": {
+        "studio_android_binder_transaction_handler_evidence": "Transaction handler source evidence",
         "cli_android_binder_transaction_status": "Binder transaction status",
         "studio_android_binder_transaction_status": "Binder transaction status",
         "studio_android_binder_transaction_count": "Matched transaction call sites",

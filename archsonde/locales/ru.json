@@ -2,6 +2,7 @@
     "locale": "ru",
     "name": "Русский",
     "strings": {
+        "studio_android_binder_transaction_handler_evidence": "Исходное доказательство обработчика транзакций",
         "cli_android_binder_transaction_status": "Статус транзакций Binder",
         "studio_android_binder_transaction_status": "Статус транзакций Binder",
         "studio_android_binder_transaction_count": "Сопоставленные места транзакций",

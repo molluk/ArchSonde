@@ -183,8 +183,30 @@ def kotlin_graph(root, kotlin_home=None, java_executable=None, class_dirs=(), *,
                         if log_owner_candidate: extra['log_owner_candidate'] = log_owner_candidate
                         add(key,kind,name,path,**extra)
                         edge(parent,key,'contains',path,line=int(line))
+                    elif kind in {'binder_transaction_handler','binder_case'}:
+                        _,source,path,line=values[:4]
+                        method=by_id.get(source,{})
+                        if (path not in allowed or method.get('kind')!='method' or method.get('name')!='onTransact'
+                                or method.get('path')!=path or method.get('analyzer')!=analyzer
+                                or method.get('kotlin_symbol_evidence')!='fir_qualified_name' or method.get('jvm_identity_evidence')):
+                            raise ValueError('Invalid FIR Binder transaction method')
+                        if kind=='binder_transaction_handler':
+                            if method.get('line')!=int(line) or method.get('android_binder_transaction_handler_evidence'):
+                                raise ValueError('Invalid FIR Binder transaction handler')
+                            method['android_binder_transaction_handler_evidence']='fir_direct_binder_override'
+                        else:
+                            offset,number=values[4:]
+                            if (method.get('android_binder_transaction_handler_evidence')!='fir_direct_binder_override'
+                                    or int(line)<method['line']):
+                                raise ValueError('Invalid FIR Binder transaction case')
+                            key=f'kt-binder-case:{path}:{offset}'
+                            extra=dict(line=int(line),offset=int(offset),offset_unit='utf16_source',
+                                       android_binder_transaction_code=int(number))
+                            add(key,'android_binder_transaction_case',f'case {number}',path,'inferred',**extra)
+                            edge(source,key,'contains',path,'inferred',resolution='fir_transaction_case_label',**extra)
                     elif kind == 'binder_client':
-                        _,source,target,path,line,offset,mode,cast=values
+                        _,source,target,path,line,offset,mode,cast=values[:8]
+                        number=values[8] if len(values)==9 else ''
                         if mode=='parameter_api':
                             target=f'kt-ref:{path}:{offset}'
                         method,callee=by_id.get(source,{}),by_id.get(target,{})
@@ -193,9 +215,14 @@ def kotlin_graph(root, kotlin_home=None, java_executable=None, class_dirs=(), *,
                                 or callee.get('analyzer')!=analyzer or callee.get('jvm_identity_evidence')
                                 or callee.get('kind')!=('method_reference' if mode=='parameter_api' else 'method')):
                             raise ValueError('Invalid FIR Binder client nodes')
+                        extra={}
+                        if number:
+                            if mode!='parameter_api' or callee.get('name')!='android.os.IBinder.transact':
+                                raise ValueError('Invalid FIR Binder transaction target')
+                            extra['android_binder_transaction_code']=int(number)
                         if not diagnostics:
                             edge(source,target,'android_binder_client_call',path,'inferred',line=int(line),offset=int(offset),
-                                 offset_unit='utf16_source',android_binder_client_mode=mode,android_binder_cast_class_id=cast)
+                                 offset_unit='utf16_source',android_binder_client_mode=mode,android_binder_cast_class_id=cast,**extra)
                     elif kind in {'binder_handler','binder_return'}:
                         if not diagnostics:
                             apply_binder_record(values, by_id, allowed, edge)

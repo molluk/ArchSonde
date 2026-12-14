@@ -429,6 +429,62 @@ class KotlinK2Graph {
             default -> false;
         };
     }
+    // Only source int literals and const val with a direct literal initializer.
+    static String transactionCode(FirExpression expression) {
+        if (!real(expression)) return "";
+        if (binderReference(expression) instanceof FirVariableSymbol<?> v) {
+            if (!(v.getFir() instanceof FirProperty p) || !real(p) || !p.isVal()
+                    || !p.getStatus().isConst() || p.getInitializer()==null
+                    || !connectionType(v.getResolvedReturnType()).equals("kotlin/Int")) return "";
+            expression=p.getInitializer();
+        }
+        if (!(expression instanceof FirLiteralExpression literal) || !real(literal)
+                || !(literal.getValue() instanceof Number number)
+                || !connectionType(literal.getConeTypeOrNull()).equals("kotlin/Int")) return "";
+        long value=number.longValue();
+        return value>=1 && value<=0x00ffffff ? Long.toString(value) : "";
+    }
+    static void transactionLabels(FirExpression condition,FirWhenExpression when,Body body,int depth) {
+        if(depth>64) return;
+        if (condition instanceof FirBooleanOperatorExpression logic && logic.getKind().name().equals("OR")) {
+            transactionLabels(logic.getLeftOperand(),when,body,depth+1);
+            transactionLabels(logic.getRightOperand(),when,body,depth+1);
+            return;
+        }
+        if (!(condition instanceof FirEqualityOperatorCall eq) || eq.getOperation()!=FirOperation.EQ
+                || eq.getArgumentList().getArguments().size()!=2) return;
+        var args=eq.getArgumentList().getArguments();
+        if (!(args.get(0) instanceof FirWhenSubjectExpression subject) || !(subject.getCalleeReference() instanceof FirResolvedNamedReference ref)
+                || ref.getResolvedSymbol()!=when.getSubjectVariable().getSymbol()) return;
+        var label=args.get(1);
+        String code=transactionCode(label);
+        if (!code.isEmpty()) {
+            int offset=label.getSource().getStartOffset();
+            emit("binder_case",body.id(),body.path(),line(body.file(),offset),Integer.toString(offset),code);
+        }
+    }
+    static void binderTransactionCases(Body body,Map<FirBasedSymbol<?>,String> ids) {
+        var m=body.function();
+        if (!m.getName().asString().equals("onTransact") || !m.getStatus().isOverride()
+                || m.getStatus().isSuspend() || m.getReceiverParameter()!=null || !m.getTypeParameters().isEmpty()
+                || !m.getAnnotations().isEmpty() || !m.getContextParameters().isEmpty()
+                || !connectionParameters(m.getSymbol(),"kotlin/Boolean","kotlin/Int","android/os/Parcel","android/os/Parcel","kotlin/Int")) return;
+        var ownerId=m.getSymbol().getCallableId().getClassId();
+        if (ownerId==null || ownerId.isLocal()) return;
+        var provider=FirSymbolProviderKt.getSymbolProvider(m.getModuleData().getSession());
+        if (!(provider.getClassLikeSymbolByClassId(ownerId) instanceof FirRegularClassSymbol owner)
+                || !ids.containsKey(owner) || owner.getClassKind()!=ClassKind.CLASS
+                || !owner.getFir().getDeclarations().contains(m)
+                || owner.getResolvedSuperTypes().stream().noneMatch(t -> connectionType(t).equals("android/os/Binder"))) return;
+        emit("binder_transaction_handler",body.id(),body.path(),line(body.file(),m.getSource().getStartOffset()));
+        var block=m.getBody();
+        if (block==null || block.getStatements().isEmpty()) return;
+        var first=block.getStatements().get(0);
+        if (first instanceof FirReturnExpression ret && ret.getTarget().getLabeledElement()==m) first=ret.getResult();
+        if (!(first instanceof FirWhenExpression when) || !real(when) || when.getSubjectVariable()==null || !when.getSubjectVariable().isVal()
+                || binderReference(when.getSubjectVariable().getInitializer())!=m.getValueParameters().get(0).getSymbol()) return;
+        for(var branch:when.getBranches()) if (!branch.getHasGuard()) transactionLabels(branch.getCondition(),when,body,0);
+    }
     static void binderClient(FirFunctionCall call,Body body,int offset,Map<FirBasedSymbol<?>,String> ids) {
         if (!(call.getCalleeReference() instanceof FirResolvedNamedReference ref)
                 || !(ref.getResolvedSymbol() instanceof FirFunctionSymbol<?> target)
@@ -463,7 +519,8 @@ class KotlinK2Graph {
             id=ids.get(target);if(id==null)return;
             cast=ownerId.asString();
         }
-        emit("binder_client",body.id(),id,body.path(),line(body.file(),offset),Integer.toString(offset),mode,cast);
+        String code=mode.equals("parameter_api") && target.getName().asString().equals("transact") ? transactionCode(call.getArgumentList().getArguments().get(0)) : "";
+        emit("binder_client",body.id(),id,body.path(),line(body.file(),offset),Integer.toString(offset),mode,cast,code);
     }
     record Body(FirFile file, String path, String id, FirSimpleFunction function) {}
     static void declarations(FirFile f, String path, List<FirDeclaration> declarations, String parent,
@@ -574,7 +631,7 @@ class KotlinK2Graph {
             var binderCallbackSymbols=clean?binderCallbacks(ids):Collections.<FirBasedSymbol<?>>emptySet();
             for (Body body : bodies) if (body.function().getBody()!=null) {
                 boolean binderCallback=binderCallbackSymbols.contains(body.function().getSymbol());
-                if (clean) binderReturn(body,ids);
+                if (clean) { binderReturn(body,ids); binderTransactionCases(body,ids); }
                 Set<Integer> offsets = new HashSet<>();
                 body.function().getBody().accept(new FirVisitor<Void,Void>() {
                     @Override public Void visitElement(FirElement e, Void data) {
