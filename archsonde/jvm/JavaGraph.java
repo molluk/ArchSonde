@@ -106,8 +106,50 @@ public class JavaGraph {
                     ? signature(m, types, elements) : "";
                 emit("method", method, node.getName().toString(), file, line(node), sig, owner);
             }
+            binderReturn(node,e);
             try { return super.visitMethod(node, unused); }
             finally { method = old; }
+        }
+        // Only a direct single return of null or a freshly constructed named source Binder.
+        void binderReturn(MethodTree node, Element element) {
+            if (!calls || !clean || !(element instanceof ExecutableElement m)
+                    || !(m.getEnclosingElement() instanceof TypeElement cls)
+                    || !m.getSimpleName().contentEquals("onBind")
+                    || !signature(m,types,elements).equals("(Landroid/content/Intent;)Landroid/os/IBinder;")) return;
+            TypeElement service=elements.getTypeElement("android.app.Service");
+            TypeElement binder=elements.getTypeElement("android.os.Binder");
+            if (service==null || binder==null || !types.isSubtype(cls.asType(),service.asType())
+                    || service.getEnclosedElements().stream().noneMatch(e -> e instanceof ExecutableElement base
+                        && base.getSimpleName().contentEquals("onBind")
+                        && signature(base,types,elements).equals("(Landroid/content/Intent;)Landroid/os/IBinder;")
+                        && elements.overrides(m,base,cls))) return;
+            if (node.getBody()==null || node.getBody().getStatements().size()!=1
+                    || !(node.getBody().getStatements().get(0) instanceof ReturnTree ret)
+                    || ret.getExpression()==null || !real(ret)) return;
+            ExpressionTree expr=ret.getExpression();
+            if (expr.getKind()==Tree.Kind.NULL_LITERAL) {
+                emit("binder_return",method,"",file,line(ret),Long.toString(start(ret)),"null_literal");
+                return;
+            }
+            var exprPath=new TreePath(new TreePath(new TreePath(getCurrentPath(),node.getBody()),ret),expr);
+            String evidence="direct_new";
+            if (expr instanceof IdentifierTree || (expr instanceof MemberSelectTree select
+                    && select.getExpression() instanceof IdentifierTree ident && ident.getName().contentEquals("this"))) {
+                if (!(trees.getElement(exprPath) instanceof VariableElement field)
+                        || field.getKind()!=ElementKind.FIELD || !field.getModifiers().contains(Modifier.FINAL)
+                        || field.getModifiers().contains(Modifier.STATIC) || !field.getEnclosingElement().equals(cls)) return;
+                var declaration=trees.getPath(field);
+                if (declaration==null || !(declaration.getLeaf() instanceof VariableTree v)
+                        || v.getInitializer()==null) return;
+                expr=v.getInitializer();exprPath=new TreePath(declaration,expr);evidence="final_field_new";
+            }
+            if (!(expr instanceof NewClassTree init) || init.getClassBody()!=null) return;
+            TypeMirror type=trees.getTypeMirror(exprPath);
+            if (!(type instanceof DeclaredType declared) || !(declared.asElement() instanceof TypeElement target)
+                    || !Set.of(NestingKind.TOP_LEVEL,NestingKind.MEMBER).contains(target.getNestingKind())
+                    || !target.getTypeParameters().isEmpty() || !types.isSubtype(type,binder.asType())) return;
+            String id=declarations.get(target);
+            if (id!=null) emit("binder_return",method,id,file,line(ret),Long.toString(start(ret)),evidence);
         }
         void call(Tree node, String label) {
             if (!calls || method.isEmpty() || !real(node)) return;

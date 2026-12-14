@@ -2,6 +2,11 @@
     "locale": "ru",
     "name": "Русский",
     "strings": {
+        "cli_android_binder_status": "Статус возврата Binder",
+        "studio_android_binder_status": "Статус возврата Binder",
+        "studio_android_binder_descriptor": "Класс возвращаемого Binder",
+        "studio_android_binder_return_evidence": "Доказательство возврата Binder",
+        "studio_android_binder_return_line": "Строка возврата Binder",
         "cli_android_field_binding_status": "Статус межметодной привязки поля",
         "studio_android_binding_field_status": "Статус межметодной привязки поля",
         "studio_android_connection_receiver_scope": "Область получателя соединения",

@@ -32,11 +32,13 @@ def java_graph(root: Path, java_executable: Path | None = None, class_dirs=(), l
     nodes = [{'id': 'project', 'kind': 'project', 'name': root.name, 'path': '.', 'evidence': 'declared'}]
     edges = []
     seen = {'project'}
+    by_id = {'project':nodes[0]}
 
     def add(key, kind, name, path, evidence='declared', **extra):
         if key not in seen:
             seen.add(key)
             nodes.append(dict(id=key, kind=kind, name=name, path=path, evidence=evidence, analyzer='javac', **extra))
+            by_id[key]=nodes[-1]
 
     def edge(source, target, kind, path, evidence='declared', **extra):
         edges.append(dict(source=source, target=target, kind=kind, path=path, evidence=evidence, analyzer='javac', **extra))
@@ -107,6 +109,20 @@ def java_graph(root: Path, java_executable: Path | None = None, class_dirs=(), l
                                 extra.update(jvm_name=name, jvm_signature=signature,jvm_identity_evidence='javac_exact')
                         add(key, kind, name, path, **extra)
                         edge(parent or 'file:' + path, key, 'contains', path, line=int(line))
+                    elif kind == 'binder_return':
+                        _,source,target,path,line,offset,value=fields
+                        m=by_id.get(source,{})
+                        if (not clean or m.get('kind')!='method' or m.get('path')!=path
+                                or m.get('name')!='onBind' or m.get('jvm_signature')!='(Landroid/content/Intent;)Landroid/os/IBinder;'
+                                or 'android_binder_return_evidence' in m or int(line)<=0 or int(offset)<0
+                                or value not in {'null_literal','direct_new','final_field_new'}
+                                or (value=='null_literal' and target)
+                                or (value!='null_literal' and by_id.get(target,{}).get('kind')!='class')):
+                            raise ValueError('Invalid Java binder return record')
+                        m.update(android_binder_return_evidence=value,android_binder_return_line=int(line))
+                        if target:
+                            edge(source,target,'android_binder_return_type',path,'resolved',line=int(line),offset=int(offset),
+                                 android_binder_return_evidence=value)
                     elif kind == 'connection_scope':
                         _, source, target, path, line, offset, operation, slot_offset = fields
                         if not clean or operation not in {'bindService','unbindService'} or int(slot_offset)<0:

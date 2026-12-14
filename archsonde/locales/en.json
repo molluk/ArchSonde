@@ -2,6 +2,11 @@
     "locale": "en",
     "name": "English",
     "strings": {
+        "cli_android_binder_status": "Binder return status",
+        "studio_android_binder_status": "Binder return status",
+        "studio_android_binder_descriptor": "Returned Binder class",
+        "studio_android_binder_return_evidence": "Binder return evidence",
+        "studio_android_binder_return_line": "Binder return line",
         "cli_android_field_binding_status": "Cross-method binding field status",
         "studio_android_binding_field_status": "Cross-method binding field status",
         "studio_android_connection_receiver_scope": "Connection receiver scope",
