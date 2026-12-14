@@ -320,3 +320,5 @@ Chromium/Playwright checks in /tmp/as-ux03 on standalone HTML reconstructed from
 - E06-01: nine isolated Python unittest cases passed on android_chain.py copied from 74ce28bda800404c11d71a8de8f9ae37201e89f8, verified by length (8804 characters) and FNV-1a (b9ed6a84). Cases: immutable graph, JVM/FIR qualified API, same-line ambiguity, missing sender, alias and deduplication, source-set/project isolation, duplicate classes/handlers, renamed/suspend/extension exclusion, edge budget. Repository-wide and real-app integration gates OPEN.
 
 - Intent field inventory: eight isolated Python tests passed against identical source (6574 characters, FNV-1a 80c586bf); full Gradle/workspace/CLI/MCP/Studio integration OPEN.
+
+- Constant index: 10 isolated Python tests passed with a minimal synthetic tokenizer, exact index source 5738 characters/FNV-1a 2ea6946c. Real tokenizer, graph extraction, partial-read and end-to-end fixtures added but not executed in this environment.

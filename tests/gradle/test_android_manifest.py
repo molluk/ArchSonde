@@ -72,3 +72,38 @@ val fake = "getLaunchIntentForPackage(fake)"
             fields=[n for n in graph['nodes'] if n['kind']=='android_intent_field']
             self.assertEqual([n['android_intent_operation'] for n in fields],['write','read'])
             self.assertNotIn('NOT_EXPORTED',str(fields))
+
+
+    def test_imported_constants_in_android_graph(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            entries={
+                'app/src/main/AndroidManifest.xml':'<manifest/>',
+                'app/src/main/kotlin/demo/Contracts.kt':'package demo\nobject Contracts {\n const val PACKAGE = "demo.tv"\n const val KEY = "film_id"\n const val ACTION = "demo.OPEN"\n}\n',
+                'app/src/main/java/demo/Main.java':'package demo; import demo.Contracts; class Main { void open() { intent.setPackage(Contracts.PACKAGE); intent.putExtra(Contracts.KEY, "NOT_EXPORTED"); intent.setAction(Contracts.ACTION); } }',
+                'app/src/debug/java/demo/Other.java':'package demo; import demo.Contracts; class Other { void open() { intent.setPackage(Contracts.PACKAGE); } }'}
+            for rel,body in entries.items():
+                p=root/rel;p.parent.mkdir(parents=True,exist_ok=True);p.write_text(body,encoding='utf-8')
+            graph=gradle_graph(root)
+            nodes=[n for n in graph['nodes'] if n['kind'] in {'android_package_request','android_intent_field'}]
+            self.assertEqual(len(nodes),3)
+            self.assertEqual(graph['android_contract_counts']['constant_requests'],3)
+            self.assertTrue(all(n['evidence']=='inferred' and n['android_constant_path']=='app/src/main/kotlin/demo/Contracts.kt' for n in nodes))
+            self.assertNotIn('NOT_EXPORTED',str(nodes))
+            self.assertEqual(next(n['android_target_package'] for n in nodes if n['kind']=='android_package_request'),'demo.tv')
+            self.assertEqual({n['android_intent_key'] for n in nodes if n['kind']=='android_intent_field'},{'film_id','demo.OPEN'})
+
+    def test_incomplete_constant_index_keeps_literals(self):
+        from unittest.mock import patch
+        from archsonde.gradle import android_manifest
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            entries={'app/src/main/AndroidManifest.xml':'<manifest/>',
+                'app/src/main/java/demo/A.java':'package demo; import demo.C; class A { void f(){ i.setPackage(C.KEY); i.setPackage("demo.literal"); }}',
+                'app/src/main/java/demo/C.java':'package demo; public class C { public static final String KEY = "demo.tv"; }'+' '*300}
+            for rel,body in entries.items():
+                p=root/rel;p.parent.mkdir(parents=True,exist_ok=True);p.write_text(body,encoding='utf-8')
+            with patch.object(android_manifest,'MAX_FILE',200):
+                graph=gradle_graph(root)
+            self.assertTrue(graph['android_constant_index_partial'])
+            self.assertEqual([n['android_target_package'] for n in graph['nodes'] if n['kind']=='android_package_request'],['demo.literal'])
