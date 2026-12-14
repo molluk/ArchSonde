@@ -505,6 +505,8 @@
     "studio_android_dispatch_api_evidence": "Доказательство API отправки",
     "studio_android_flow_order": "Порядок шага",
     "studio_android_flow_role": "Роль шага",
+    "studio_android_provider_handler_status": "Статус обработчика провайдера",
+    "studio_android_provider_handler_count": "Кандидатов обработчика",
     "studio_android_provider_authority": "Authority провайдера",
     "studio_android_provider_parse_line": "Строка Uri.parse",
     "studio_android_provider_api_status": "Привязка API ContentResolver",

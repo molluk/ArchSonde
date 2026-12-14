@@ -505,6 +505,8 @@
     "studio_android_dispatch_api_evidence": "Dispatch API evidence",
     "studio_android_flow_order": "Step order",
     "studio_android_flow_role": "Step role",
+    "studio_android_provider_handler_status": "Provider handler status",
+    "studio_android_provider_handler_count": "Handler candidates",
     "studio_android_provider_authority": "Provider authority",
     "studio_android_provider_parse_line": "Uri.parse line",
     "studio_android_provider_api_status": "Resolver API attribution",

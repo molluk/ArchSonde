@@ -11,10 +11,10 @@ Implementation and acceptance are separate. The following is the current queue; 
 | E01 workspace contracts | Implemented, acceptance open | Real mixed-project snapshots |
 | E02 manifest | Implemented, acceptance open | Effective merged variants |
 | E03 Intent | Partial | Constants, receiver provenance, object flow, deep links |
-| E04 providers / services / IPC | In progress | Authority matching first phase; provider handlers, dynamic URIs, services and IPC |
+| E04 providers / services / IPC | In progress | Authority and direct handler candidates; dynamic URIs, inheritance, services and IPC |
 | E05 HTTP | Planned | Client and server contracts, privacy |
 | E06 cross-project chains | Partial | End-to-end real app acceptance |
-| E07/E08 agents | Partial | 12 read-only MCP tools; install/client acceptance and broader skills |
+| E07/E08 agents | Partial | 12 read-only MCP tools, 7 skills; host/client acceptance and expanded capabilities |
 | E09 runtime | Planned | Opt-in device evidence |
 | A03–A06 architecture analytics | Planned | Impact, grouping, metrics, violations |
 | UX-R redesign | Planned | Review workflows and agree concept before implementation |
@@ -294,3 +294,5 @@ Levels follow existing traversal edges. Local limits 80/240 remain. A synthetic 
 - First phase: direct ContentResolver URI arguments, exact literal authority matches (including semicolon-separated declarations), unique qualified API/parse in the same method, candidate cross-project edges and CLI/MCP/Studio metadata. No request payload or URI path in new nodes, no effective manifest, URI grants, permission, provider handler or runtime proof. References: Android Content provider basics and ContentResolver API. Service/IPC and dynamic URI flow remain planned. Skill parity maintained; acceptance open.
 
 - E07/E08: split architecture-analysis into a task router and six independent specialist skills; retain scoped references and a machine-readable catalog of existing MCP tools. Load only relevant skills; no host auto-installation. Add catalog/registry acceptance tests.
+
+- E04: operation-specific provider handler candidates for direct main Java/Kotlin class declarations. Known ContentProvider signatures, separate overload candidates, atomic budget and ambiguity handling; optional Workspace, existing provider CLI/MCP filter and Studio metadata. Inherited methods, file delegation, override/dispatch and real application acceptance remain open. Android specialist skill updated.
