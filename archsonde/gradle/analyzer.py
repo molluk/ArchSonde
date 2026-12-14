@@ -29,7 +29,7 @@ class Token:
     line: int
 
 
-def tokens(text: str) -> list[Token]:
+def tokens(text: str, *, source=False) -> list[Token]:
     """Распознаём простые литералы и комментарии; не полноценный парсер Groovy/Kotlin."""
     result = []
     i, line = 0, 1
@@ -74,7 +74,7 @@ def tokens(text: str) -> list[Token]:
                 line += text[i] == "\n"
                 i += 1
             if i < len(text):
-                result.append(Token("string" if simple else "opaque", text[start:i] if simple else "", start_line))
+                result.append(Token("string" if simple and not (source and c == "'") else "opaque", text[start:i] if simple and not (source and c == "'") else "", start_line))
                 i += len(delimiter)
             else:
                 result.append(Token("opaque", "", start_line))
@@ -387,4 +387,4 @@ def gradle_graph(root: Path) -> dict:
     graph = attach_custom_roots(attach_source_sets(graph), root_declarations)
     graph = attach_root_replacements(graph, root_replacement_models)
     graph = attach_variants(attach_version_groups(graph), variant_models)
-    return attach_android_contracts(graph, root, tokens, android_identities)
+    return attach_android_contracts(graph, root, lambda text: tokens(text, source=True), android_identities)

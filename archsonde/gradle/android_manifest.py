@@ -4,6 +4,7 @@ from pathlib import Path
 import re
 import xml.etree.ElementTree as ET
 from archsonde.core.android_intent import APIS as INTENT_APIS, intent_fields
+from archsonde.core.android_constants import ConstantIndex, argument
 
 ANDROID = '{http://schemas.android.com/apk/res/android}'
 MAX_FILE = 1024 * 1024
@@ -58,26 +59,35 @@ def literal_identity(tokens):
     return {k: v[0] for k, v in values.items() if len(v) == 1 and v[0] is not None}
 
 
-def package_requests(tokens):
-    """Лексические кандидаты; имя API ещё не подтверждает тип получателя вызова."""
+def package_requests(tokens, resolver=None, *, provenance=False):
+    """Лексические кандидаты; разрешение констант не подтверждает получателя."""
     ts = [t for t in tokens if t.kind != 'newline']
     for i, t in enumerate(ts):
         if t.kind != 'identifier' or t.value not in PACKAGE_APIS:
             continue
-        count = 2 if t.value in {'setClassName', 'ComponentName'} else 1
-        part = ts[i+1:i+2+count*2]
-        if len(part) != 1+count*2 or part[0].value != '(' or part[-1].value != ')':
+        if i+1 >= len(ts) or ts[i+1].value != '(':
             continue
-        if part[1].kind != 'string' or not IDENTITY.fullmatch(part[1].value):
+        first = argument(ts, i+2, resolver)
+        if first is None:
+            continue
+        pkg, j, meta = first
+        if not IDENTITY.fullmatch(pkg) or j >= len(ts):
             continue
         component = ''
-        if count == 2:
-            if part[2].value != ',' or part[3].kind != 'string':
+        if t.value in {'setClassName', 'ComponentName'}:
+            if ts[j].value != ',':
                 continue
-            component = part[3].value
+            second = argument(ts, j+1, resolver)
+            if second is None:
+                continue
+            component, j, extra = second
             if not CLASS.fullmatch(component.removeprefix('.')):
                 continue
-        yield t.value, part[1].value, component, t.line
+            meta.update({k.replace('android_constant_', 'android_component_constant_'): v for k,v in extra.items()})
+        if j >= len(ts) or ts[j].value != ')':
+            continue
+        row = (t.value, pkg, component, t.line)
+        yield (*row, meta) if provenance else row
 
 
 def parse_manifest(text):
@@ -118,7 +128,7 @@ def attach_android_contracts(graph, root, tokenize, identities):
     manifest_files = [n for n in files if Path(n['path']).name == 'AndroidManifest.xml']
     if not manifest_files:
         return graph
-    counts = dict(manifests=0, components=0, filters=0, package_requests=0, intent_fields=0, skipped=0)
+    counts = dict(manifests=0, components=0, filters=0, package_requests=0, intent_fields=0, constant_requests=0, skipped=0)
     def read(rel):
         nonlocal remaining
         path = root / rel
@@ -215,28 +225,44 @@ def attach_android_contracts(graph, root, tokenize, identities):
                         emit(fid+':'+kind+':'+str(k),fid,'android_filter_'+kind,label,rel,**fields)
         for i, value in enumerate(parsed['queries']):
             emit(base+':query:'+str(i),base,'android_package_query',value,rel,android_target_package=value)
+    index, candidate_sources = ConstantIndex(), []
+    source_partial = False
     for n in sorted(files,key=lambda n:n['path']):
         rel = n['path']
         if not rel.endswith(('.java','.kt')):
             continue
         if remaining <= 0 or len(nodes)>=MAX_NODES or len(edges)>=MAX_EDGES:
             counts['skipped'] += 1
+            source_partial = True
             break
         text = read(rel)
-        if text is None or not any(api in text for api in PACKAGE_APIS | INTENT_APIS):
+        if text is None:
+            source_partial = True
             continue
         ts = tokenize(text)
-        for i,(api,pkg,component,line) in enumerate(package_requests(ts)):
+        index.add(rel, ts)
+        if any(api in text for api in PACKAGE_APIS | INTENT_APIS):
+            candidate_sources.append((n, text))
+    # One bounded read pass; retain only candidate source texts, never arbitrary constant values in exports.
+    for n, text in candidate_sources:
+        rel = n['path']
+        ts = tokenize(text)
+        resolver = None if source_partial else index.resolver(rel, ts)
+        for i,(api,pkg,component,line,meta) in enumerate(package_requests(ts,resolver,provenance=True)):
             if not emit('android_package_request:'+rel+':'+str(i),n['id'],'android_package_request',api+' → '+pkg,rel,
-                        evidence='inferred',android_api=api,android_target_package=pkg,android_target_component=component,line=line):
+                        evidence='inferred',android_api=api,android_target_package=pkg,android_target_component=component,line=line,**meta):
                 break
             counts['package_requests'] += 1
-        for i, field in enumerate(intent_fields(ts)):
+            counts['constant_requests'] += bool(meta)
+        for i, field in enumerate(intent_fields(ts,resolver)):
             label = field['android_api'] + ' · ' + field['android_intent_key']
             if not emit('android_intent_field:'+rel+':'+str(i), n['id'], 'android_intent_field', label, rel,
                         evidence='inferred', **field):
                 break
             counts['intent_fields'] += 1
+            counts['constant_requests'] += 'android_constant_reference' in field
+    graph['android_constant_index_partial'] = source_partial
     graph['android_contract_counts'] = counts
     graph['limitations'].append('Android contracts are literal unmerged manifests and lexical package API candidates; effective applicationId, component dispatch and runtime are unverified')
+    graph['limitations'].append('Qualified or explicitly imported source string constants are lexical candidates in one module/source set; disabled on incomplete source reads; compiler binding and shadowing unverified')
     return graph

@@ -2,6 +2,7 @@
 """Literal Intent contract candidates; never export payload values."""
 import re
 from urllib.parse import urlsplit
+from archsonde.core.android_constants import argument
 
 KEY = re.compile(r'[A-Za-z_][A-Za-z0-9_.-]{0,159}\Z')
 READ = {
@@ -23,16 +24,22 @@ WRITE_TYPES = {
 }
 
 
-def intent_fields(tokens):
+def intent_fields(tokens, resolver=None):
     """First literal argument only; API names are lexical, not receiver types."""
     ts = [t for t in tokens if t.kind != 'newline']
     for i, t in enumerate(ts[:-3]):
         if t.kind != 'identifier' or t.value not in APIS:
             continue
-        opening, arg, end = ts[i+1:i+4]
-        if opening.value != '(' or arg.kind != 'string' or end.value not in {',', ')'}:
+        if ts[i+1].value != '(':
             continue
-        api, value = t.value, arg.value
+        arg = argument(ts,i+2,resolver)
+        if arg is None:
+            continue
+        value, j, meta = arg
+        if j >= len(ts) or ts[j].value not in {',', ')'}:
+            continue
+        end = ts[j]
+        api = t.value
         if api == 'parse':
             if i < 2 or ts[i-1].value != '.' or ts[i-2].value != 'Uri' or end.value != ')':
                 continue
@@ -46,7 +53,7 @@ def intent_fields(tokens):
             except ValueError:
                 continue
             yield dict(android_api=api, android_intent_operation='uri', android_intent_key=scheme,
-                       android_intent_type='uri_scheme', line=t.line)
+                       android_intent_type='uri_scheme', line=t.line, **meta)
             continue
         if not KEY.fullmatch(value):
             continue
@@ -69,7 +76,7 @@ def intent_fields(tokens):
                 continue
             op, kind = 'category', 'string'
         yield dict(android_api=api, android_intent_operation=op, android_intent_key=value,
-                   android_intent_type=kind, line=t.line)
+                   android_intent_type=kind, line=t.line, **meta)
 
 
 def intent_api(node):
