@@ -104,7 +104,7 @@ class McpTests(unittest.TestCase):
         self.assertEqual([x['id'] for x in r],list(range(6)))
         self.assertEqual(r[0]['error']['code'],-32002)
         self.assertEqual(r[1]['result']['protocolVersion'],PROTOCOL)
-        self.assertEqual(len(r[2]['result']['tools']),9)
+        self.assertEqual(len(r[2]['result']['tools']),10)
         self.assertEqual(json.loads(r[3]['result']['content'][0]['text'])['nodes'],2)
         self.assertTrue(r[4]['result']['isError'])
 
@@ -187,3 +187,20 @@ class McpTests(unittest.TestCase):
         self.assertEqual(r['total'],1)
         self.assertEqual(r['items'][0]['android_intent_type'],'int')
         self.assertNotIn('NOT_EXPORTED',str(r))
+
+
+    def test_dispatch_query_ordered_neighbors(self):
+        graph,_=fixture()
+        graph['nodes'] += [
+            dict(id='dispatch',kind='android_intent_dispatch',project_id='launcher',android_target_package='demo.peers',android_flow_status='dispatch_candidate',android_flow_step_count=2),
+            dict(id='route',kind='android_package_request',project_id='launcher'),
+            dict(id='field',kind='android_intent_field',project_id='launcher',android_intent_key='film_id')]
+        graph['edges'] += [dict(source='dispatch',target=target,kind='interaction_android_flow_step',evidence='inferred',android_flow_order=i,android_flow_role=role) for i,(target,role) in enumerate([('route','route'),('field','write')],1)]
+        snap=SnapshotTools(graph)
+        r=snap.invoke('list_android_dispatches',{'project':'launcher','package':'demo.peers','status':'dispatch_candidate'})
+        self.assertEqual(r['total'],1)
+        self.assertEqual(r['items'][0]['id'],'dispatch')
+        edges=snap.invoke('get_neighbors',{'node':'dispatch'})['outgoing']['items']
+        self.assertEqual([e['android_flow_order'] for e in edges],[1,2])
+        self.assertEqual(snap.invoke('audit_call_chain',{'node':'dispatch','scope':'calls_and_interactions'})['reachable_nodes'],3)
+        self.assertEqual(snap.invoke('audit_call_chain',{'node':'dispatch','scope':'calls'})['reachable_nodes'],1)

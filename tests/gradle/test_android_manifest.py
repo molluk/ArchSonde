@@ -107,3 +107,20 @@ val fake = "getLaunchIntentForPackage(fake)"
                 graph=gradle_graph(root)
             self.assertTrue(graph['android_constant_index_partial'])
             self.assertEqual([n['android_target_package'] for n in graph['nodes'] if n['kind']=='android_package_request'],['demo.literal'])
+
+
+    def test_intent_dispatch_steps_in_gradle_graph(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            entries={'app/src/main/AndroidManifest.xml':'<manifest/>',
+                'app/src/main/java/Main.java':'class Main { void open() { Intent i = new Intent(); i.setPackage("demo.peers"); i.putExtra("film_id", "NOT_EXPORTED"); i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); startActivity(i); }}'}
+            for rel,body in entries.items():
+                p=root/rel;p.parent.mkdir(parents=True,exist_ok=True);p.write_text(body,encoding='utf-8')
+            graph=gradle_graph(root)
+            dispatch=next(n for n in graph['nodes'] if n['kind']=='android_intent_dispatch')
+            self.assertEqual(dispatch['android_target_package'],'demo.peers')
+            self.assertEqual(dispatch['android_flow_step_status'],'linked_steps')
+            self.assertEqual(dispatch['android_flow_flags'],'FLAG_ACTIVITY_NEW_TASK')
+            edges=[e for e in graph['edges'] if e['source']==dispatch['id'] and e['kind']=='interaction_android_flow_step']
+            self.assertEqual([e['android_flow_order'] for e in edges],[1,2])
+            self.assertNotIn('NOT_EXPORTED',str(dispatch)+str(edges))

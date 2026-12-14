@@ -592,3 +592,10 @@ class KotlinPreflightGuiTests(unittest.TestCase):
         op=next(c for c in operations() if c[0]=='android-intent-fields')
         args=parse_args(parser,argv_for(op,{'graph':'graph.json','--operation':'read','--key':'film_id','--project':'peers'}))
         self.assertEqual((args.operation,args.key,args.project),('read','film_id','peers'))
+
+
+    def test_android_dispatches_form(self):
+        parser=build_parser(str,'test')
+        op=next(c for c in operations() if c[0]=='android-dispatches')
+        args=parse_args(parser,argv_for(op,{'graph':'graph.json','--project':'launcher','--package':'demo.peers','--status':'dispatch_candidate'}))
+        self.assertEqual((args.project,args.package,args.status),('launcher','demo.peers','dispatch_candidate'))

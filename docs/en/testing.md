@@ -322,3 +322,5 @@ Chromium/Playwright checks in /tmp/as-ux03 on standalone HTML reconstructed from
 - Intent field inventory: eight isolated Python tests passed against identical source (6574 characters, FNV-1a 80c586bf); full Gradle/workspace/CLI/MCP/Studio integration OPEN.
 
 - Constant index: 10 isolated Python tests passed with a minimal synthetic tokenizer, exact index source 5738 characters/FNV-1a 2ea6946c. Real tokenizer, graph extraction, partial-read and end-to-end fixtures added but not executed in this environment.
+
+- Intent dispatch candidates: 12 isolated Python tests passed on the exact flow module (12176 chars, FNV-1a fab17853), with a synthetic tokenizer and copied argument helper. Checked Kotlin/Java syntax patterns, flags, distinct sequences, invalidation, budgets, JVM/FIR attribution and ordered atomic steps. Repository tests using the real tokenizer, Gradle export, MCP, CLI/desktop and actual applications are added, not executed.
