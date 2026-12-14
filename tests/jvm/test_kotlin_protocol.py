@@ -246,3 +246,15 @@ class KotlinProtocolTests(unittest.TestCase):
         for row in (handler,value):
             with self.assertRaises(ValueError):self.parse(PARTIAL,row)
             with self.assertRaises(ValueError):self.parse(('coverage','clean','1.9.0'),row,fir=False,version='1.9.0')
+
+    def test_binder_client_protocol(self):
+        api=('binder_client','kt:A.kt:0','','A.kt','3','50','parameter_api','')
+        cast=('binder_client','kt:A.kt:0','kt:A.kt:20','A.kt','3','51','direct_cast','demo/Outer.Inner')
+        self.assertEqual(self.parse(CLEAN,api,cast)[-2:],[list(api),list(cast)])
+        for bad in (api[:-1],(*api[:2],'kt:A.kt:20',*api[3:]),(*api[:-1],'demo/B'),(*cast[:-1],'Ldemo/B;'),
+                    (*cast[:-1],'demo/B?'),(*cast[:2],'',*cast[3:]),(*cast[:5],'-1',*cast[6:]),(*cast[:6],'safe_cast',cast[7])):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                self.parse(CLEAN,bad)
+        for row in (api,cast):
+            with self.assertRaises(ValueError):self.parse(PARTIAL,row)
+            with self.assertRaises(ValueError):self.parse(('coverage','clean','1.9.0'),row,fir=False,version='1.9.0')

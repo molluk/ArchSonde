@@ -439,7 +439,7 @@ class KotlinK2Graph {
         var receiver=call.getDispatchReceiver();
         String mode,cast="",id="";
         if (binderReference(receiver)==parameter) {
-            if (!ownerId.asString().equals("android/os/IBinder") || !binderApi(target)) return;
+            if (!ownerId.asString().equals("android/os/IBinder") || ids.containsKey(target) || !binderApi(target)) return;
             mode="parameter_api";
         } else {
             mode="direct_cast";

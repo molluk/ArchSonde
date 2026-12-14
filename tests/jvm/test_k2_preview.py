@@ -562,3 +562,7 @@ class K2PreviewAcceptanceTests(unittest.TestCase):
     def test_binder_returns(self):
         from tests.jvm.test_kotlin_binder import check_binder
         check_binder(self,kotlin_home=os.environ['ARCHSONDE_K2_HOME'],k2_preview=True)
+
+    def test_binder_client_calls(self):
+        from tests.jvm.test_kotlin_binder_client import check_client
+        check_client(self,kotlin_home=os.environ['ARCHSONDE_K2_HOME'],k2_preview=True)
