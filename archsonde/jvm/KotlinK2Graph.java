@@ -476,56 +476,110 @@ class KotlinK2Graph {
             default -> false;
         };
     }
-    static ParcelShape clientParcel(FirFunctionCall tx,Body body) {
-        // Same top-level block: no intervening operations except writes to a fresh local val.
-        var args=tx.getArgumentList().getArguments();var statements=body.function().getBody().getStatements();
-        int end=statements.indexOf(tx);
-        if(end<0 || args.size()!=4 || !(args.get(2) instanceof FirLiteralExpression reply) || !real(reply) || reply.getValue()!=null
-                || !(args.get(3) instanceof FirLiteralExpression flags) || !real(flags) || !(flags.getValue() instanceof Number n)
-                || (n.longValue()!=0 && n.longValue()!=1))return null;
-        // Only an Int literal or a top-level const reference as code (no receiver evaluation).
-        var code=args.get(0);
-        if(!(code instanceof FirLiteralExpression) && !(binderReference(code) instanceof FirVariableSymbol<?> v
-                && v.getFir() instanceof FirProperty p && p.getStatus().isConst() && v.getCallableId().getClassId()==null))return null;
-        if(!(binderReference(args.get(1)) instanceof FirVariableSymbol<?> slot) || !(slot.getFir() instanceof FirProperty p)
+    record ParcelExchange(ParcelShape request,String reply) {}
+    static FirProperty freshParcel(FirExpression expr) {
+        if(!(binderReference(expr) instanceof FirVariableSymbol<?> slot) || !(slot.getFir() instanceof FirProperty p)
                 || !p.isLocal() || !p.isVal() || p.getDelegate()!=null || !real(p)
                 || !connectionType(slot.getResolvedReturnType()).equals("android/os/Parcel")
                 || !(p.getInitializer() instanceof FirFunctionCall obtain))return null;
-        int begin=statements.indexOf(p);var factory=parcelApi(obtain);
-        if(begin<0 || begin>=end || end-begin>33 || factory==null || !factory.getName().asString().equals("obtain")
-                || !factory.getFir().getStatus().isStatic() || !connectionParameters(factory,"android/os/Parcel")
-                || !obtain.getArgumentList().getArguments().isEmpty()
+        var factory=parcelApi(obtain);
+        if(factory==null || !factory.getName().asString().equals("obtain") || !factory.getFir().getStatus().isStatic()
+                || !connectionParameters(factory,"android/os/Parcel") || !obtain.getArgumentList().getArguments().isEmpty()
                 || !(obtain.getExplicitReceiver() instanceof FirResolvedQualifier q) || q.getClassId()==null
                 || !q.getClassId().asString().equals("android/os/Parcel"))return null;
-        var shape=new ParcelShape();
-        for(int i=begin+1;i<end;i++)if(!parcelWrite(statements.get(i),slot,shape))return null;
-        return shape;
+        return p;
     }
-    static ParcelShape serverParcel(FirWhenBranch branch,Body body,boolean returnedWhen) {
+    static boolean addReply(List<String> ops,String op) {
+        if(op.isEmpty() || ops.size()>=32 || (op.equals("exception") && !ops.isEmpty()))return false;
+        ops.add(op);return true;
+    }
+    static String replySequence(List<String> ops){return ops.isEmpty()?"-":String.join(",",ops);}
+    static FirExpression parcelReadExpression(FirStatement stmt) {
+        if(stmt instanceof FirProperty p && p.isLocal() && p.isVal() && p.getDelegate()==null && real(p))return p.getInitializer();
+        if(stmt instanceof FirFunctionCall call)return call;
+        return null;
+    }
+    static String clientReply(List<FirStatement> statements,int end,FirBasedSymbol<?> data,FirBasedSymbol<?> reply) {
+        if(statements.size()-end>35)return "";
+        var ops=new ArrayList<String>();boolean cleanup=false;
+        Set<FirBasedSymbol<?>> recycled=Collections.newSetFromMap(new IdentityHashMap<>());
+        for(int i=end+1;i<statements.size();i++) {
+            var stmt=statements.get(i);var expr=parcelReadExpression(stmt);
+            if(!(expr instanceof FirFunctionCall call))return "";
+            var api=parcelApi(call);
+            if(api==null || !call.getArgumentList().getArguments().isEmpty())return "";
+            var receiver=binderReference(call.getDispatchReceiver());
+            if(api.getName().asString().equals("recycle") && stmt==call && connectionParameters(api,"kotlin/Unit")) {
+                if((receiver!=reply && receiver!=data) || !recycled.add(receiver))return "";
+                cleanup=true;continue;
+            }
+            if(cleanup || receiver!=reply)return "";
+            String op=switch(api.getName().asString()) {
+                case "readInt" -> connectionParameters(api,"kotlin/Int")?"int":"";
+                case "readString" -> connectionParameters(api,"kotlin/String")?"string":"";
+                case "readException" -> stmt==call && connectionParameters(api,"kotlin/Unit")?"exception":"";
+                default -> "";
+            };
+            if(!addReply(ops,op))return "";
+        }
+        return replySequence(ops);
+    }
+    static ParcelExchange clientParcel(FirFunctionCall tx,Body body) {
+        // Require adjacent fresh val buffers and a closed top-level request sequence.
+        var args=tx.getArgumentList().getArguments();var statements=body.function().getBody().getStatements();
+        int end=statements.indexOf(tx);
+        if(end<0 || args.size()!=4 || !(args.get(3) instanceof FirLiteralExpression flags)
+                || !real(flags) || !(flags.getValue() instanceof Number n) || (n.longValue()!=0 && n.longValue()!=1))return null;
+        var code=args.get(0);
+        if(!(code instanceof FirLiteralExpression) && !(binderReference(code) instanceof FirVariableSymbol<?> v
+                && v.getFir() instanceof FirProperty p && p.getStatus().isConst() && v.getCallableId().getClassId()==null))return null;
+        var data=freshParcel(args.get(1));if(data==null)return null;
+        boolean noReply=args.get(2) instanceof FirLiteralExpression literal && real(literal) && literal.getValue()==null;
+        var reply=noReply?null:freshParcel(args.get(2));
+        if(!noReply && (reply==null || data==reply || n.longValue()!=0))return null;
+        int begin=statements.indexOf(data),replyBegin=noReply?-1:statements.indexOf(reply);
+        if(begin<0 || begin>=end || (!noReply && (replyBegin<0 || replyBegin>=end || Math.abs(begin-replyBegin)!=1)))return null;
+        int first=noReply?begin:Math.max(begin,replyBegin);
+        if(end-first>33)return null;
+        var shape=new ParcelShape();
+        for(int i=first+1;i<end;i++)if(!parcelWrite(statements.get(i),data.getSymbol(),shape))return null;
+        return new ParcelExchange(shape,noReply?"none":clientReply(statements,end,data.getSymbol(),reply.getSymbol()));
+    }
+    static ParcelExchange serverParcel(FirWhenBranch branch,Body body,boolean returnedWhen) {
         var statements=branch.getResult().getStatements();
-        if(statements.isEmpty() || statements.size()>33)return null;
+        if(statements.isEmpty() || statements.size()>65)return null;
         var last=statements.get(statements.size()-1);
         if(last instanceof FirReturnExpression ret && ret.getTarget().getLabeledElement()==body.function())last=ret.getResult();
         else if(!returnedWhen)return null;
-        if(!(last instanceof FirLiteralExpression literal) || !real(literal) || !(literal.getValue() instanceof Boolean))return null;
-        var slot=body.function().getValueParameters().get(1).getSymbol();var shape=new ParcelShape();
+        if(!(last instanceof FirLiteralExpression literal) || !real(literal) || !(literal.getValue() instanceof Boolean success))return null;
+        var data=body.function().getValueParameters().get(1).getSymbol();
+        var reply=body.function().getValueParameters().get(2).getSymbol();
+        var shape=new ParcelShape();var ops=new ArrayList<String>();boolean writing=false;
         for(int i=0;i<statements.size()-1;i++) {
-            var stmt=statements.get(i);FirExpression expr;
-            if(stmt instanceof FirProperty p && p.isLocal() && p.isVal() && p.getDelegate()==null && real(p))expr=p.getInitializer();
-            else if(stmt instanceof FirFunctionCall call)expr=call;
-            else return null;
-            if(!(expr instanceof FirFunctionCall call) || binderReference(call.getDispatchReceiver())!=slot)return null;
+            var stmt=statements.get(i);var expr=parcelReadExpression(stmt);
+            if(!(expr instanceof FirFunctionCall call))return null;
             var api=parcelApi(call);if(api==null)return null;
-            var args=call.getArgumentList().getArguments();
-            boolean valid=switch(api.getName().asString()) {
-                case "enforceInterface" -> stmt==call && args.size()==1 && connectionParameters(api,"kotlin/Unit","kotlin/String") && shape.add("token",parcelToken(args.get(0)));
-                case "readInt" -> args.isEmpty() && connectionParameters(api,"kotlin/Int") && shape.add("int","");
-                case "readString" -> args.isEmpty() && connectionParameters(api,"kotlin/String") && shape.add("string","");
-                default -> false;
-            };
-            if(!valid)return null;
+            var args=call.getArgumentList().getArguments();var receiver=binderReference(call.getDispatchReceiver());
+            if(!writing && receiver==data) {
+                boolean valid=switch(api.getName().asString()) {
+                    case "enforceInterface" -> stmt==call && args.size()==1 && connectionParameters(api,"kotlin/Unit","kotlin/String") && shape.add("token",parcelToken(args.get(0)));
+                    case "readInt" -> args.isEmpty() && connectionParameters(api,"kotlin/Int") && shape.add("int","");
+                    case "readString" -> args.isEmpty() && connectionParameters(api,"kotlin/String") && shape.add("string","");
+                    default -> false;
+                };
+                if(!valid)return null;
+            } else if(receiver==reply && stmt==call) {
+                writing=true;
+                String op=switch(api.getName().asString()) {
+                    case "writeNoException" -> args.isEmpty() && connectionParameters(api,"kotlin/Unit")?"exception":"";
+                    case "writeInt" -> args.size()==1 && connectionParameters(api,"kotlin/Unit","kotlin/Int") && parcelValue(args.get(0))?"int":"";
+                    case "writeString" -> args.size()==1 && connectionParameters(api,"kotlin/Unit","kotlin/String") && parcelValue(args.get(0))?"string":"";
+                    default -> "";
+                };
+                if(!addReply(ops,op))return null;
+            } else return null;
         }
-        return shape;
+        return new ParcelExchange(shape,success?replySequence(ops):"");
     }
     // Only source int literals and const val with a direct literal initializer.
     static String transactionCode(FirExpression expression) {
@@ -542,7 +596,7 @@ class KotlinK2Graph {
         long value=number.longValue();
         return value>=1 && value<=0x00ffffff ? Long.toString(value) : "";
     }
-    static void transactionLabels(FirExpression condition,FirWhenExpression when,Body body,int depth,ParcelShape shape) {
+    static void transactionLabels(FirExpression condition,FirWhenExpression when,Body body,int depth,ParcelExchange shape) {
         if(depth>64) return;
         if (condition instanceof FirBooleanOperatorExpression logic && logic.getKind().name().equals("OR")) {
             transactionLabels(logic.getLeftOperand(),when,body,depth+1,shape);
@@ -558,7 +612,7 @@ class KotlinK2Graph {
         String code=transactionCode(label);
         if (!code.isEmpty()) {
             int offset=label.getSource().getStartOffset();
-            emit("binder_case",body.id(),body.path(),line(body.file(),offset),Integer.toString(offset),code,shape==null?"":shape.sequence(),shape==null?"":shape.token);
+            emit("binder_case",body.id(),body.path(),line(body.file(),offset),Integer.toString(offset),code,shape==null?"":shape.request().sequence(),shape==null?"":shape.request().token,shape==null?"":shape.reply());
         }
     }
     static void binderTransactionCases(Body body,Map<FirBasedSymbol<?>,String> ids) {
@@ -620,7 +674,7 @@ class KotlinK2Graph {
         }
         String code=mode.equals("parameter_api") && target.getName().asString().equals("transact") ? transactionCode(call.getArgumentList().getArguments().get(0)) : "";
         var shape=code.isEmpty()?null:clientParcel(call,body);
-        emit("binder_client",body.id(),id,body.path(),line(body.file(),offset),Integer.toString(offset),mode,cast,code,shape==null?"":shape.sequence(),shape==null?"":shape.token);
+        emit("binder_client",body.id(),id,body.path(),line(body.file(),offset),Integer.toString(offset),mode,cast,code,shape==null?"":shape.request().sequence(),shape==null?"":shape.request().token,shape==null?"":shape.reply());
     }
     record Body(FirFile file, String path, String id, FirSimpleFunction function) {}
     static void declarations(FirFile f, String path, List<FirDeclaration> declarations, String parent,

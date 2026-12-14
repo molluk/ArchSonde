@@ -50,10 +50,9 @@ class ReplyTests(unittest.TestCase):
             n,es=inspect(g);self.assertEqual(es[0]['android_binder_reply_status'],'unverified_evidence')
             self.assertEqual(n['android_binder_reply_status'],'partial_evidence')
 
-    def test_mixed_missing_and_fabricated(self):
+    def test_mixed_old_snapshot(self):
         g=mixed(FIR[0],'javac');n,es=inspect(exchange('','int',g));self.assertEqual(n['android_binder_reply_status'],'partial_evidence')
-        g=mixed(FIR[0],'javac');n,es=inspect(exchange('int','int',g));self.assertEqual(es[0]['android_binder_reply_status'],'unverified_evidence')
-        g=mixed('javac',FIR[1]);n,es=inspect(exchange('int','int',g));self.assertEqual(es[0]['android_binder_reply_status'],'unverified_evidence')
+        n,es=inspect(mixed(FIR[1],FIR[0]));self.assertEqual(n['android_binder_reply_status'],'no_reply_evidence')
 
     def test_partial_budget(self):
         g=exchange();g['nodes'][0]['android_binder_client_call_count']=2

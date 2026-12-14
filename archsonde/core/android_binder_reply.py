@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Bounded reply sequence evidence, independent of the request shape."""
 
+from archsonde.core.android_binder_parcel import FRONTENDS
+
 REPLY='android_binder_reply_sequence'
 REPLY_STATUSES=('not_linked','no_transaction_candidates','no_reply_evidence','partial_evidence',
                 'not_requested','match_candidates','mismatch_candidates')
@@ -20,7 +22,7 @@ def reply_fields(sequence,*,client=False):
 
 def evidence(record,client=False):
     if REPLY not in record:return {}
-    if record.get('analyzer') not in {'javac','workspace_android_binder_client'} or not record[REPLY]:
+    if record.get('analyzer') not in FRONTENDS|{'workspace_android_binder_client'} or not record[REPLY]:
         raise ValueError('Invalid reply provenance')
     return reply_fields(record[REPLY],client=client)
 
@@ -28,6 +30,9 @@ def evidence(record,client=False):
 def compare_reply(site,raw,case,label):
     key='android_binder_reply_status'
     try:
+        if (raw.get('analyzer') not in FRONTENDS or case.get('analyzer') not in FRONTENDS
+                or label.get('analyzer')!=case.get('analyzer') or site.get('analyzer')!='workspace_android_binder_client'):
+            raise ValueError('Invalid reply endpoints')
         client=evidence(site,True);server=evidence(case)
         if client!=evidence(raw,True) or server!=evidence(label):raise ValueError('Reply provenance mismatch')
     except ValueError:return {key:'unverified_evidence'}
