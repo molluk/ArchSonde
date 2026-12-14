@@ -173,6 +173,12 @@ def main(argv=None) -> int:
             result = kotlin_graph(args.path, args.kotlin_home, args.java_executable, args.class_dir, **source_cp)
         elif args.command == "java":
             result = java_graph(args.path, args.java_executable, args.class_dir, args.library, **source_cp)
+        elif args.command == "android-dispatches":
+            params = dict(status=args.status, limit=args.limit, offset=args.offset)
+            for key in ("package", "project"):
+                if getattr(args, key) is not None:
+                    params[key] = getattr(args, key)
+            result = SnapshotTools(load_graph(args.graph)).invoke("list_android_dispatches", params)
         elif args.command == "android-intent-fields":
             params = dict(operation=args.operation, status=args.status, limit=args.limit, offset=args.offset)
             for key in ("key", "project"):

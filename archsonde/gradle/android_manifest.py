@@ -5,6 +5,7 @@ import re
 import xml.etree.ElementTree as ET
 from archsonde.core.android_intent import APIS as INTENT_APIS, intent_fields
 from archsonde.core.android_constants import ConstantIndex, argument
+from archsonde.core.android_flow import intent_dispatches, dispatch_step_edges
 
 ANDROID = '{http://schemas.android.com/apk/res/android}'
 MAX_FILE = 1024 * 1024
@@ -128,7 +129,7 @@ def attach_android_contracts(graph, root, tokenize, identities):
     manifest_files = [n for n in files if Path(n['path']).name == 'AndroidManifest.xml']
     if not manifest_files:
         return graph
-    counts = dict(manifests=0, components=0, filters=0, package_requests=0, intent_fields=0, constant_requests=0, skipped=0)
+    counts = dict(manifests=0, components=0, filters=0, package_requests=0, intent_fields=0, intent_dispatches=0, constant_requests=0, skipped=0)
     def read(rel):
         nonlocal remaining
         path = root / rel
@@ -241,13 +242,14 @@ def attach_android_contracts(graph, root, tokenize, identities):
             continue
         ts = tokenize(text)
         index.add(rel, ts)
-        if any(api in text for api in PACKAGE_APIS | INTENT_APIS):
+        if any(api in text for api in PACKAGE_APIS | INTENT_APIS | {'startActivity'}):
             candidate_sources.append((n, text))
     # One bounded read pass; retain only candidate source texts, never arbitrary constant values in exports.
     for n, text in candidate_sources:
         rel = n['path']
         ts = tokenize(text)
         resolver = None if source_partial else index.resolver(rel, ts)
+        file_start = len(nodes)
         for i,(api,pkg,component,line,meta) in enumerate(package_requests(ts,resolver,provenance=True)):
             if not emit('android_package_request:'+rel+':'+str(i),n['id'],'android_package_request',api+' → '+pkg,rel,
                         evidence='inferred',android_api=api,android_target_package=pkg,android_target_component=component,line=line,**meta):
@@ -261,8 +263,24 @@ def attach_android_contracts(graph, root, tokenize, identities):
                 break
             counts['intent_fields'] += 1
             counts['constant_requests'] += 'android_constant_reference' in field
+        file_nodes = nodes[file_start:]
+        for i,(flow,steps) in enumerate(intent_dispatches(ts,resolver)):
+            key = 'android_intent_dispatch:'+rel+':'+str(i)
+            if len(nodes) >= MAX_NODES or len(edges) >= MAX_EDGES:
+                counts['skipped'] += 1
+                break
+            status, links = dispatch_step_edges(key, steps, file_nodes, rel)
+            if len(edges)+1+len(links)>MAX_EDGES:
+                status, links = 'budget_exceeded', []
+            label = 'startActivity · '+(flow['android_target_package'] or flow['android_flow_action'] or 'Intent')
+            if not emit(key,n['id'],'android_intent_dispatch',label,rel,evidence='inferred',
+                        android_flow_status='lexical_candidate',android_flow_step_status=status,**flow):
+                break
+            edges.extend(links)
+            counts['intent_dispatches'] += 1
     graph['android_constant_index_partial'] = source_partial
     graph['android_contract_counts'] = counts
     graph['limitations'].append('Android contracts are literal unmerged manifests and lexical package API candidates; effective applicationId, component dispatch and runtime are unverified')
     graph['limitations'].append('Qualified or explicitly imported source string constants are lexical candidates in one module/source set; disabled on incomplete source reads; compiler binding and shadowing unverified')
+    graph['limitations'].append('Straight-line Intent dispatch candidates do not establish runtime delivery or complete object flow')
     return graph

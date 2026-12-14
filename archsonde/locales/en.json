@@ -181,6 +181,7 @@
     "gui_html_extension": "Choose a filename ending in .html or .htm.",
     "cli_class_dir": "Compiled JVM class directory (repeatable; Java/Kotlin)",
     "cli_link_android": "Infer Android package interaction candidates",
+    "cli_android_dispatches": "List Intent dispatch candidates",
     "cli_android_intent_fields": "List literal Intent fields",
     "cli_android_intent_operation": "Operation type",
     "cli_android_intent_key": "Exact key, action or scheme",
