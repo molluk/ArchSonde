@@ -104,7 +104,7 @@ class McpTests(unittest.TestCase):
         self.assertEqual([x['id'] for x in r],list(range(6)))
         self.assertEqual(r[0]['error']['code'],-32002)
         self.assertEqual(r[1]['result']['protocolVersion'],PROTOCOL)
-        self.assertEqual(len(r[2]['result']['tools']),10)
+        self.assertEqual(len(r[2]['result']['tools']),11)
         self.assertEqual(json.loads(r[3]['result']['content'][0]['text'])['nodes'],2)
         self.assertTrue(r[4]['result']['isError'])
 
@@ -204,3 +204,22 @@ class McpTests(unittest.TestCase):
         self.assertEqual([e['android_flow_order'] for e in edges],[1,2])
         self.assertEqual(snap.invoke('audit_call_chain',{'node':'dispatch','scope':'calls_and_interactions'})['reachable_nodes'],3)
         self.assertEqual(snap.invoke('audit_call_chain',{'node':'dispatch','scope':'calls'})['reachable_nodes'],1)
+
+
+    def test_review_android_dispatch_pagination(self):
+        from tests.core.test_android_contract_review import fixture as contract_fixture
+        nodes, outgoing, _ = contract_fixture()
+        graph = dict(schema_version=1, analysis='workspace', complete=False,
+                     nodes=list(nodes.values()), edges=[e for es in outgoing.values() for e in es])
+        snap = SnapshotTools(graph)
+        r = snap.invoke('review_android_dispatch', {'dispatch':'d','limit':1})
+        self.assertEqual(r['status'],'review_candidates')
+        self.assertEqual(r['counts']['type_candidate_mismatch'],1)
+        self.assertEqual(r['total'],4)
+        self.assertEqual(r['next_offset'],1)
+        r2 = snap.invoke('review_android_dispatch', {'dispatch':'d','limit':3,'offset':1})
+        self.assertEqual(r2['graph_sha256'],r['graph_sha256'])
+        self.assertEqual(r2['counts'],r['counts'])
+        self.assertIsNone(r2['next_offset'])
+        self.assertEqual(len(r2['items']),3)
+        self.assertRaises(ValueError,snap.invoke,'review_android_dispatch',{'dispatch':'unknown'})

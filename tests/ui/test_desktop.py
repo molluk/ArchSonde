@@ -599,3 +599,10 @@ class KotlinPreflightGuiTests(unittest.TestCase):
         op=next(c for c in operations() if c[0]=='android-dispatches')
         args=parse_args(parser,argv_for(op,{'graph':'graph.json','--project':'launcher','--package':'demo.peers','--status':'dispatch_candidate'}))
         self.assertEqual((args.project,args.package,args.status),('launcher','demo.peers','dispatch_candidate'))
+
+
+    def test_android_contract_review_form(self):
+        parser=build_parser(str,'test')
+        op=next(c for c in operations() if c[0]=='android-contract-review')
+        args=parse_args(parser,argv_for(op,{'graph':'graph.json','dispatch':'launcher:d','--limit':'20','--offset':'20'}))
+        self.assertEqual((args.dispatch,args.limit,args.offset),('launcher:d',20,20))

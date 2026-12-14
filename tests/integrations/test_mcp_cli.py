@@ -25,7 +25,7 @@ class McpCliTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             responses = [json.loads(x) for x in result.stdout.splitlines()]
             self.assertEqual([x['id'] for x in responses], [1,2,3])
-            self.assertEqual(len(responses[1]['result']['tools']), 10)
+            self.assertEqual(len(responses[1]['result']['tools']), 11)
             self.assertNotIn('SECRET', result.stdout)
             self.assertFalse(responses[2]['result']['isError'])
 
@@ -42,3 +42,20 @@ class McpCliTests(unittest.TestCase):
             self.assertEqual(result.returncode,0,result.stderr)
             self.assertEqual(json.loads(result.stdout),
                              SnapshotTools(graph).invoke('audit_call_chain',{'node':'a','section':'issues','limit':1}))
+
+
+    def test_android_contract_review_cli_matches_mcp(self):
+        from archsonde.integrations.mcp_server import SnapshotTools
+        from tests.core.test_android_contract_review import fixture as contract_fixture
+        nodes,outgoing,_=contract_fixture()
+        graph=dict(schema_version=1,analysis='workspace',complete=False,
+                   nodes=[dict(n,name=n['id']) for n in nodes.values()],
+                   edges=[dict(e,evidence='inferred') for es in outgoing.values() for e in es])
+        with tempfile.TemporaryDirectory() as tmp:
+            g=Path(tmp)/'graph.json'
+            g.write_text(json.dumps(graph),encoding='utf-8')
+            cmd=[sys.executable,'-m','archsonde','graph','android-contract-review',str(g),'d','--limit','1']
+            result=subprocess.run(cmd,text=True,capture_output=True,timeout=20,
+                                  env={**os.environ,'ARCHSONDE_CONFIG_DIR':tmp})
+            self.assertEqual(result.returncode,0,result.stderr)
+            self.assertEqual(json.loads(result.stdout),SnapshotTools(graph).invoke('review_android_dispatch',{'dispatch':'d','limit':1}))
