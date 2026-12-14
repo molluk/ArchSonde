@@ -87,7 +87,9 @@ public class JavaGraph {
                 if (e != null) declarations.put(e, owner);
                 String d = e instanceof TypeElement t && (t.getNestingKind() == NestingKind.TOP_LEVEL || t.getNestingKind() == NestingKind.MEMBER)
                     ? descriptor(t.asType(), types, elements) : "";
-                emit("class", owner, node.getSimpleName().toString(), file, line(node), d, oldOwner);
+                boolean anonymous = clean && e instanceof TypeElement t && t.getNestingKind()==NestingKind.ANONYMOUS
+                    && t.getInterfaces().stream().anyMatch(it -> descriptor(it,types,elements).equals("Landroid/content/ServiceConnection;"));
+                emit(anonymous?"connection_class":"class", owner, anonymous?"ServiceConnection (anonymous)":node.getSimpleName().toString(), file, line(node), d, oldOwner);
             }
             try { return super.visitClass(node, unused); }
             finally { owner = oldOwner; method = oldMethod; }
@@ -146,15 +148,32 @@ public class JavaGraph {
             if (!(trees.getElement(argPath) instanceof VariableElement variable)) return;
             if (!Set.of(ElementKind.LOCAL_VARIABLE, ElementKind.PARAMETER, ElementKind.FIELD).contains(variable.getKind())) return;
             TypeMirror type = variable.asType();
-            if (!(type instanceof DeclaredType declared) || !(declared.asElement() instanceof TypeElement cls)
-                    || cls.getKind() != ElementKind.CLASS || !cls.getModifiers().contains(Modifier.FINAL)
-                    || !cls.getTypeParameters().isEmpty()
-                    || !Set.of(NestingKind.TOP_LEVEL, NestingKind.MEMBER).contains(cls.getNestingKind())) return;
+            var declaration = trees.getPath(variable);
+            TypeElement cls = null;
+            // final variable with a direct anonymous initializer; never follow aliases or constructors.
+            if (variable.getModifiers().contains(Modifier.FINAL) && declaration != null
+                    && declaration.getLeaf() instanceof VariableTree v
+                    && v.getInitializer() instanceof NewClassTree init && init.getClassBody()!=null
+                    && (variable.getKind()==ElementKind.LOCAL_VARIABLE
+                        || (variable.getKind()==ElementKind.FIELD && owner.equals(declarations.get(variable.getEnclosingElement()))))) {
+                var path = new TreePath(new TreePath(declaration,init),init.getClassBody());
+                if (trees.getElement(path) instanceof TypeElement candidate
+                        && candidate.getNestingKind()==NestingKind.ANONYMOUS
+                        && candidate.getInterfaces().stream().anyMatch(it -> descriptor(it,types,elements).equals("Landroid/content/ServiceConnection;"))) {
+                    cls=candidate;type=candidate.asType();
+                }
+            }
+            if (cls==null) {
+                if (!(type instanceof DeclaredType declared) || !(declared.asElement() instanceof TypeElement named)
+                        || named.getKind()!=ElementKind.CLASS || !named.getModifiers().contains(Modifier.FINAL)
+                        || !named.getTypeParameters().isEmpty()
+                        || !Set.of(NestingKind.TOP_LEVEL,NestingKind.MEMBER).contains(named.getNestingKind())) return;
+                cls=named;
+            }
             TypeElement iface = elements.getTypeElement("android.content.ServiceConnection");
             String target = declarations.get(cls);
             if (iface == null || target == null || !types.isAssignable(type, iface.asType())) return;
             String slot = "", slotKind = "";
-            var declaration = trees.getPath(variable);
             if (variable.getModifiers().contains(Modifier.FINAL) && declaration != null
                     && !variable.getModifiers().contains(Modifier.STATIC)
                     && (variable.getKind() != ElementKind.FIELD

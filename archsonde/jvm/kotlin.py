@@ -142,6 +142,11 @@ def kotlin_graph(root, kotlin_home=None, java_executable=None, class_dirs=(), *,
                         _,path,line,code=values
                         if path not in allowed: raise ValueError('Unknown Kotlin source path')
                         diagnostics.append(dict(kind='compiler_error',path=path,line=int(line),code=code))
+                    elif kind == 'connection_class':
+                        _,key,name,path,line,parent,_=values
+                        if path not in allowed: raise ValueError('Unknown Kotlin source path')
+                        add(key,'class',name,path,line=int(line),language='kotlin',android_connection_anonymous=True)
+                        edge(parent,key,'contains',path,line=int(line))
                     elif kind == 'class':
                         _,key,name,path,line,parent,jvm_descriptor=values[:7]
                         if path not in allowed: raise ValueError('Unknown Kotlin source path')

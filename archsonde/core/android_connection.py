@@ -64,12 +64,13 @@ def attach_connection_callbacks(graph, max_edges=100000):
             elif typed:
                 e=typed[0];cls=nodes[e['target']]
                 analyzer=e.get('analyzer');fir=analyzer in FIR
-                valid_identity = (cls.get('kotlin_class_shape')=='reference' and cls.get('analyzer')==analyzer and e.get('evidence')=='inferred' and n.get('android_dispatch_api_evidence')=='fir_qualified_name') if fir else (analyzer=='javac' and cls.get('jvm_identity_evidence')=='javac_exact' and e.get('evidence')=='resolved' and n.get('android_dispatch_api_evidence')=='jvm_signature')
+                anonymous=cls.get('android_connection_anonymous') is True and not cls.get('jvm_descriptor') and not cls.get('kotlin_class_id')
+                valid_identity = ((anonymous or cls.get('kotlin_class_shape')=='reference') and cls.get('analyzer')==analyzer and e.get('evidence')=='inferred' and n.get('android_dispatch_api_evidence')=='fir_qualified_name') if fir else (analyzer=='javac' and (anonymous or cls.get('jvm_identity_evidence')=='javac_exact') and e.get('evidence')=='resolved' and n.get('android_dispatch_api_evidence')=='jvm_signature')
                 descriptor=class_descriptor(cls)
                 if (not project or method.get('project_id')!=project or method.get('path')!=n.get('path')
                         or method.get('kind')!='method' or cls.get('project_id')!=project
                         or cls.get('kind')!='class' or not valid_identity
-                        or not descriptor or len(sites)!=1 or sites[0].get('analyzer')!=analyzer
+                        or (not descriptor and not anonymous) or (anonymous and cls.get('analyzer')!=analyzer) or len(sites)!=1 or sites[0].get('analyzer')!=analyzer
                         or type(e.get('offset')) is not int or e.get('offset')!=sites[0].get('offset')):
                     status='unverified_type'
                 else:
@@ -102,8 +103,12 @@ def attach_connection_callbacks(graph, max_edges=100000):
                         status=('type_candidate' if op=='unbindService' else
                                 'callback_candidates' if groups else 'no_direct_callback')
                         count=len(groups)
-                        n['android_connection_descriptor']=descriptor
-                        n['android_connection_type_evidence']='fir_resolved_class_id' if fir else 'javac_exact_type'
+                        if anonymous:
+                            n['android_connection_anonymous']=True
+                            n['android_connection_type_evidence']='fir_anonymous_initializer' if fir else 'javac_anonymous_initializer'
+                        else:
+                            n['android_connection_descriptor']=descriptor
+                            n['android_connection_type_evidence']='fir_resolved_class_id' if fir else 'javac_exact_type'
                         if not fir and e.get('android_connection_slot') and e.get('android_connection_slot_kind') in {'field','parameter','local_variable'}:
                             n['android_connection_slot']=e['android_connection_slot']
                             n['android_connection_slot_kind']=e['android_connection_slot_kind']
@@ -120,4 +125,4 @@ def attach_connection_callbacks(graph, max_edges=100000):
     return dict(graph,nodes=list(nodes.values()),edges=edges,
                 android_connection_links=dict(sorted(counts.items())),
                 limitations=[*graph.get('limitations',[]),
-                    'Java/FIR compiler-clean final source ServiceConnection type candidates and direct callbacks only; declaration slots are not runtime instances; no callback timing, API availability or lifetime proof'])
+                    'Java/FIR compiler-clean final source ServiceConnection type or immutable anonymous initializer candidates and direct callbacks only; declaration slots are not runtime instances; no callback timing, API availability or lifetime proof'])

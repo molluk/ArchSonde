@@ -92,9 +92,14 @@ def java_graph(root: Path, java_executable: Path | None = None, class_dirs=(), l
                         clean = fields[1] == 'complete'
                     elif kind == 'diagnostic':
                         diagnostics.append(dict(kind='compiler_error', path=fields[1], line=int(fields[2]), code=fields[3]))
-                    elif kind in {'class', 'method'}:
+                    elif kind in {'class', 'method', 'connection_class'}:
                         _, key, name, path, line, signature, parent = fields
                         extra = {'line': int(line)}
+                        if kind=='connection_class':
+                            if signature or not clean or name!='ServiceConnection (anonymous)':
+                                raise ValueError('Invalid Java anonymous connection class')
+                            kind='class'
+                            extra['android_connection_anonymous']=True
                         if signature:
                             if kind == 'class':
                                 extra.update(jvm_descriptor=signature,jvm_identity_evidence='javac_exact')

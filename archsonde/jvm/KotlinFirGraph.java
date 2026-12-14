@@ -12,6 +12,7 @@ import org.jetbrains.kotlin.config.*;
 import org.jetbrains.kotlin.diagnostics.*;
 import org.jetbrains.kotlin.fir.FirElement;
 import org.jetbrains.kotlin.fir.declarations.*;
+import org.jetbrains.kotlin.fir.declarations.impl.FirDefaultPropertyGetter;
 import org.jetbrains.kotlin.fir.expressions.*;
 import org.jetbrains.kotlin.fir.references.FirResolvedNamedReference;
 import org.jetbrains.kotlin.fir.symbols.FirBasedSymbol;
@@ -247,6 +248,19 @@ class KotlinFirGraph {
             if (!connectionType(list.get(i).getResolvedReturnType()).equals(params[i])) return false;
         return true;
     }
+    // Only source properties with an immutable, nondelegated direct object initializer.
+    static FirAnonymousObject anonymousConnection(FirVariableSymbol<?> variable) {
+        if (!(variable.getFir() instanceof FirProperty property) || !real(property)
+                || !property.isVal() || property.isLocal() || property.getDelegate()!=null
+                || property.getReceiverParameter()!=null || property.getStatus().getModality()!=Modality.FINAL
+                || property.getStatus().isExpect() || property.getStatus().isExternal()
+                || !(property.getGetter() instanceof FirDefaultPropertyGetter)
+                || !(property.getInitializer() instanceof FirAnonymousObjectExpression expr)) return null;
+        var obj=expr.getAnonymousObject();
+        if (!real(obj) || !obj.getSymbol().getResolvedSuperTypes().stream()
+                .anyMatch(t -> connectionType(t).equals("android/content/ServiceConnection"))) return null;
+        return obj;
+    }
     static void connection(FirFunctionCall call, Body body, int offset,
                            Map<FirBasedSymbol<?>,String> ids, String label) {
         if (!(call.getCalleeReference() instanceof FirResolvedNamedReference ref)
@@ -265,17 +279,23 @@ class KotlinFirGraph {
         if (args.size() != (index==1?3:1) || !(args.get(index) instanceof FirPropertyAccessExpression access)
                 || !(access.getCalleeReference() instanceof FirResolvedNamedReference arg)
                 || !(arg.getResolvedSymbol() instanceof FirVariableSymbol<?> variable)) return;
-        var type = variable.getResolvedReturnType();
-        if (!(type instanceof ConeClassLikeType cls) || connectionType(type).isEmpty()) return;
-        var provider = FirSymbolProviderKt.getSymbolProvider(variable.getModuleData().getSession());
-        var symbol = provider.getClassLikeSymbolByClassId(cls.getLookupTag().getClassId());
-        if (!(symbol instanceof FirRegularClassSymbol regular) || regular.getClassKind()!=ClassKind.CLASS) return;
-        var declaration = regular.getFir();
-        if (regular.getClassId().isLocal() || declaration.getStatus().getModality()!=Modality.FINAL
-                || declaration.getStatus().isExpect() || declaration.getStatus().isInline()
-                || !declaration.getTypeParameters().isEmpty() || !real(declaration)) return;
-        if (regular.getResolvedSuperTypes().stream().noneMatch(t -> connectionType(t).equals("android/content/ServiceConnection"))) return;
-        String target = ids.get(regular);
+        FirClass declaration;
+        var anonymous=anonymousConnection(variable);
+        if (anonymous!=null) declaration=anonymous;
+        else {
+            var type = variable.getResolvedReturnType();
+            if (!(type instanceof ConeClassLikeType cls) || connectionType(type).isEmpty()) return;
+            var provider = FirSymbolProviderKt.getSymbolProvider(variable.getModuleData().getSession());
+            var symbol = provider.getClassLikeSymbolByClassId(cls.getLookupTag().getClassId());
+            if (!(symbol instanceof FirRegularClassSymbol regular) || regular.getClassKind()!=ClassKind.CLASS) return;
+            var named = regular.getFir();
+            if (regular.getClassId().isLocal() || named.getStatus().getModality()!=Modality.FINAL
+                    || named.getStatus().isExpect() || named.getStatus().isInline()
+                    || !named.getTypeParameters().isEmpty() || !real(named)) return;
+            if (regular.getResolvedSuperTypes().stream().noneMatch(t -> connectionType(t).equals("android/content/ServiceConnection"))) return;
+            declaration=named;
+        }
+        String target = ids.get(declaration.getSymbol());
         if (target==null) return;
         var fields = new ArrayList<String>(List.of("connection",body.id(),target,body.path(),
                 line(body.file(),offset),Integer.toString(offset),op));
@@ -327,6 +347,22 @@ class KotlinFirGraph {
                             classId.asString(),"unsupported");
                 } else emit("class",id,c.getName().asString(),path,line(f,offset),parent,"",qualified);
                 declarations(f,path,c.getDeclarations(),id,ids,bodies,clean);
+            } else if (clean && d instanceof FirProperty property) {
+                var obj=anonymousConnection(property.getSymbol());
+                if (obj==null) continue;
+                int origin=obj.getSource().getStartOffset();
+                String objectId="kt-anonymous:"+path+":"+origin;
+                if (ids.putIfAbsent(obj.getSymbol(),objectId)!=null) continue;
+                emit("connection_class",objectId,"ServiceConnection (anonymous)",path,line(f,origin),parent,"");
+                for (var member:obj.getDeclarations()) {
+                    if (!(member instanceof FirSimpleFunction m) || !real(m) || m.getName().isSpecial()) continue;
+                    int memberOffset=m.getSource().getStartOffset();
+                    String methodId="kt:"+path+":"+memberOffset;
+                    ids.put(m.getSymbol(),methodId);
+                    // Source identity only; anonymous owner has no stable JVM descriptor.
+                    emit("method",methodId,m.getName().asString(),path,line(f,memberOffset),objectId,"","","","");
+                    bodies.add(new Body(f,path,methodId,m));
+                }
             } else if (d instanceof FirSimpleFunction m && !m.getName().isSpecial()) {
                 ids.put(m.getSymbol(),id);
                 emitMethod(f,m,clean,"method",id,m.getName().asString(),path,line(f,offset),parent,"","","","",
