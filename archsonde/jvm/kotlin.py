@@ -175,6 +175,13 @@ def kotlin_graph(root, kotlin_home=None, java_executable=None, class_dirs=(), *,
                         if log_owner_candidate: extra['log_owner_candidate'] = log_owner_candidate
                         add(key,kind,name,path,**extra)
                         edge(parent,key,'contains',path,line=int(line))
+                    elif kind=='connection':
+                        _,source,target,path,line,offset,operation=values[:7]
+                        if path not in allowed: raise ValueError('Unknown Kotlin source path')
+                        extra=dict(line=int(line),offset=int(offset),offset_unit='utf16_source',android_connection_operation=operation)
+                        edge(source,target,'android_connection_type',path,'inferred',**extra)
+                        for callback,name in zip(values[7::2],values[8::2]):
+                            edge(source,callback,'android_connection_callback_type',path,'inferred',android_connection_callback_name=name,**extra)
                     elif kind=='call':
                         _,source,target,path,line,offset,status,label,jvm_descriptor,jvm_name,jvm_signature=values
                         if path not in allowed: raise ValueError('Unknown Kotlin source path')

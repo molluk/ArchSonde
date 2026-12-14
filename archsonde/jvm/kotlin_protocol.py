@@ -4,10 +4,11 @@ import base64
 import re
 from archsonde.jvm.kotlin_generic import parse_type_parameter_tag, class_parameter_bounds
 
-FIELDS = {'diagnostic': 4, 'coverage': 3, 'class': 7, 'method': 10, 'call': 11}
+FIELDS = {'diagnostic': 4, 'coverage': 3, 'class': 7, 'method': 10, 'call': 11, 'connection': 7}
 CALL_STATES = {'resolved', 'inferred', 'unresolved', 'unindexed_target',
                'resolved_external', 'inferred_external'}
 
+CONNECTION_CALLBACK_NAMES = {'onServiceConnected','onServiceDisconnected','onBindingDied','onNullBinding'}
 MAX_FIR_TYPE = 4096
 MAX_FIR_PARAMETERS = 255
 OWNER_HINT = re.compile(r'L(?:[A-Za-z_][A-Za-z0-9_]*/)*[A-Za-z_][A-Za-z0-9_$]*;\Z')
@@ -93,7 +94,8 @@ def helper_records(stream, version, *, fir=False):
         typed = fir and kind == 'method' and 12 <= len(values) <= 12 + 2 * (MAX_FIR_PARAMETERS + 1) and len(values) % 2 == 0
         class_shape = fir and kind == 'class' and (len(values) == 10 or
             11 <= len(values) <= 11 + 2 * MAX_FIR_PARAMETERS and len(values) % 2 == 1)
-        if kind not in FIELDS or (len(values) != FIELDS[kind] and not extended and not typed and not class_shape):
+        connection = kind == 'connection' and fir and 7 <= len(values) <= 15 and len(values)%2 == 1
+        if kind not in FIELDS or (len(values) != FIELDS[kind] and not extended and not typed and not class_shape and not connection):
             raise ValueError('Invalid Kotlin helper record')
         if kind == 'diagnostic':
             if coverage is not None:
@@ -118,6 +120,16 @@ def helper_records(stream, version, *, fir=False):
                     raise ValueError('Resolved Kotlin call in partial compiler output')
                 if fir and (status.endswith('_external') or any(values[8:])):
                     raise ValueError('Unexpected FIR JVM identity')
+            elif kind == 'connection':
+                if (not connection or coverage != 'clean' or values[6] not in {'bindService','unbindService'}
+                        or (values[6]=='unbindService' and len(values)!=7)
+                        or any(not _valid_type(v) for v in values[1:4])
+                        or any(not v.isascii() or not v.isdecimal() or len(v)>10 for v in values[4:6])
+                        or int(values[4])<=0 or any(not _valid_type(v) for v in values[7::2])
+                        or len(set(values[7::2]))!=len(values[7::2])
+                        or len(set(values[8::2]))!=len(values[8::2])
+                        or not set(values[8::2]) <= CONNECTION_CALLBACK_NAMES):
+                    raise ValueError('Invalid FIR connection record')
             elif fir and any(values[6:FIELDS[kind]]):
                 raise ValueError('Unexpected FIR JVM identity')
         if extended or typed or class_shape:

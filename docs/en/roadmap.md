@@ -327,3 +327,5 @@ Levels follow existing traversal edges. Local limits 80/240 remain. A synthetic 
 - E04 release inventory: standalone classic unbindService with exact JVM/FIR sender candidate, adjacent matching lexical expressions linked only under unique same-method attribution; binding_status filter in CLI/Desktop/MCP, Studio and agent guidance. Cross-method typed object identity and client callback mapping remain open.
 
 - E04 Java connection first layer: compiler-clean final concrete source ServiceConnection argument, typed call-site evidence and final declaration slot; direct callback candidates, CLI/Desktop/MCP filter and Studio inspection. Kotlin FIR typed arguments, anonymous/interface-typed connections, stable cross-method identity and Binder/AIDL remain open.
+
+- E04 Kotlin FIR/K2 typed connection protocol and shared workspace callback candidate layer added. Concrete final named source class directly implementing ServiceConnection, resolved ClassIds, direct override symbols, same call offset. Kotlin slots, anonymous classes and cross-method identity remain open; pinned K2 compiler acceptance tracked separately.

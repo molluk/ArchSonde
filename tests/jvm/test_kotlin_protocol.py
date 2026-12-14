@@ -196,3 +196,16 @@ class KotlinProtocolTests(unittest.TestCase):
                 self.parse(CLEAN,(*row,'other','explicit_jvm_name'))
             with self.assertRaises(ValueError):
                 self.parse(PARTIAL,row)
+
+    def test_fir_connection_protocol(self):
+        record=('connection','kt:A.kt:0','kt:A.kt:20','A.kt','1','2','bindService','kt:A.kt:50','onServiceConnected')
+        self.assertEqual(self.parse(CLEAN,record)[-1],list(record))
+        for bad in (record[:-1], (*record[:-1],'invalid'), (*record,'kt:A.kt:50','onServiceDisconnected'),
+                    (*record,'kt:A.kt:60','onServiceConnected'), (*record[:6],'unbindService',*record[7:]),
+                    (*record[:4],'0',*record[5:])):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                self.parse(CLEAN,bad)
+        with self.assertRaises(ValueError):
+            self.parse(PARTIAL,record)
+        with self.assertRaises(ValueError):
+            self.parse(('coverage','clean','1.9.0'),record,fir=False,version='1.9.0')

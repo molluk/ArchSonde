@@ -24,6 +24,10 @@ import org.jetbrains.kotlin.fir.types.ConeClassLikeType;
 import org.jetbrains.kotlin.fir.types.ConeTypeParameterType;
 import org.jetbrains.kotlin.fir.resolve.providers.FirSymbolProviderKt;
 import org.jetbrains.kotlin.descriptors.ClassKind;
+import org.jetbrains.kotlin.descriptors.Modality;
+import org.jetbrains.kotlin.fir.symbols.impl.FirFunctionSymbol;
+import org.jetbrains.kotlin.fir.symbols.impl.FirVariableSymbol;
+import org.jetbrains.kotlin.fir.types.ConeFlexibleType;
 import org.jetbrains.kotlin.fir.types.ConeErrorType;
 import org.jetbrains.kotlin.fir.types.ConeKotlinType;
 import org.jetbrains.kotlin.fir.types.FirResolvedTypeRef;
@@ -225,6 +229,76 @@ class KotlinK2Graph {
         }
         emit(fields.toArray(String[]::new));
     }
+    // Сравниваем ClassId, не отладочный рендеринг типов и не короткие имена.
+    static String connectionType(ConeKotlinType type) {
+        if (type instanceof ConeFlexibleType flex) {
+            String lower = connectionType(flex.getLowerBound()), upper = connectionType(flex.getUpperBound());
+            return lower.equals(upper) ? lower : "";
+        }
+        if (!(type instanceof ConeClassLikeType cls) || type instanceof ConeErrorType
+                || cls.getTypeArguments().length != 0) return "";
+        return cls.getLookupTag().getClassId().asString();
+    }
+    static boolean connectionParameters(FirFunctionSymbol<?> symbol, String result, String... params) {
+        var list = symbol.getValueParameterSymbols();
+        if (list.size() != params.length || !connectionType(symbol.getResolvedReturnType()).equals(result)) return false;
+        for (int i = 0; i < params.length; i++)
+            if (!connectionType(list.get(i).getResolvedReturnType()).equals(params[i])) return false;
+        return true;
+    }
+    static void connection(FirFunctionCall call, Body body, int offset,
+                           Map<FirBasedSymbol<?>,String> ids, String label) {
+        if (!(call.getCalleeReference() instanceof FirResolvedNamedReference ref)
+                || !(ref.getResolvedSymbol() instanceof FirFunctionSymbol<?> api)) return;
+        String op = api.getName().asString();
+        var owner = api.getCallableId().getClassId();
+        if (owner == null || !Set.of("android/content/Context", "android/content/ContextWrapper",
+                    "android/app/Activity").contains(owner.asString())) return;
+        int index;
+        if (op.equals("bindService") && connectionParameters(api,"kotlin/Boolean",
+                "android/content/Intent","android/content/ServiceConnection","kotlin/Int")) index=1;
+        else if (op.equals("unbindService") && connectionParameters(api,"kotlin/Unit",
+                "android/content/ServiceConnection")) index=0;
+        else return;
+        var args = call.getArgumentList().getArguments();
+        if (args.size() != (index==1?3:1) || !(args.get(index) instanceof FirPropertyAccessExpression access)
+                || !(access.getCalleeReference() instanceof FirResolvedNamedReference arg)
+                || !(arg.getResolvedSymbol() instanceof FirVariableSymbol<?> variable)) return;
+        var type = variable.getResolvedReturnType();
+        if (!(type instanceof ConeClassLikeType cls) || connectionType(type).isEmpty()) return;
+        var provider = FirSymbolProviderKt.getSymbolProvider(variable.getModuleData().getSession());
+        var symbol = provider.getClassLikeSymbolByClassId(cls.getLookupTag().getClassId());
+        if (!(symbol instanceof FirRegularClassSymbol regular) || regular.getClassKind()!=ClassKind.CLASS) return;
+        var declaration = regular.getFir();
+        if (regular.getClassId().isLocal() || declaration.getStatus().getModality()!=Modality.FINAL
+                || declaration.getStatus().isExpect() || declaration.getStatus().isInline()
+                || !declaration.getTypeParameters().isEmpty() || !real(declaration)) return;
+        if (regular.getResolvedSuperTypes().stream().noneMatch(t -> connectionType(t).equals("android/content/ServiceConnection"))) return;
+        String target = ids.get(regular);
+        if (target==null) return;
+        var fields = new ArrayList<String>(List.of("connection",body.id(),target,body.path(),
+                line(body.file(),offset),Integer.toString(offset),op));
+        if (op.equals("bindService")) for (var member : declaration.getDeclarations()) {
+            if (!(member instanceof FirSimpleFunction m) || !real(m) || !m.getStatus().isOverride()
+                    || m.getStatus().isSuspend() || m.getReceiverParameter()!=null
+                    || !m.getTypeParameters().isEmpty() || !m.getAnnotations().isEmpty()
+                    || !m.getContextParameters().isEmpty()) continue;
+            String name=m.getName().asString(), id=ids.get(m.getSymbol());
+            if (id==null) continue;
+            boolean exact = switch (name) {
+                case "onServiceConnected" -> connectionParameters(m.getSymbol(),"kotlin/Unit",
+                        "android/content/ComponentName","android/os/IBinder");
+                case "onServiceDisconnected", "onBindingDied", "onNullBinding" ->
+                        connectionParameters(m.getSymbol(),"kotlin/Unit","android/content/ComponentName");
+                default -> false;
+            };
+            if (exact) { fields.add(id); fields.add(name); }
+        }
+        // Не публикуем частичную или неоднозначную запись.
+        if (fields.size()<=15 && new HashSet<>(fields.subList(7,fields.size())).size()==fields.size()-7)
+            emit(fields.toArray(String[]::new));
+    }
+
     record Body(FirFile file, String path, String id, FirSimpleFunction function) {}
     static void declarations(FirFile f, String path, List<FirDeclaration> declarations, String parent,
                              Map<FirBasedSymbol<?>,String> ids, List<Body> bodies, boolean clean) {
@@ -233,6 +307,7 @@ class KotlinK2Graph {
             int offset = d.getSource().getStartOffset();
             String id = "kt:"+path+":"+offset;
             if (d instanceof FirRegularClass c && !c.getName().isSpecial()) {
+                ids.put(c.getSymbol(),id);
                 var classId = c.getSymbol().getClassId();
                 String qualified = classId.asSingleFqName().asString();
                 if (clean) {
@@ -336,6 +411,7 @@ class KotlinK2Graph {
                                     }
                                 }
                                 emit("call",body.id(),target,body.path(),line(body.file(),offset),Integer.toString(offset),status,label,"","","");
+                                if (clean && status.equals("unindexed_target")) connection(call,body,offset,ids,label);
                             }
                         }
                         call.acceptChildren(this,null); return null;

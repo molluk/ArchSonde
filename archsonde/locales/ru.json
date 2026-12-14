@@ -2,6 +2,7 @@
     "locale": "ru",
     "name": "Русский",
     "strings": {
+        "studio_android_connection_type_evidence": "Доказательство типа соединения",
         "cli_android_connection_status": "Статус анализа соединения",
         "studio_android_connection_descriptor": "Дескриптор типа соединения",
         "studio_android_connection_slot": "Позиция объявления final-переменной",
