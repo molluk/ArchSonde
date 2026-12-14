@@ -24,7 +24,7 @@ class MixedParcelTests(unittest.TestCase):
                     self.assertEqual(edges[0]['android_binder_parcel_server_sequence'],'token,int,string')
 
     def test_extended_every_pair(self):
-        seq='token,long,float,double,boolean,int_array,long_array,float_array,double_array,boolean_array,byte_array,char_array'
+        seq='token,long,float,double,boolean,int_array,long_array,float_array,double_array,boolean_array,byte_array,char_array,string_array,bundle'
         for c in ('javac',*FIR):
             for s in ('javac',*FIR):
                 with self.subTest(client=c,server=s):

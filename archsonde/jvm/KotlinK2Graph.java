@@ -21,6 +21,8 @@ import org.jetbrains.kotlin.fir.symbols.impl.FirCallableSymbol;
 import org.jetbrains.kotlin.fir.symbols.impl.FirTypeParameterSymbol;
 import org.jetbrains.kotlin.fir.symbols.impl.FirRegularClassSymbol;
 import org.jetbrains.kotlin.fir.types.ConeClassLikeType;
+import org.jetbrains.kotlin.fir.types.ConeKotlinTypeProjection;
+import org.jetbrains.kotlin.fir.types.ConeKotlinTypeProjectionIn;
 import org.jetbrains.kotlin.fir.types.ConeTypeParameterType;
 import org.jetbrains.kotlin.fir.resolve.providers.FirSymbolProviderKt;
 import org.jetbrains.kotlin.descriptors.ClassKind;
@@ -465,6 +467,24 @@ class KotlinK2Graph {
         return symbol instanceof FirVariableSymbol<?> v && v.getFir() instanceof FirProperty p
                 && p.isLocal() && p.isVal() && p.getDelegate()==null && real(p);
     }
+    // Java String[] maps to flexible Array<String!> .. Array<out String!>? in FIR.
+    // Keep this check Parcel-specific; generic connection matching remains unchanged.
+    static boolean parcelStringArray(ConeKotlinType type) {
+        if (type instanceof ConeFlexibleType flex)
+            return parcelStringArray(flex.getLowerBound()) && parcelStringArray(flex.getUpperBound());
+        if (!(type instanceof ConeClassLikeType cls) || type instanceof ConeErrorType
+                || !cls.getLookupTag().getClassId().asString().equals("kotlin/Array")
+                || cls.getTypeArguments().length!=1
+                || !(cls.getTypeArguments()[0] instanceof ConeKotlinTypeProjection arg)
+                || arg instanceof ConeKotlinTypeProjectionIn) return false;
+        return connectionType(arg.getType()).equals("kotlin/String");
+    }
+    static boolean parcelStringArraySignature(FirFunctionSymbol<?> api, boolean write) {
+        var params=api.getValueParameterSymbols();
+        return write ? params.size()==1 && connectionType(api.getResolvedReturnType()).equals("kotlin/Unit")
+                && parcelStringArray(params.get(0).getResolvedReturnType())
+                : params.isEmpty() && parcelStringArray(api.getResolvedReturnType());
+    }
     static boolean parcelWrite(FirStatement stmt,FirBasedSymbol<?> slot,ParcelShape shape) {
         if (!(stmt instanceof FirFunctionCall call) || binderReference(call.getDispatchReceiver())!=slot)return false;
         var api=parcelApi(call);var args=call.getArgumentList().getArguments();
@@ -484,6 +504,8 @@ class KotlinK2Graph {
             case "writeBooleanArray" -> connectionParameters(api,"kotlin/Unit","kotlin/BooleanArray") && parcelValue(args.get(0)) && shape.add("boolean_array","");
             case "writeByteArray" -> connectionParameters(api,"kotlin/Unit","kotlin/ByteArray") && parcelValue(args.get(0)) && shape.add("byte_array","");
             case "writeCharArray" -> connectionParameters(api,"kotlin/Unit","kotlin/CharArray") && parcelValue(args.get(0)) && shape.add("char_array","");
+            case "writeStringArray" -> parcelStringArraySignature(api,true) && parcelValue(args.get(0)) && shape.add("string_array","");
+            case "writeBundle" -> connectionParameters(api,"kotlin/Unit","android/os/Bundle") && parcelValue(args.get(0)) && shape.add("bundle","");
             default -> false;
         };
     }
@@ -539,6 +561,8 @@ class KotlinK2Graph {
                 case "createBooleanArray" -> connectionParameters(api,"kotlin/BooleanArray")?"boolean_array":"";
                 case "createByteArray" -> connectionParameters(api,"kotlin/ByteArray")?"byte_array":"";
                 case "createCharArray" -> connectionParameters(api,"kotlin/CharArray")?"char_array":"";
+                case "createStringArray" -> parcelStringArraySignature(api,false)?"string_array":"";
+                case "readBundle" -> connectionParameters(api,"android/os/Bundle")?"bundle":"";
                 case "readException" -> stmt==call && connectionParameters(api,"kotlin/Unit")?"exception":"";
                 default -> "";
             };
@@ -598,6 +622,8 @@ class KotlinK2Graph {
                     case "createBooleanArray" -> args.isEmpty() && connectionParameters(api,"kotlin/BooleanArray") && shape.add("boolean_array","");
                     case "createByteArray" -> args.isEmpty() && connectionParameters(api,"kotlin/ByteArray") && shape.add("byte_array","");
                     case "createCharArray" -> args.isEmpty() && connectionParameters(api,"kotlin/CharArray") && shape.add("char_array","");
+                    case "createStringArray" -> args.isEmpty() && parcelStringArraySignature(api,false) && shape.add("string_array","");
+                    case "readBundle" -> args.isEmpty() && connectionParameters(api,"android/os/Bundle") && shape.add("bundle","");
                     default -> false;
                 };
                 if(!valid)return null;
@@ -618,6 +644,8 @@ class KotlinK2Graph {
                     case "writeBooleanArray" -> args.size()==1 && connectionParameters(api,"kotlin/Unit","kotlin/BooleanArray") && parcelValue(args.get(0))?"boolean_array":"";
                     case "writeByteArray" -> args.size()==1 && connectionParameters(api,"kotlin/Unit","kotlin/ByteArray") && parcelValue(args.get(0))?"byte_array":"";
                     case "writeCharArray" -> args.size()==1 && connectionParameters(api,"kotlin/Unit","kotlin/CharArray") && parcelValue(args.get(0))?"char_array":"";
+                    case "writeStringArray" -> args.size()==1 && parcelStringArraySignature(api,true) && parcelValue(args.get(0))?"string_array":"";
+                    case "writeBundle" -> args.size()==1 && connectionParameters(api,"kotlin/Unit","android/os/Bundle") && parcelValue(args.get(0))?"bundle":"";
                     default -> "";
                 };
                 if(!addReply(ops,op))return null;

@@ -5,7 +5,7 @@ import re
 FRONTENDS={'javac','kotlin_fir_1_9_experimental','kotlin_k2_2_2_20_preview'}
 SEQUENCE='android_binder_parcel_sequence'
 TOKEN='android_binder_parcel_token'
-VALUE_OPS=frozenset({'int','string','long','float','double','boolean','int_array','long_array','float_array','double_array','boolean_array','byte_array','char_array'})
+VALUE_OPS=frozenset({'int','string','long','float','double','boolean','int_array','long_array','float_array','double_array','boolean_array','byte_array','char_array','string_array','bundle'})
 MAX_SHAPE_OPS=32
 MAX_SEQUENCE_CHARS=MAX_SHAPE_OPS*(max(map(len,VALUE_OPS|{'token','exception'}))+1)-1
 PARCEL_STATUSES=('not_linked','no_transaction_candidates','no_parcel_evidence','partial_evidence',

@@ -355,3 +355,5 @@ Levels follow existing traversal edges. Local limits 80/240 remain. A synthetic 
 - E04 FIR/K2 and mixed Binder reply first layer: existing reply filter, independent request/response shape with exception header, compiler acceptance and skills. K2 acceptance OPEN. Next: additional primitive/array serialization; Messenger and AIDL remain open.
 
 - E04 — extend request/reply shapes with Long/Float/Double/Boolean and seven primitive array pairs in javac, FIR and K2; existing UI/CLI/MCP/skills. Compiler acceptance OPEN; next: String arrays, Bundle and Parcelable (then Messenger/AIDL).
+
+- E04 — exact String[] and opaque Bundle envelope in Java/FIR/K2 request/reply; structured Bundle keys/types/nesting, classloader overloads and Parcelable remain open. Existing CLI/Desktop/MCP/Studio filters and skills. Compiler acceptance OPEN.

@@ -13,7 +13,7 @@ import android.os.*;import android.content.*;
 class C implements ServiceConnection {
  public void onServiceDisconnected(ComponentName n){}
  public void onServiceConnected(ComponentName n,IBinder binder){
-  {final byte[] bytes={1,2};final Parcel p=Parcel.obtain();final Parcel r=Parcel.obtain();p.writeInterfaceToken("demo.I");p.writeInt(2);p.writeLong(7L);p.writeFloat(1.5f);p.writeDouble(2.5);p.writeBoolean(true);p.writeIntArray(null);p.writeLongArray(null);p.writeFloatArray(null);p.writeDoubleArray(null);p.writeBooleanArray(null);p.writeByteArray(bytes);p.writeCharArray(null);binder.transact(3,p,r,0);r.readException();int x=r.readInt();String y=r.readString();long v0=r.readLong();float v1=r.readFloat();double v2=r.readDouble();boolean v3=r.readBoolean();int[] v4=r.createIntArray();long[] v5=r.createLongArray();float[] v6=r.createFloatArray();double[] v7=r.createDoubleArray();boolean[] v8=r.createBooleanArray();byte[] v9=r.createByteArray();char[] v10=r.createCharArray();p.recycle();r.recycle();}
+  {final byte[] bytes={1,2};final String[] strings={"x"};final Bundle bundle=new Bundle();final Parcel p=Parcel.obtain();final Parcel r=Parcel.obtain();p.writeInterfaceToken("demo.I");p.writeInt(2);p.writeLong(7L);p.writeFloat(1.5f);p.writeDouble(2.5);p.writeBoolean(true);p.writeIntArray(null);p.writeLongArray(null);p.writeFloatArray(null);p.writeDoubleArray(null);p.writeBooleanArray(null);p.writeByteArray(bytes);p.writeCharArray(null);p.writeStringArray(strings);p.writeBundle(bundle);binder.transact(3,p,r,0);r.readException();int x=r.readInt();String y=r.readString();long v0=r.readLong();float v1=r.readFloat();double v2=r.readDouble();boolean v3=r.readBoolean();int[] v4=r.createIntArray();long[] v5=r.createLongArray();float[] v6=r.createFloatArray();double[] v7=r.createDoubleArray();boolean[] v8=r.createBooleanArray();byte[] v9=r.createByteArray();char[] v10=r.createCharArray();String[] v11=r.createStringArray();Bundle v12=r.readBundle();p.recycle();r.recycle();}
   {final Parcel r=Parcel.obtain();final Parcel p=Parcel.obtain();binder.transact(4,p,r,0);r.readString();r.readInt();}
   {final Parcel p=Parcel.obtain();final Parcel r=Parcel.obtain();binder.transact(5,p,r,0);}
   {final Parcel p=Parcel.obtain();final Parcel r=Parcel.obtain();binder.transact(6,p,r,0);r.setDataPosition(0);r.readInt();}
@@ -24,13 +24,14 @@ class C implements ServiceConnection {
   {final Parcel p=Parcel.obtain();final Parcel r=Parcel.obtain();binder.transact(11,p,r,0);r.readInt();r.readException();}
   {final Parcel p=Parcel.obtain();final Parcel r=Parcel.obtain();binder.transact(12,p,r,0);r.recycle();r.readInt();}
   {final Parcel p=Parcel.obtain();final Parcel r=Parcel.obtain();p.writeByteArray(null,0,1);binder.transact(15,p,r,0);}
-  {final Parcel p=Parcel.obtain();final Parcel r=Parcel.obtain();binder.transact(16,p,r,0);r.readByteArray(null);}
+  {final Parcel p=Parcel.obtain();final Parcel r=Parcel.obtain();binder.transact(16,p,r,0);r.readBundle(null);}
+  {final Parcel p=Parcel.obtain();final Parcel r=Parcel.obtain();binder.transact(17,p,r,0);r.readByteArray(null);}
  }
 }
 abstract class B extends Binder {
  protected boolean onTransact(int code,Parcel data,Parcel reply,int flags){
   switch(code){
-   case 3: data.enforceInterface("demo.I");int x=data.readInt();long v0=data.readLong();float v1=data.readFloat();double v2=data.readDouble();boolean v3=data.readBoolean();int[] v4=data.createIntArray();long[] v5=data.createLongArray();float[] v6=data.createFloatArray();double[] v7=data.createDoubleArray();boolean[] v8=data.createBooleanArray();byte[] v9=data.createByteArray();char[] v10=data.createCharArray();reply.writeNoException();reply.writeInt(x);reply.writeString("a");reply.writeLong(v0);reply.writeFloat(v1);reply.writeDouble(v2);reply.writeBoolean(v3);reply.writeIntArray(v4);reply.writeLongArray(v5);reply.writeFloatArray(v6);reply.writeDoubleArray(v7);reply.writeBooleanArray(v8);reply.writeByteArray(v9);reply.writeCharArray(v10);return true;
+   case 3: data.enforceInterface("demo.I");int x=data.readInt();long v0=data.readLong();float v1=data.readFloat();double v2=data.readDouble();boolean v3=data.readBoolean();int[] v4=data.createIntArray();long[] v5=data.createLongArray();float[] v6=data.createFloatArray();double[] v7=data.createDoubleArray();boolean[] v8=data.createBooleanArray();byte[] v9=data.createByteArray();char[] v10=data.createCharArray();String[] v11=data.createStringArray();Bundle v12=data.readBundle();reply.writeNoException();reply.writeInt(x);reply.writeString("a");reply.writeLong(v0);reply.writeFloat(v1);reply.writeDouble(v2);reply.writeBoolean(v3);reply.writeIntArray(v4);reply.writeLongArray(v5);reply.writeFloatArray(v6);reply.writeDoubleArray(v7);reply.writeBooleanArray(v8);reply.writeByteArray(v9);reply.writeCharArray(v10);reply.writeStringArray(v11);reply.writeBundle(v12);return true;
    case 4: reply.writeInt(1);reply.writeString("a");return true;
    case 5: return true;
    case 6: reply.writeInt(1);return true;
@@ -40,8 +41,9 @@ abstract class B extends Binder {
    case 10: reply.writeInt(1);data.readInt();return true;
    case 11: reply.writeInt(1);reply.writeNoException();return true;
    case 12: reply.writeInt(1);reply.setDataPosition(0);return true;
-   case 15: data.readByteArray(null);return true;
+   case 15: data.readBundle(null);return true;
    case 16: reply.writeByteArray(null,0,1);return true;
+   case 17: data.readByteArray(null);return true;
    default:return false;
   }
  }
@@ -59,7 +61,8 @@ class JavaReplyTests(unittest.TestCase):
                 'android/content/ServiceConnection.java':'package android.content; import android.os.IBinder; public interface ServiceConnection {void onServiceConnected(ComponentName n,IBinder b); void onServiceDisconnected(ComponentName n);}',
                 'android/os/IBinder.java':'package android.os; public interface IBinder {boolean transact(int c,Parcel in,Parcel out,int f);}',
                 'android/os/Binder.java':'package android.os; public abstract class Binder implements IBinder {protected boolean onTransact(int c,Parcel in,Parcel out,int f){return false;}}',
-                'android/os/Parcel.java':'package android.os; public class Parcel {public static Parcel obtain(){return new Parcel();} public void writeInt(int i){} public int readInt(){return 0;} public void writeString(String s){} public String readString(){return null;} public void writeInterfaceToken(String s){} public void enforceInterface(String s){} public void setDataPosition(int p){} public void readException(){} public void writeNoException(){} public void recycle(){} public void writeLong(long v){} public long readLong(){return 0;} public void writeFloat(float v){} public float readFloat(){return 0;} public void writeDouble(double v){} public double readDouble(){return 0;} public void writeBoolean(boolean v){} public boolean readBoolean(){return false;} public void writeIntArray(int[] v){} public int[] createIntArray(){return null;} public void writeLongArray(long[] v){} public long[] createLongArray(){return null;} public void writeFloatArray(float[] v){} public float[] createFloatArray(){return null;} public void writeDoubleArray(double[] v){} public double[] createDoubleArray(){return null;} public void writeBooleanArray(boolean[] v){} public boolean[] createBooleanArray(){return null;} public void writeByteArray(byte[] v){} public void writeByteArray(byte[] v,int offset,int len){} public void readByteArray(byte[] v){} public byte[] createByteArray(){return null;} public void writeCharArray(char[] v){} public char[] createCharArray(){return null;}}',
+                'android/os/Bundle.java':'package android.os; public class Bundle {}',
+                'android/os/Parcel.java':'package android.os; public class Parcel {public static Parcel obtain(){return new Parcel();} public void writeInt(int i){} public int readInt(){return 0;} public void writeString(String s){} public String readString(){return null;} public void writeInterfaceToken(String s){} public void enforceInterface(String s){} public void setDataPosition(int p){} public void readException(){} public void writeNoException(){} public void recycle(){} public void writeLong(long v){} public long readLong(){return 0;} public void writeFloat(float v){} public float readFloat(){return 0;} public void writeDouble(double v){} public double readDouble(){return 0;} public void writeBoolean(boolean v){} public boolean readBoolean(){return false;} public void writeIntArray(int[] v){} public int[] createIntArray(){return null;} public void writeLongArray(long[] v){} public long[] createLongArray(){return null;} public void writeFloatArray(float[] v){} public float[] createFloatArray(){return null;} public void writeDoubleArray(double[] v){} public double[] createDoubleArray(){return null;} public void writeBooleanArray(boolean[] v){} public boolean[] createBooleanArray(){return null;} public void writeByteArray(byte[] v){} public void writeByteArray(byte[] v,int offset,int len){} public void readByteArray(byte[] v){} public byte[] createByteArray(){return null;} public void writeCharArray(char[] v){} public char[] createCharArray(){return null;} public void writeStringArray(String[] v){} public String[] createStringArray(){return null;} public void writeBundle(Bundle b){} public Bundle readBundle(){return null;} public Bundle readBundle(ClassLoader loader){return null;}}',
             }
             files=[]
             for rel,code in stubs.items():
@@ -73,13 +76,13 @@ class JavaReplyTests(unittest.TestCase):
             seq='android_binder_parcel_sequence';reply='android_binder_reply_sequence';code='android_binder_transaction_code'
             raw=[e for e in g['edges'] if e['kind']=='android_binder_client_call']
             cases=[n for n in g['nodes'] if n['kind']=='android_binder_transaction_case']
-            self.assertEqual(len(raw),12);self.assertEqual(len(cases),12)
-            self.assertEqual({e[code]:e[reply] for e in raw if reply in e},{3:'exception,int,string,long,float,double,boolean,int_array,long_array,float_array,double_array,boolean_array,byte_array,char_array',4:'string,int',5:'-',9:'none'})
-            self.assertEqual({n[code]:n[reply] for n in cases if reply in n},{3:'exception,int,string,long,float,double,boolean,int_array,long_array,float_array,double_array,boolean_array,byte_array,char_array',4:'int,string',5:'-',6:'int',9:'-'})
-            self.assertEqual({e[code] for e in raw if seq in e},{3,4,5,6,7,9,11,12,16})
-            self.assertFalse(any(seq in n or reply in n for n in cases if n[code] in {15,16}))
-            self.assertEqual(next(e[seq] for e in raw if e[code]==3),'token,int,long,float,double,boolean,int_array,long_array,float_array,double_array,boolean_array,byte_array,char_array')
-            self.assertEqual(next(n[seq] for n in cases if n[code]==3),'token,int,long,float,double,boolean,int_array,long_array,float_array,double_array,boolean_array,byte_array,char_array')
+            self.assertEqual(len(raw),13);self.assertEqual(len(cases),13)
+            self.assertEqual({e[code]:e[reply] for e in raw if reply in e},{3:'exception,int,string,long,float,double,boolean,int_array,long_array,float_array,double_array,boolean_array,byte_array,char_array,string_array,bundle',4:'string,int',5:'-',9:'none'})
+            self.assertEqual({n[code]:n[reply] for n in cases if reply in n},{3:'exception,int,string,long,float,double,boolean,int_array,long_array,float_array,double_array,boolean_array,byte_array,char_array,string_array,bundle',4:'int,string',5:'-',6:'int',9:'-'})
+            self.assertEqual({e[code] for e in raw if seq in e},{3,4,5,6,7,9,11,12,16,17})
+            self.assertFalse(any(seq in n or reply in n for n in cases if n[code] in {15,16,17}))
+            self.assertEqual(next(e[seq] for e in raw if e[code]==3),'token,int,long,float,double,boolean,int_array,long_array,float_array,double_array,boolean_array,byte_array,char_array,string_array,bundle')
+            self.assertEqual(next(n[seq] for n in cases if n[code]==3),'token,int,long,float,double,boolean,int_array,long_array,float_array,double_array,boolean_array,byte_array,char_array,string_array,bundle')
             by_id={n['id']:n for n in cases}
             for e in g['edges']:
                 if e['kind']=='contains' and e['target'] in by_id:self.assertEqual(e.get(reply),by_id[e['target']].get(reply))

@@ -279,7 +279,7 @@ class KotlinProtocolTests(unittest.TestCase):
         unknown=(*api[:9],'','')
         self.assertEqual(self.parse(CLEAN,case,api,empty,unknown)[-4:],[list(r) for r in (case,api,empty,unknown)])
         for bad in (case[:-1],api[:-1],(*case[:6],'token',''),(*case[:6],'int,token','demo.I'),
-                    (*api[:9],'int','demo.I'),(*api[:8],'','-',''),(*api[:9],'bundle',''),
+                    (*api[:9],'int','demo.I'),(*api[:8],'','-',''),(*api[:9],'parcelable',''),
                     (*case[:5],'0',*case[6:])):
             with self.subTest(bad=bad),self.assertRaises(ValueError):self.parse(CLEAN,bad)
         for row in (case,api):
@@ -287,13 +287,13 @@ class KotlinProtocolTests(unittest.TestCase):
             with self.assertRaises(ValueError):self.parse(('coverage','clean','1.9.0'),row,fir=False,version='1.9.0')
 
     def test_extended_binder_protocol(self):
-        seq='long,float,double,boolean,int_array,long_array,float_array,double_array,boolean_array,byte_array,char_array'
+        seq='long,float,double,boolean,int_array,long_array,float_array,double_array,boolean_array,byte_array,char_array,string_array,bundle'
         case=('binder_case','kt:A.kt:0','A.kt','3','50','3',seq,'','exception,'+seq)
         api=('binder_client','kt:A.kt:10','','A.kt','4','80','parameter_api','','3',seq,'','exception,'+seq)
         max_seq=','.join(['boolean_array']*32)
         rows=(case,api,(*case[:6],max_seq,'',max_seq))
         self.assertEqual(self.parse(CLEAN,*rows)[-len(rows):],[list(r) for r in rows])
-        for bad in ((*case[:6],max_seq+',int','',seq),(*api[:-1],max_seq+',int'),(*api[:-1],'parcelable'),(*case[:6],'string_array','',seq)):
+        for bad in ((*case[:6],max_seq+',int','',seq),(*api[:-1],max_seq+',int'),(*api[:-1],'parcelable'),(*case[:6],'object_array','',seq)):
             with self.subTest(bad=bad),self.assertRaises(ValueError):self.parse(CLEAN,bad)
 
     def test_binder_reply_protocol(self):
@@ -302,7 +302,7 @@ class KotlinProtocolTests(unittest.TestCase):
         rows=(case,api,(*case[:-1],'-'),(*api[:-1],'none'),(*api[:-1],''),case[:-1],api[:-1])
         self.assertEqual(self.parse(CLEAN,*rows)[-len(rows):],[list(r) for r in rows])
         for bad in ((*case[:-1],'none'),(*case[:-1],'int,exception'),(*api[:-1],'token'),(*api[:-1],'exception,exception'),
-                    (*case[:6],'','','-'),(*api[:9],'','','none'),(*api[:8],'','-','','-'),(*api[:-1],'bundle'),(*case,'extra')):
+                    (*case[:6],'','','-'),(*api[:9],'','','none'),(*api[:8],'','-','','-'),(*api[:-1],'parcelable'),(*case,'extra')):
             with self.subTest(bad=bad),self.assertRaises(ValueError):self.parse(CLEAN,bad)
         for row in (case,api):
             with self.assertRaises(ValueError):self.parse(PARTIAL,row)

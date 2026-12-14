@@ -285,6 +285,8 @@ public class JavaGraph {
                     case "createBooleanArray()[Z"->"boolean_array";
                     case "createByteArray()[B"->"byte_array";
                     case "createCharArray()[C"->"char_array";
+                    case "createStringArray()[Ljava/lang/String;"->"string_array";
+                    case "readBundle()Landroid/os/Bundle;"->"bundle";
                     case "readException()V"->stmt instanceof ExpressionStatementTree?"exception":"";default->"";};
                 if(!addReply(ops,op))return "";
             }
@@ -337,7 +339,9 @@ public class JavaGraph {
                         case "writeDoubleArray([D)V"->"double_array";
                         case "writeBooleanArray([Z)V"->"boolean_array";
                         case "writeByteArray([B)V"->"byte_array";
-                        case "writeCharArray([C)V"->"char_array";default->"";};
+                        case "writeCharArray([C)V"->"char_array";
+                        case "writeStringArray([Ljava/lang/String;)V"->"string_array";
+                        case "writeBundle(Landroid/os/Bundle;)V"->"bundle";default->"";};
                     if(op.isEmpty() || !parcelValue(arg) || !shape.add(op,""))return null;
                 }
             }
@@ -372,7 +376,9 @@ public class JavaGraph {
                     case "createDoubleArray()[D"->"double_array";
                     case "createBooleanArray()[Z"->"boolean_array";
                     case "createByteArray()[B"->"byte_array";
-                    case "createCharArray()[C"->"char_array";default->"";};
+                    case "createCharArray()[C"->"char_array";
+                    case "createStringArray()[Ljava/lang/String;"->"string_array";
+                    case "readBundle()Landroid/os/Bundle;"->"bundle";default->"";};
                         if(op.isEmpty() || !call.getArguments().isEmpty() || !shape.add(op,""))return null;
                     }
                 } else if(parcelReceiver(path,reply) && stmt instanceof ExpressionStatementTree) {
@@ -389,7 +395,9 @@ public class JavaGraph {
                         case "writeDoubleArray([D)V"->"double_array";
                         case "writeBooleanArray([Z)V"->"boolean_array";
                         case "writeByteArray([B)V"->"byte_array";
-                        case "writeCharArray([C)V"->"char_array";default->"";};
+                        case "writeCharArray([C)V"->"char_array";
+                        case "writeStringArray([Ljava/lang/String;)V"->"string_array";
+                        case "writeBundle(Landroid/os/Bundle;)V"->"bundle";default->"";};
                     if(op.equals("exception")) {if(!call.getArguments().isEmpty())return null;}
                     else if(call.getArguments().size()!=1 || !parcelValue(new TreePath(path,call.getArguments().get(0))))return null;
                     if(!addReply(ops,op))return null;

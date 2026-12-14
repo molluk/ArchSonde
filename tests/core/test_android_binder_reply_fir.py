@@ -18,7 +18,7 @@ class MixedReplyTests(unittest.TestCase):
                     self.assertEqual(es[0]['android_binder_reply_server_sequence'],'exception,int,string')
 
     def test_extended_every_pair(self):
-        seq='exception,long,float,double,boolean,int_array,long_array,float_array,double_array,boolean_array,byte_array,char_array'
+        seq='exception,long,float,double,boolean,int_array,long_array,float_array,double_array,boolean_array,byte_array,char_array,string_array,bundle'
         for c in ('javac',*FIR):
             for s in ('javac',*FIR):
                 with self.subTest(client=c,server=s):

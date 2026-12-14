@@ -15,13 +15,13 @@ def exchange(c='exception,int,string',s='exception,int,string',g=None):
 
 class ReplyTests(unittest.TestCase):
     def test_validation(self):
-        for seq in ('none','token','int,exception','exception,exception','bundle','int,',','.join(['string']*33),None):
+        for seq in ('none','token','int,exception','exception,exception','parcelable','int,',','.join(['string']*33),None):
             with self.subTest(seq=seq),self.assertRaises(ValueError):reply_fields(seq)
         self.assertEqual(reply_fields('none',client=True),{'android_binder_reply_sequence':'none'})
         self.assertEqual(reply_fields(''),{})
 
     def test_extended_shapes_and_budget(self):
-        seq='exception,long,float,double,boolean,int_array,long_array,float_array,double_array,boolean_array,byte_array,char_array'
+        seq='exception,long,float,double,boolean,int_array,long_array,float_array,double_array,boolean_array,byte_array,char_array,string_array,bundle'
         self.assertEqual(reply_fields(seq)['android_binder_reply_sequence'],seq)
         max_seq=','.join(['boolean_array']*32)
         self.assertEqual(reply_fields(max_seq)['android_binder_reply_sequence'],max_seq)
