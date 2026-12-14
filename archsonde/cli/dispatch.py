@@ -21,6 +21,8 @@ from archsonde.bytecode.native import native_graph
 from archsonde.bytecode.android_native import android_jni_graph
 from archsonde.bytecode.mapping import annotate_mapping
 from archsonde.integrations.remote import remote_tree
+from archsonde.integrations.git_history import file_history
+from archsonde.ui.git_history import render_history
 from archsonde.core.compare import compare, load_graph
 from archsonde.core.build_evidence import load_build_evidence
 from archsonde.gradle.capture_build_evidence import capture_build_evidence
@@ -216,6 +218,11 @@ def main(argv=None) -> int:
         elif args.command == "toolchains":
             overrides = dict(item.split("=", 1) for item in args.tool)
             result = inventory(args.probe, overrides, args.kotlin_home)
+        elif args.command == "file-history":
+            result = file_history(args.path, args.file, args.ref, args.limit)
+            if args.html:
+                emit_result(render_history(result,tr,language),args.output,html=True)
+                return 0
         elif args.command == "workspace-create":
             session = make_session(read_json(args.manifest), args.manifest.parent)
             destination = args.output or default_sessions_dir() / (session["name"] + ".json")
