@@ -50,7 +50,7 @@ class ServiceTests(unittest.TestCase):
     def test_renamed(self):
         g=fixture();g['nodes'][5]['kotlin_is_suspend']=True;g['nodes'][6]['kotlin_jvm_name_annotation']='different';self.assertEqual(outcome(g),('no_direct_handler',set()))
 
-def test_binding_does_not_mix_started_handlers(self):
+    def test_binding_does_not_mix_started_handlers(self):
         g=fixture('bindService');g['nodes'][0]['android_binding_flags']='BIND_AUTO_CREATE'
         self.assertEqual(outcome(g),('handler_candidates',{'onBind','onCreate'}))
         g['nodes'][0]['android_binding_flags']='0'

@@ -93,7 +93,7 @@ class IntentFlowTests(unittest.TestCase):
             g['nodes'][1]['jvm_name']='startActivity'
             self.assertEqual(attach_dispatch_senders(g)['nodes'][-1]['android_flow_status'],'unmatched_dispatch')
 
-def test_bound_service_classic_and_assignment(self):
+    def test_bound_service_classic_and_assignment(self):
         for call in ('bindService(i, connection, Context.BIND_AUTO_CREATE)',
                      'val bound = context.bindService(i, this.connection, Context.BIND_AUTO_CREATE or Context.BIND_IMPORTANT)',
                      'bound = bindService(i, connection, 0)'):
