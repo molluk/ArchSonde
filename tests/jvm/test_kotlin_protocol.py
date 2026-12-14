@@ -271,3 +271,17 @@ class KotlinProtocolTests(unittest.TestCase):
         for row in (handler,case,api):
             with self.assertRaises(ValueError):self.parse(PARTIAL,row)
             with self.assertRaises(ValueError):self.parse(('coverage','clean','1.9.0'),row,fir=False,version='1.9.0')
+
+    def test_binder_parcel_protocol(self):
+        case=('binder_case','kt:A.kt:0','A.kt','3','50','3','token,int,string','demo.I')
+        api=('binder_client','kt:A.kt:10','','A.kt','4','80','parameter_api','','3','token,int,string','demo.I')
+        empty=(*case[:6],'-','')
+        unknown=(*api[:9],'','')
+        self.assertEqual(self.parse(CLEAN,case,api,empty,unknown)[-4:],[list(r) for r in (case,api,empty,unknown)])
+        for bad in (case[:-1],api[:-1],(*case[:6],'token',''),(*case[:6],'int,token','demo.I'),
+                    (*api[:9],'int','demo.I'),(*api[:8],'','-',''),(*api[:9],'long',''),
+                    (*case[:5],'0',*case[6:])):
+            with self.subTest(bad=bad),self.assertRaises(ValueError):self.parse(CLEAN,bad)
+        for row in (case,api):
+            with self.assertRaises(ValueError):self.parse(PARTIAL,row)
+            with self.assertRaises(ValueError):self.parse(('coverage','clean','1.9.0'),row,fir=False,version='1.9.0')
