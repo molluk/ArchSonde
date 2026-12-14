@@ -9,6 +9,8 @@ import re
 COMMANDS = (
     ('scan', 'project', 'scan', 'cli_scan'),
     ('file-history', 'project', 'file-history', 'cli_file_history'),
+    ('commit-files', 'project', 'commit-files', 'cli_commit_files'),
+    ('commit-file-list', 'graph', 'commit-file-list', 'cli_commit_file_list'),
     ('file-diff', 'project', 'file-diff', 'cli_file_diff'),
     ('file-blame', 'project', 'file-blame', 'cli_file_blame'),
     ('file-blame-ranges', 'graph', 'file-blame-ranges', 'cli_file_blame_ranges'),
@@ -92,7 +94,7 @@ class HintParser(argparse.ArgumentParser):
 def arguments(parser, command, tr):
     """Аргументы регистрируются один раз логически и доступны во всех алиасах."""
     add = parser.add_argument
-    if command in {'file-blame', 'file-blame-ranges', 'file-diff', 'file-diff-hunks', 'file-history', 'file-commits', 'scan', 'gradle', 'java', 'binary', 'jvm', 'build', 'remote-tree', 'compare', 'neighbors', 'hierarchy', 'audit', 'android-requests', 'android-intent-fields', 'android-dispatches', 'android-contract-review', 'android-provider-requests', 'studio', 'workspace-view', 'workspace-studio', 'logs-analyze', 'logs-studio', 'logs-report', 'mapping', 'kotlin', 'merge', 'classpath', 'jni', 'android-jni', 'capture-build-evidence', 'prepare-build-evidence', 'demo', 'explore'}:
+    if command in {'commit-files', 'commit-file-list', 'file-blame', 'file-blame-ranges', 'file-diff', 'file-diff-hunks', 'file-history', 'file-commits', 'scan', 'gradle', 'java', 'binary', 'jvm', 'build', 'remote-tree', 'compare', 'neighbors', 'hierarchy', 'audit', 'android-requests', 'android-intent-fields', 'android-dispatches', 'android-contract-review', 'android-provider-requests', 'studio', 'workspace-view', 'workspace-studio', 'logs-analyze', 'logs-studio', 'logs-report', 'mapping', 'kotlin', 'merge', 'classpath', 'jni', 'android-jni', 'capture-build-evidence', 'prepare-build-evidence', 'demo', 'explore'}:
         add('--output', type=Path, help=tr('cli_output_file'))
     if command == 'file-commits':
         add('graph',type=Path,help=tr('cli_graph_file'))
@@ -100,6 +102,18 @@ def arguments(parser, command, tr):
         add('--query',help=tr('cli_history_query'))
         add('--limit',type=int,default=10,help=tr('cli_limit'))
         add('--offset',type=int,default=0,help=tr('cli_audit_offset'))
+    if command == 'commit-files':
+        add('path', type=Path, help=tr('cli_history_repo'))
+        add('--ref', default='HEAD', help=tr('cli_history_ref'))
+        add('--parent', type=int, help=tr('cli_commit_parent'))
+        add('--limit', type=int, default=500, help=tr('cli_commit_file_limit'))
+        add('--html', action='store_true', help=tr('cli_commit_files_html'))
+    if command == 'commit-file-list':
+        add('graph', type=Path, help=tr('cli_graph_file'))
+        add('--status', choices=['all','A','M','D','R','T'], default='all', help=tr('cli_commit_file_status'))
+        add('--query', help=tr('cli_commit_file_query'))
+        add('--limit', type=int, default=10, help=tr('cli_limit'))
+        add('--offset', type=int, default=0, help=tr('cli_audit_offset'))
     if command == 'file-blame':
         add('path', type=Path, help=tr('cli_history_repo'))
         add('file', help=tr('cli_history_file'))
