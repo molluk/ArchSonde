@@ -271,3 +271,6 @@ Levels follow existing traversal edges. Local limits 80/240 remain. A synthetic 
 
 ### E03/E06 — route-scoped Extras review
 - On-demand `graph android-contract-review` / MCP `review_android_dispatch` for one dispatch. Ordered last write/removal, unique receiver component and direct lifecycle entries, bounded same-project method reachability and type review signals with exact source-node IDs. No runtime proof, mandatory-key inference or receiver object binding. CLI/desktop and skill parity; dedicated Studio review panel pending. 12 isolated core tests passed, integration acceptance open. Next: expand supported flow and receiver provenance, add Studio review navigation and test real applications.
+
+### E04 — ContentProvider authority candidates
+- First phase: direct ContentResolver URI arguments, exact literal authority matches (including semicolon-separated declarations), unique qualified API/parse in the same method, candidate cross-project edges and CLI/MCP/Studio metadata. No request payload or URI path in new nodes, no effective manifest, URI grants, permission, provider handler or runtime proof. References: Android Content provider basics and ContentResolver API. Service/IPC and dynamic URI flow remain planned. Skill parity maintained; acceptance open.
