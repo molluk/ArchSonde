@@ -8,6 +8,7 @@ import subprocess
 import tempfile
 from archsonde.jvm.classpath import prepare_classpath
 from archsonde.core.android_binder_parcel import parcel_fields
+from archsonde.core.android_binder_reply import reply_fields
 from archsonde.jvm.source_scope import prepare_source_scope, source_walk, check_classpath_scope
 
 MAX_FILES = 1500
@@ -111,10 +112,13 @@ def java_graph(root: Path, java_executable: Path | None = None, class_dirs=(), l
                         add(key, kind, name, path, **extra)
                         edge(parent or 'file:' + path, key, 'contains', path, line=int(line))
                     elif kind == 'binder_case':
-                        if len(fields) not in {6,8}:
+                        if len(fields) not in {6,8,9}:
                             raise ValueError('Invalid Java Binder case record size')
                         _,source,path,line,offset,number=fields[:6]
-                        shape=parcel_fields(*fields[6:]) if len(fields)==8 else {}
+                        shape=parcel_fields(*fields[6:8]) if len(fields)>=8 else {}
+                        reply=reply_fields(fields[8]) if len(fields)==9 else {}
+                        if reply and not shape:
+                            raise ValueError('Reply shape requires request shape')
                         m=by_id.get(source,{})
                         if (not clean or m.get('kind')!='method' or m.get('name')!='onTransact'
                                 or m.get('path')!=path or m.get('jvm_signature')!='(ILandroid/os/Parcel;Landroid/os/Parcel;I)Z'
@@ -125,14 +129,17 @@ def java_graph(root: Path, java_executable: Path | None = None, class_dirs=(), l
                         key=f'binder-case:{path}:{offset}'
                         if key in by_id:
                             raise ValueError('Duplicate Java Binder transaction case')
-                        extra=dict(line=int(line),offset=int(offset),android_binder_transaction_code=int(number),**shape)
+                        extra=dict(line=int(line),offset=int(offset),android_binder_transaction_code=int(number),**shape,**reply)
                         add(key,'android_binder_transaction_case',f'case {number}',path,'resolved',**extra)
                         edge(source,key,'contains',path,'resolved',resolution='javac_transaction_case_label',**extra)
                     elif kind == 'binder_client':
-                        if len(fields) not in {9,11}:
+                        if len(fields) not in {9,11,12}:
                             raise ValueError('Invalid Java Binder client record size')
                         _,source,target,path,line,offset,mode,cast,number=fields[:9]
-                        shape=parcel_fields(*fields[9:]) if len(fields)==11 else {}
+                        shape=parcel_fields(*fields[9:11]) if len(fields)>=11 else {}
+                        reply=reply_fields(fields[11],client=True) if len(fields)==12 else {}
+                        if reply and not shape:
+                            raise ValueError('Reply shape requires request shape')
                         if shape and not number:
                             raise ValueError('Parcel shape requires transaction code')
                         m=by_id.get(source,{})
@@ -155,7 +162,7 @@ def java_graph(root: Path, java_executable: Path | None = None, class_dirs=(), l
                             extra['android_binder_transaction_code']=int(number)
                         if not diagnostics:
                             edge(source,target,'android_binder_client_call',path,'resolved',line=int(line),offset=int(offset),
-                                 android_binder_client_mode=mode,android_binder_cast_descriptor=cast,**extra,**shape)
+                                 android_binder_client_mode=mode,android_binder_cast_descriptor=cast,**extra,**shape,**reply)
                     elif kind == 'binder_return':
                         _,source,target,path,line,offset,value=fields
                         m=by_id.get(source,{})

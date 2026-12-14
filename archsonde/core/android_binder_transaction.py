@@ -3,6 +3,7 @@
 from collections import Counter, defaultdict
 from archsonde.core.android_chain import class_descriptor
 from archsonde.core.android_binder_parcel import compare_parcel, parcel_summary
+from archsonde.core.android_binder_reply import compare_reply, reply_summary
 
 FIR={'kotlin_fir_1_9_experimental','kotlin_k2_2_2_20_preview'}
 TRANSACT_SIGNATURE='(ILandroid/os/Parcel;Landroid/os/Parcel;I)Z'
@@ -124,23 +125,28 @@ def attach_binder_transactions(graph,max_edges=100000):
         if not pairs:return ('ambiguous_case' if ambiguous else 'unmatched_code'),[]
         return ('transaction_candidates' if len(pairs)==len(tx) else 'partial_candidates'),pairs
 
-    counts=Counter();parcel_counts=Counter()
+    counts=Counter();parcel_counts=Counter();reply_counts=Counter()
     for n in nodes.values():
         if n.get('kind')!='android_intent_dispatch' or n.get('android_dispatch_operation')!='bindService':continue
         status,pairs=candidates(n)
         if len(edges)+len(pairs)>max_edges and pairs:status,pairs='budget_exceeded',[]
-        comparisons=[]
+        comparisons=[];replies=[]
         for site,case,raw_site,label in pairs:
             parcel=compare_parcel(site,raw_site,case,label)
             comparisons.append(parcel['android_binder_parcel_status'])
+            reply=compare_reply(site,raw_site,case,label)
+            replies.append(reply['android_binder_reply_status'])
             edges.append(dict(source=n['id'],target=case['id'],kind='interaction_android_binder_transaction',
                               evidence='inferred',analyzer='workspace_android_binder_transaction',
-                              resolution='same_returned_binder_constant_code_candidate',**parcel,
+                              resolution='same_returned_binder_constant_code_candidate',**parcel,**reply,
                               **{k:site[k] for k in ('path','line','offset','android_binder_transaction_code','offset_unit') if k in site}))
         n.update(android_binder_transaction_status=status,android_binder_transaction_count=len(pairs))
         n.update(parcel_summary(status,comparisons))
         parcel_counts[n['android_binder_parcel_status']]+=1
+        n.update(reply_summary(status,replies))
+        reply_counts[n['android_binder_reply_status']]+=1
         counts[status]+=1
     return dict(graph,nodes=list(nodes.values()),edges=edges,android_binder_transaction_links=dict(sorted(counts.items())),
                 android_binder_parcel_links=dict(sorted(parcel_counts.items())),
-                limitations=[*graph.get('limitations',[]),'Java/FIR transaction-code candidates: direct IBinder.transact with supported int literal/constant and direct switch/when on the code of an exact onTransact override on the returned Binder class; no runtime delivery, case execution, fallthrough, permission or Parcel compatibility proof; Java/FIR Parcel comparison is a bounded straight-line request shape candidate, not a full wire contract'])
+                android_binder_reply_links=dict(sorted(reply_counts.items())),
+                limitations=[*graph.get('limitations',[]),'Java/FIR transaction-code candidates: direct IBinder.transact with supported int literal/constant and direct switch/when on the code of an exact onTransact override on the returned Binder class; no runtime delivery, case execution, fallthrough, permission or Parcel compatibility proof; Java/FIR Parcel comparison is a bounded straight-line request shape candidate, not a full wire contract; Java reply comparison requires a closed response sequence, not exception delivery or full compatibility'])

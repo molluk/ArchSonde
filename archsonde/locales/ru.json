@@ -2,6 +2,11 @@
     "locale": "ru",
     "name": "Русский",
     "strings": {
+        "cli_android_binder_reply_status": "Статус ответа Binder",
+        "studio_android_binder_reply_status": "Статус ответа Binder",
+        "studio_android_binder_reply_match_count": "Места совпадения ответа",
+        "studio_android_binder_reply_mismatch_count": "Места расхождения ответа",
+        "studio_android_binder_reply_sequence": "Последовательность операций ответа",
         "cli_android_binder_parcel_status": "Статус контракта Parcel",
         "studio_android_binder_parcel_status": "Статус контракта Parcel",
         "studio_android_binder_parcel_match_count": "Места совпадения Parcel",

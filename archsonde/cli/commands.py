@@ -253,6 +253,7 @@ def arguments(parser, command, tr):
         add('--offset', type=int, default=0, help=tr('cli_audit_offset'))
     if command == 'android-dispatches':
         add('--operation', choices=['all','startActivity','startService','startForegroundService','stopService','bindService','unbindService'], default='all', help=tr('cli_android_dispatch_operation'))
+        add('--binder-reply-status', choices=['all','not_linked','no_transaction_candidates','no_reply_evidence','partial_evidence','not_requested','match_candidates','mismatch_candidates'], default='all', help=tr('cli_android_binder_reply_status'))
         add('--binder-parcel-status', choices=['all','not_linked','no_transaction_candidates','no_parcel_evidence','partial_evidence','match_candidates','mismatch_candidates'], default='all', help=tr('cli_android_binder_parcel_status'))
         add('--binder-transaction-status', choices=['all','not_linked','unverified_client','no_transaction_calls','no_constant_code','unverified_server','no_case_evidence','unverified_case','ambiguous_case','unmatched_code','budget_exceeded','partial_candidates','transaction_candidates'], default='all', help=tr('cli_android_binder_transaction_status'))
         add('--binder-client-status', choices=['all','not_linked','unverified_callback','ambiguous_callback','no_client_evidence','unverified_call','ambiguous_call','budget_exceeded','client_call_candidates'], default='all', help=tr('cli_android_binder_client_status'))

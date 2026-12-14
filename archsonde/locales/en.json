@@ -2,6 +2,11 @@
     "locale": "en",
     "name": "English",
     "strings": {
+        "cli_android_binder_reply_status": "Binder reply status",
+        "studio_android_binder_reply_status": "Binder reply status",
+        "studio_android_binder_reply_match_count": "Matching reply call sites",
+        "studio_android_binder_reply_mismatch_count": "Reply mismatch call sites",
+        "studio_android_binder_reply_sequence": "Reply operation sequence",
         "cli_android_binder_parcel_status": "Parcel contract status",
         "studio_android_binder_parcel_status": "Parcel contract status",
         "studio_android_binder_parcel_match_count": "Matching Parcel call sites",

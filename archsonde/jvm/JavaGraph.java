@@ -238,42 +238,80 @@ public class JavaGraph {
             if(statement.getLeaf() instanceof VariableTree v && v.getInitializer()!=null)return unparen(new TreePath(statement,v.getInitializer()));
             return null;
         }
-        ParcelShape clientParcel(MethodInvocationTree tx) {
-            // Require the exact transaction as a statement and a fresh final local Parcel in the same block.
+        record ParcelExchange(ParcelShape request,String reply) {}
+        boolean freshParcel(TreePath blockPath,StatementTree stmt,VariableElement slot) {
+            if (!(stmt instanceof VariableTree v) || !slot.equals(trees.getElement(new TreePath(blockPath,v))))return false;
+            var init=parcelStatement(new TreePath(blockPath,v));
+            return init!=null && parcelCall(init)!=null && parcelSignature(init).equals("obtain()Landroid/os/Parcel;")
+                    && ((ExecutableElement)trees.getElement(init)).getModifiers().contains(Modifier.STATIC)
+                    && ((MethodInvocationTree)init.getLeaf()).getMethodSelect() instanceof MemberSelectTree factory
+                    && trees.getElement(new TreePath(new TreePath(init,factory),factory.getExpression())) instanceof TypeElement;
+        }
+        VariableElement parcelLocal(TreePath path) {
+            return path.getLeaf() instanceof IdentifierTree && trees.getElement(path) instanceof VariableElement slot
+                    && slot.getKind()==ElementKind.LOCAL_VARIABLE && slot.getModifiers().contains(Modifier.FINAL)
+                    && descriptor(slot.asType(),types,elements).equals("Landroid/os/Parcel;") ? slot : null;
+        }
+        boolean addReply(List<String> ops,String op) {
+            if(op.isEmpty() || ops.size()>=32 || (op.equals("exception") && !ops.isEmpty()))return false;
+            ops.add(op);return true;
+        }
+        String replySequence(List<String> ops) {return ops.isEmpty()?"-":String.join(",",ops);}
+        String clientReply(TreePath blockPath,List<? extends StatementTree> statements,int end,VariableElement data,VariableElement reply) {
+            // Require a closed suffix; recycle is optional but terminal. No cursor changes or escaping aliases.
+            if(statements.size()-end>35)return "";
+            var ops=new ArrayList<String>();boolean cleanup=false;
+            var recycled=new HashSet<VariableElement>();
+            for(int i=end+1;i<statements.size();i++) {
+                var stmt=statements.get(i);var path=parcelStatement(new TreePath(blockPath,stmt));
+                var call=path==null?null:parcelCall(path);
+                if(call==null || !call.getArguments().isEmpty())return "";
+                String sig=parcelSignature(path);
+                if(sig.equals("recycle()V") && stmt instanceof ExpressionStatementTree) {
+                    var slot=parcelReceiver(path,reply)?reply:parcelReceiver(path,data)?data:null;
+                    if(slot==null || !recycled.add(slot))return "";
+                    cleanup=true;continue;
+                }
+                if(cleanup || !parcelReceiver(path,reply))return "";
+                String op=switch(sig){case "readInt()I"->"int";case "readString()Ljava/lang/String;"->"string";
+                    case "readException()V"->stmt instanceof ExpressionStatementTree?"exception":"";default->"";};
+                if(!addReply(ops,op))return "";
+            }
+            return replySequence(ops);
+        }
+        ParcelExchange clientParcel(MethodInvocationTree tx) {
             var path=getCurrentPath();var statement=path.getParentPath();
             if(!(statement.getLeaf() instanceof ExpressionStatementTree e) || e.getExpression()!=tx
                     || !(statement.getParentPath().getLeaf() instanceof BlockTree block)
-                    || tx.getArguments().size()!=4) return null;
+                    || tx.getArguments().size()!=4)return null;
             var code=unparen(new TreePath(path,tx.getArguments().get(0)));
             if (!(code.getLeaf() instanceof LiteralTree) && !(code.getLeaf() instanceof IdentifierTree)
                     && !(code.getLeaf() instanceof MemberSelectTree select
-                        && trees.getElement(new TreePath(code,select.getExpression())) instanceof TypeElement)) return null;
-            var data=unparen(new TreePath(path,tx.getArguments().get(1)));
-            var reply=unparen(new TreePath(path,tx.getArguments().get(2)));
+                        && trees.getElement(new TreePath(code,select.getExpression())) instanceof TypeElement))return null;
+            var data=parcelLocal(unparen(new TreePath(path,tx.getArguments().get(1))));
+            var replyPath=unparen(new TreePath(path,tx.getArguments().get(2)));
+            boolean noReply=replyPath.getLeaf().getKind()==Tree.Kind.NULL_LITERAL;
+            var reply=noReply?null:parcelLocal(replyPath);
             var flags=unparen(new TreePath(path,tx.getArguments().get(3)));
-            if(!(data.getLeaf() instanceof IdentifierTree) || !(trees.getElement(data) instanceof VariableElement slot)
-                    || slot.getKind()!=ElementKind.LOCAL_VARIABLE || !slot.getModifiers().contains(Modifier.FINAL)
-                    || !descriptor(slot.asType(),types,elements).equals("Landroid/os/Parcel;")
-                    || reply.getLeaf().getKind()!=Tree.Kind.NULL_LITERAL
-                    || !(flags.getLeaf() instanceof LiteralTree lit) || !Set.of(0,1).contains(lit.getValue())) return null;
-            var statements=block.getStatements();int end=statements.indexOf(e),begin=-1;
+            if(data==null || (!noReply && (reply==null || data.equals(reply)))
+                    || !(flags.getLeaf() instanceof LiteralTree lit)
+                    || !(noReply?Set.of(0,1):Set.of(0)).contains(lit.getValue()))return null;
+            var statements=block.getStatements();int end=statements.indexOf(e),begin=-1,replyBegin=-1;
             var blockPath=statement.getParentPath();
-            for(int i=0;i<end;i++) if(statements.get(i) instanceof VariableTree v
-                    && slot.equals(trees.getElement(new TreePath(blockPath,v)))) {begin=i;break;}
-            if(begin<0 || end-begin>33)return null;
-            var init=parcelStatement(new TreePath(blockPath,statements.get(begin)));
-            if(init==null || parcelCall(init)==null || !parcelSignature(init).equals("obtain()Landroid/os/Parcel;")
-                    || !((ExecutableElement)trees.getElement(init)).getModifiers().contains(Modifier.STATIC)
-                    || !(((MethodInvocationTree)init.getLeaf()).getMethodSelect() instanceof MemberSelectTree factory)
-                    || !(trees.getElement(new TreePath(new TreePath(init,factory),factory.getExpression())) instanceof TypeElement)) return null;
+            for(int i=0;i<end;i++) {
+                if(freshParcel(blockPath,statements.get(i),data))begin=i;
+                if(!noReply && freshParcel(blockPath,statements.get(i),reply))replyBegin=i;
+            }
+            if(begin<0 || (!noReply && (replyBegin<0 || Math.abs(begin-replyBegin)!=1)))return null;
+            int first=noReply?begin:Math.max(begin,replyBegin);
+            if(end-first>33)return null;
             var shape=new ParcelShape();
-            for(int i=begin+1;i<end;i++) {
+            for(int i=first+1;i<end;i++) {
                 if(!(statements.get(i) instanceof ExpressionStatementTree))return null;
                 var write=parcelStatement(new TreePath(blockPath,statements.get(i)));
                 var call=write==null?null:parcelCall(write);
-                if(call==null || !parcelReceiver(write,slot) || call.getArguments().size()!=1)return null;
-                var arg=new TreePath(write,call.getArguments().get(0));
-                String sig=parcelSignature(write);
+                if(call==null || !parcelReceiver(write,data) || call.getArguments().size()!=1)return null;
+                var arg=new TreePath(write,call.getArguments().get(0));String sig=parcelSignature(write);
                 if(sig.equals("writeInterfaceToken(Ljava/lang/String;)V")) {
                     if(!shape.add("token",parcelToken(arg)))return null;
                 } else {
@@ -281,32 +319,39 @@ public class JavaGraph {
                     if(op.isEmpty() || !parcelValue(arg) || !shape.add(op,""))return null;
                 }
             }
-            return shape;
+            return new ParcelExchange(shape,noReply?"none":clientReply(blockPath,statements,end,data,reply));
         }
-        ParcelShape serverParcel(TreePath casePath,CaseTree c,VariableElement slot) {
-            // No fallthrough or statements after the supported read sequence except a literal return.
+        ParcelExchange serverParcel(TreePath casePath,CaseTree c,VariableElement data,VariableElement reply) {
             List<? extends StatementTree> statements;TreePath parent=casePath;
             if(c.getCaseKind()==CaseTree.CaseKind.RULE && c.getBody() instanceof BlockTree block) {
                 statements=block.getStatements();parent=new TreePath(casePath,block);
             } else if(c.getCaseKind()==CaseTree.CaseKind.STATEMENT)statements=c.getStatements();
             else return null;
-            if(statements.isEmpty() || statements.size()>33
+            if(statements.isEmpty() || statements.size()>65
                     || !(statements.get(statements.size()-1) instanceof ReturnTree ret)
-                    || !(ret.getExpression() instanceof LiteralTree literal) || !(literal.getValue() instanceof Boolean))return null;
-            var shape=new ParcelShape();
+                    || !(ret.getExpression() instanceof LiteralTree literal) || !(literal.getValue() instanceof Boolean success))return null;
+            var shape=new ParcelShape();var ops=new ArrayList<String>();boolean writing=false;
             for(int i=0;i<statements.size()-1;i++) {
-                var stmt=statements.get(i);
-                var read=parcelStatement(new TreePath(parent,stmt));var call=read==null?null:parcelCall(read);
-                if(call==null || !parcelReceiver(read,slot))return null;
-                String sig=parcelSignature(read);
-                if(sig.equals("enforceInterface(Ljava/lang/String;)V") && stmt instanceof ExpressionStatementTree && call.getArguments().size()==1) {
-                    if(!shape.add("token",parcelToken(new TreePath(read,call.getArguments().get(0)))))return null;
-                } else {
-                    String op=switch(sig){case "readInt()I"->"int";case "readString()Ljava/lang/String;"->"string";default->"";};
-                    if(op.isEmpty() || !call.getArguments().isEmpty() || !shape.add(op,""))return null;
-                }
+                var stmt=statements.get(i);var path=parcelStatement(new TreePath(parent,stmt));var call=path==null?null:parcelCall(path);
+                if(call==null)return null;
+                String sig=parcelSignature(path);
+                if(!writing && parcelReceiver(path,data)) {
+                    if(sig.equals("enforceInterface(Ljava/lang/String;)V") && stmt instanceof ExpressionStatementTree && call.getArguments().size()==1) {
+                        if(!shape.add("token",parcelToken(new TreePath(path,call.getArguments().get(0)))))return null;
+                    } else {
+                        String op=switch(sig){case "readInt()I"->"int";case "readString()Ljava/lang/String;"->"string";default->"";};
+                        if(op.isEmpty() || !call.getArguments().isEmpty() || !shape.add(op,""))return null;
+                    }
+                } else if(parcelReceiver(path,reply) && stmt instanceof ExpressionStatementTree) {
+                    writing=true;
+                    String op=switch(sig){case "writeNoException()V"->"exception";case "writeInt(I)V"->"int";
+                        case "writeString(Ljava/lang/String;)V"->"string";default->"";};
+                    if(op.equals("exception")) {if(!call.getArguments().isEmpty())return null;}
+                    else if(call.getArguments().size()!=1 || !parcelValue(new TreePath(path,call.getArguments().get(0))))return null;
+                    if(!addReply(ops,op))return null;
+                } else return null;
             }
-            return shape;
+            return new ParcelExchange(shape,success?replySequence(ops):"");
         }
         // Only int literals and compiler-resolved constant variables, not arbitrary expressions.
         String transactionCode(TreePath path) {
@@ -341,8 +386,8 @@ public class JavaGraph {
                     if (!real(label)) continue;
                     String code=transactionCode(new TreePath(casePath,label));
                     if (!code.isEmpty()) {
-                        var shape=serverParcel(casePath,c,m.getParameters().get(1));
-                        emit("binder_case",method,file,line(label),Long.toString(start(label)),code,shape==null?"":shape.sequence(),shape==null?"":shape.token);
+                        var shape=serverParcel(casePath,c,m.getParameters().get(1),m.getParameters().get(2));
+                        emit("binder_case",method,file,line(label),Long.toString(start(label)),code,shape==null?"":shape.request().sequence(),shape==null?"":shape.request().token,shape==null?"":shape.reply());
                     }
                 }
             }
@@ -391,7 +436,7 @@ public class JavaGraph {
             String code=mode.equals("parameter_api") && member.equals("transact")
                     ? transactionCode(new TreePath(getCurrentPath(),node.getArguments().get(0))) : "";
             var shape=code.isEmpty()?null:clientParcel(node);
-            emit("binder_client",method,id,file,line(node),Long.toString(start(node)),mode,cast,code,shape==null?"":shape.sequence(),shape==null?"":shape.token);
+            emit("binder_client",method,id,file,line(node),Long.toString(start(node)),mode,cast,code,shape==null?"":shape.request().sequence(),shape==null?"":shape.request().token,shape==null?"":shape.reply());
         }
         void call(Tree node, String label) {
             if (!calls || method.isEmpty() || !real(node)) return;
