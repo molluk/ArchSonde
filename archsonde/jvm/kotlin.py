@@ -183,6 +183,19 @@ def kotlin_graph(root, kotlin_home=None, java_executable=None, class_dirs=(), *,
                         if log_owner_candidate: extra['log_owner_candidate'] = log_owner_candidate
                         add(key,kind,name,path,**extra)
                         edge(parent,key,'contains',path,line=int(line))
+                    elif kind == 'binder_client':
+                        _,source,target,path,line,offset,mode,cast=values
+                        if mode=='parameter_api':
+                            target=f'kt-ref:{path}:{offset}'
+                        method,callee=by_id.get(source,{}),by_id.get(target,{})
+                        if (path not in allowed or method.get('path')!=path or method.get('kind')!='method'
+                                or method.get('name')!='onServiceConnected' or method.get('analyzer')!=analyzer
+                                or callee.get('analyzer')!=analyzer or callee.get('jvm_identity_evidence')
+                                or callee.get('kind')!=('method_reference' if mode=='parameter_api' else 'method')):
+                            raise ValueError('Invalid FIR Binder client nodes')
+                        if not diagnostics:
+                            edge(source,target,'android_binder_client_call',path,'inferred',line=int(line),offset=int(offset),
+                                 offset_unit='utf16_source',android_binder_client_mode=mode,android_binder_cast_class_id=cast)
                     elif kind in {'binder_handler','binder_return'}:
                         if not diagnostics:
                             apply_binder_record(values, by_id, allowed, edge)

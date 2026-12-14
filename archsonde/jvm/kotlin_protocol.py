@@ -4,7 +4,7 @@ import base64
 import re
 from archsonde.jvm.kotlin_generic import parse_type_parameter_tag, class_parameter_bounds
 
-FIELDS = {'diagnostic': 4, 'coverage': 3, 'class': 7, 'method': 10, 'call': 11, 'connection': 7, 'connection_class': 7, 'connection_scope': 8, 'binder_handler': 4, 'binder_return': 7}
+FIELDS = {'diagnostic': 4, 'coverage': 3, 'class': 7, 'method': 10, 'call': 11, 'connection': 7, 'connection_class': 7, 'connection_scope': 8, 'binder_handler': 4, 'binder_return': 7, 'binder_client': 8}
 CALL_STATES = {'resolved', 'inferred', 'unresolved', 'unindexed_target',
                'resolved_external', 'inferred_external'}
 
@@ -120,6 +120,15 @@ def helper_records(stream, version, *, fir=False):
                     raise ValueError('Resolved Kotlin call in partial compiler output')
                 if fir and (status.endswith('_external') or any(values[8:])):
                     raise ValueError('Unexpected FIR JVM identity')
+            elif kind == 'binder_client':
+                if (not fir or coverage!='clean' or any(not _valid_type(v) for v in (values[1],values[3]))
+                        or any(not v.isascii() or not v.isdecimal() or len(v)>10 or str(int(v))!=v
+                               for v in values[4:6]) or int(values[4])<=0
+                        or values[6] not in {'parameter_api','direct_cast','final_local_cast'}
+                        or (values[6]=='parameter_api' and (values[2] or values[7]))
+                        or (values[6]!='parameter_api' and (not _valid_type(values[2]) or not _valid_type(values[7])
+                            or not re.fullmatch(r'(?:[A-Za-z_][A-Za-z0-9_]*/)*[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*',values[7])))):
+                    raise ValueError('Invalid FIR Binder client call')
             elif kind == 'binder_handler':
                 if (not fir or coverage!='clean' or any(not _valid_type(v) for v in values[1:3])
                         or not values[3].isascii() or not values[3].isdecimal() or len(values[3])>10

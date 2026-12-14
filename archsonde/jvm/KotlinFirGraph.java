@@ -24,6 +24,7 @@ import org.jetbrains.kotlin.fir.resolve.providers.FirSymbolProviderKt;
 import org.jetbrains.kotlin.descriptors.ClassKind;
 import org.jetbrains.kotlin.descriptors.Modality;
 import org.jetbrains.kotlin.fir.symbols.impl.FirFunctionSymbol;
+import org.jetbrains.kotlin.fir.symbols.impl.FirClassSymbol;
 import org.jetbrains.kotlin.fir.symbols.impl.FirConstructorSymbol;
 import org.jetbrains.kotlin.fir.symbols.impl.FirVariableSymbol;
 import org.jetbrains.kotlin.fir.types.ConeFlexibleType;
@@ -395,6 +396,76 @@ class KotlinFirGraph {
                 || target.getResolvedSuperTypes().stream().noneMatch(t -> connectionType(t).equals("android/os/Binder"))) return;
         emit("binder_return",body.id(),ids.get(target),body.path(),line(body.file(),offset),Integer.toString(offset),evidence);
     }
+    // Resolved callback symbols, including indexed anonymous connection objects.
+    static Set<FirBasedSymbol<?>> binderCallbacks(Map<FirBasedSymbol<?>,String> ids) {
+        Set<FirBasedSymbol<?>> result=Collections.newSetFromMap(new IdentityHashMap<>());
+        for (var symbol:ids.keySet()) if (symbol instanceof FirClassSymbol<?> cls
+                && cls.getResolvedSuperTypes().stream().anyMatch(t -> connectionType(t).equals("android/content/ServiceConnection"))) {
+            for (var d:cls.getFir().getDeclarations()) if (d instanceof FirSimpleFunction m && ids.containsKey(m.getSymbol())
+                    && m.getName().asString().equals("onServiceConnected") && real(m) && m.getStatus().isOverride()
+                    && !m.getStatus().isSuspend() && m.getReceiverParameter()==null && m.getTypeParameters().isEmpty()
+                    && m.getAnnotations().isEmpty() && m.getContextReceivers().isEmpty()
+                    && connectionParameters(m.getSymbol(),"kotlin/Unit","android/content/ComponentName","android/os/IBinder"))
+                result.add(m.getSymbol());
+        }
+        return result;
+    }
+    static FirBasedSymbol<?> binderReference(FirExpression expr) {
+        return expr instanceof FirPropertyAccessExpression access && real(access)
+                && access.getCalleeReference() instanceof FirResolvedNamedReference ref ? ref.getResolvedSymbol() : null;
+    }
+    static FirBasedSymbol<?> binderCastArgument(FirExpression expr) {
+        // FIR may wrap a repeated explicit cast argument in a smart-cast expression.
+        if (expr instanceof FirSmartCastExpression smart) expr=smart.getOriginalExpression();
+        return binderReference(expr);
+    }
+    static boolean binderApi(FirFunctionSymbol<?> api) {
+        return switch (api.getName().asString()) {
+            case "getInterfaceDescriptor" -> connectionParameters(api,"kotlin/String");
+            case "pingBinder", "isBinderAlive" -> connectionParameters(api,"kotlin/Boolean");
+            case "queryLocalInterface" -> connectionParameters(api,"android/os/IInterface","kotlin/String");
+            case "transact" -> connectionParameters(api,"kotlin/Boolean","kotlin/Int","android/os/Parcel","android/os/Parcel","kotlin/Int");
+            case "linkToDeath" -> connectionParameters(api,"kotlin/Unit","android/os/IBinder.DeathRecipient","kotlin/Int");
+            case "unlinkToDeath" -> connectionParameters(api,"kotlin/Boolean","android/os/IBinder.DeathRecipient","kotlin/Int");
+            default -> false;
+        };
+    }
+    static void binderClient(FirFunctionCall call,Body body,int offset,Map<FirBasedSymbol<?>,String> ids) {
+        if (!(call.getCalleeReference() instanceof FirResolvedNamedReference ref)
+                || !(ref.getResolvedSymbol() instanceof FirFunctionSymbol<?> target)
+                || target.getFir().getReceiverParameter()!=null || !target.getFir().getTypeParameters().isEmpty()) return;
+        var ownerId=target.getCallableId().getClassId();
+        if (ownerId==null || ownerId.isLocal()) return;
+        var parameter=body.function().getValueParameters().get(1).getSymbol();
+        var receiver=call.getDispatchReceiver();
+        String mode,cast="",id="";
+        if (binderReference(receiver)==parameter) {
+            if (!ownerId.asString().equals("android/os/IBinder") || !binderApi(target)) return;
+            mode="parameter_api";
+        } else {
+            mode="direct_cast";
+            if (binderReference(receiver) instanceof FirVariableSymbol<?> v) {
+                if (!(v.getFir() instanceof FirProperty property) || !property.isLocal() || !property.isVal()
+                        || property.getDelegate()!=null || property.getInitializer()==null || !real(property)
+                        || !body.function().getBody().getStatements().contains(property)) return;
+                receiver=property.getInitializer();mode="final_local_cast";
+            }
+            if (!(receiver instanceof FirTypeOperatorCall c) || !real(c) || c.getOperation()!=FirOperation.AS
+                    || c.getArgumentList().getArguments().size()!=1
+                    || binderCastArgument(c.getArgumentList().getArguments().get(0))!=parameter
+                    || !(c.getConversionTypeRef() instanceof FirResolvedTypeRef type)
+                    || !connectionType(type.getType()).equals(ownerId.asString())) return;
+            var provider=FirSymbolProviderKt.getSymbolProvider(body.function().getModuleData().getSession());
+            if (!(provider.getClassLikeSymbolByClassId(ownerId) instanceof FirRegularClassSymbol owner)
+                    || owner.getClassKind()!=ClassKind.CLASS || !ids.containsKey(owner)
+                    || !owner.getFir().getTypeParameters().isEmpty() || owner.getFir().getStatus().isInline()
+                    || owner.getFir().getStatus().isExpect() || !owner.getFir().getDeclarations().contains(target.getFir())
+                    || owner.getResolvedSuperTypes().stream().noneMatch(t -> connectionType(t).equals("android/os/Binder"))) return;
+            id=ids.get(target);if(id==null)return;
+            cast=ownerId.asString();
+        }
+        emit("binder_client",body.id(),id,body.path(),line(body.file(),offset),Integer.toString(offset),mode,cast);
+    }
     record Body(FirFile file, String path, String id, FirSimpleFunction function) {}
     static void declarations(FirFile f, String path, List<FirDeclaration> declarations, String parent,
                              Map<FirBasedSymbol<?>,String> ids, List<Body> bodies, boolean clean) {
@@ -487,7 +558,9 @@ class KotlinFirGraph {
             Map<FirBasedSymbol<?>,String> ids = new IdentityHashMap<>();
             List<Body> bodies = new ArrayList<>();
             for (var entry : files.entrySet()) declarations(entry.getValue(),entry.getKey(),entry.getValue().getDeclarations(),"file:"+entry.getKey(),ids,bodies,clean);
+            var binderCallbackSymbols=clean?binderCallbacks(ids):Collections.<FirBasedSymbol<?>>emptySet();
             for (Body body : bodies) if (body.function().getBody()!=null) {
+                boolean binderCallback=binderCallbackSymbols.contains(body.function().getSymbol());
                 if (clean) binderReturn(body,ids);
                 Set<Integer> offsets = new HashSet<>();
                 body.function().getBody().accept(new FirVisitor<Void,Void>() {
@@ -511,6 +584,7 @@ class KotlinFirGraph {
                                 }
                                 emit("call",body.id(),target,body.path(),line(body.file(),offset),Integer.toString(offset),status,label,"","","");
                                 if (clean && status.equals("unindexed_target")) connection(call,body,offset,ids,label);
+                                if (binderCallback) binderClient(call,body,offset,ids);
                             }
                         }
                         call.acceptChildren(this,null); return null;
