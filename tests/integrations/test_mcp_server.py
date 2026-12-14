@@ -234,3 +234,19 @@ class McpTests(unittest.TestCase):
         self.assertEqual(r['items'][0]['android_provider_match_count'],1)
         self.assertEqual(snap.invoke('audit_call_chain',{'node':'m','scope':'calls_and_interactions'})['reachable_nodes'],5)
         self.assertEqual(snap.invoke('list_android_provider_requests',{'authority':'other'})['total'],0)
+
+
+    def test_provider_handler_query_and_audit(self):
+        from tests.core.test_android_provider_handlers import fixture
+        from archsonde.core.android_provider_handlers import attach_provider_handlers
+        graph=attach_provider_handlers(dict(fixture(),schema_version=1,analysis='workspace'))
+        snap=SnapshotTools(graph)
+        r=snap.invoke('list_android_provider_requests',{'handler_status':'handler_candidates'})
+        self.assertEqual(r['total'],1)
+        self.assertEqual(r['items'][0]['android_provider_handler_count'],3)
+        self.assertEqual(r['handler_counts'],{'handler_candidates':1})
+        self.assertEqual(snap.invoke('list_android_provider_requests',{'handler_status':'ambiguous_handler'})['total'],0)
+        self.assertEqual(snap.invoke('find_nodes',{'query':'handler_candidates'})['total'],1)
+        audit=snap.invoke('audit_call_chain',{'node':'r','section':'nodes'})
+        self.assertEqual({n['id'] for n in audit['items']},{'r','p','q0','q1','q2'})
+        self.assertEqual(snap.invoke('audit_call_chain',{'node':'r','scope':'calls'})['reachable_nodes'],1)
