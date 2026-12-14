@@ -188,6 +188,28 @@ public class JavaGraph {
             }
             emit("connection", method, target, file, line(node), Long.toString(start(node)),
                     op, slot, slotKind);
+            // Only the enclosing instance is an admissible Context receiver.
+            if (slotKind.equals("field") && !slot.isEmpty() && sameThis(node,api,variable)) {
+                long pos=trees.getSourcePositions().getStartPosition(declaration.getCompilationUnit(),declaration.getLeaf());
+                emit("connection_scope",method,owner,file,line(node),Long.toString(start(node)),op,Long.toString(pos));
+            }
+        }
+        boolean sameThis(MethodInvocationTree node, TypeElement api, VariableElement variable) {
+            var select=node.getMethodSelect();
+            if (!(select instanceof IdentifierTree)
+                    && !(select instanceof MemberSelectTree member && member.getExpression() instanceof IdentifierTree ident
+                         && ident.getName().contentEquals("this"))) return false;
+            for (TreePath path=getCurrentPath();path!=null;path=path.getParentPath()) {
+                if (path.getLeaf() instanceof MethodTree) {
+                    if (!(trees.getElement(path) instanceof ExecutableElement m)
+                            || m.getModifiers().contains(Modifier.STATIC)
+                            || !(m.getEnclosingElement() instanceof TypeElement cls)) return false;
+                    return cls.equals(variable.getEnclosingElement()) && owner.equals(declarations.get(cls))
+                        && Set.of(NestingKind.TOP_LEVEL,NestingKind.MEMBER).contains(cls.getNestingKind())
+                        && types.isSubtype(cls.asType(),api.asType());
+                }
+            }
+            return false;
         }
         @Override public Void visitMethodInvocation(MethodInvocationTree node, Void unused) {
             call(node, node.getMethodSelect().toString());

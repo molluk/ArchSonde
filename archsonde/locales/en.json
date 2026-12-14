@@ -2,6 +2,9 @@
     "locale": "en",
     "name": "English",
     "strings": {
+        "cli_android_field_binding_status": "Cross-method binding field status",
+        "studio_android_binding_field_status": "Cross-method binding field status",
+        "studio_android_connection_receiver_scope": "Connection receiver scope",
         "studio_android_connection_anonymous": "Anonymous ServiceConnection initializer",
         "studio_android_connection_type_evidence": "Connection type evidence",
         "cli_android_connection_status": "Connection analysis status",

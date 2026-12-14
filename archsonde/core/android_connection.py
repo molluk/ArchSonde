@@ -4,6 +4,7 @@ from collections import Counter, defaultdict
 from archsonde.core.android_binding import BIND_SIGNATURE, UNBIND_SIGNATURE
 from archsonde.core.android_service import handler
 from archsonde.core.android_chain import class_descriptor
+from archsonde.core.android_binding_fields import valid_scope, attach_field_releases
 
 CALLBACKS = {
     'onServiceConnected': '(Landroid/content/ComponentName;Landroid/os/IBinder;)V',
@@ -21,7 +22,8 @@ def attach_connection_callbacks(graph, max_edges=100000):
     """Сопоставляем только конкретный call site и класс, атрибутированные javac/FIR."""
     nodes = {n['id']: dict(n) for n in graph['nodes']}
     edges = list(graph['edges'])
-    senders, calls, types, children, callbacks = (defaultdict(list) for _ in range(5))
+    senders, calls, types, children, callbacks, scopes = (defaultdict(list) for _ in range(6))
+    raw_scopes=[];verified={}
     for e in edges:
         if e['kind']=='interaction_android_dispatch':
             senders[e['target']].append(e['source'])
@@ -29,6 +31,9 @@ def attach_connection_callbacks(graph, max_edges=100000):
             children[e['source']].append(nodes[e['target']])
         elif e['kind']=='android_connection_type':
             types[(e['source'],e.get('path'),e.get('line'),e.get('android_connection_operation'))].append(e)
+        elif e['kind']=='android_connection_scope':
+            scopes[(e['source'],e.get('path'),e.get('line'),e.get('android_connection_operation'))].append(e)
+            raw_scopes.append(e)
         elif e['kind']=='android_connection_callback_type':
             callbacks[(e['source'],e.get('path'),e.get('line'),e.get('android_connection_operation'))].append(e)
         elif e['kind']=='candidate_call' and e.get('analyzer') in FIR and e.get('resolution')=='unindexed_target' and e.get('evidence')=='inferred':
@@ -50,6 +55,7 @@ def attach_connection_callbacks(graph, max_edges=100000):
         if n.get('kind')!='android_intent_dispatch' or op not in {'bindService','unbindService'}:
             continue
         status,count='unverified_dispatch',0
+        n['android_binding_field_status']='no_scope'
         owners=senders[n['id']]
         if (len(owners)==1 and n.get('android_flow_status')=='dispatch_candidate'
                 and n.get('android_flow_step_status')=='linked_steps'
@@ -58,6 +64,7 @@ def attach_connection_callbacks(graph, max_edges=100000):
             project=n.get('project_id')
             k=(method['id'],n.get('path'),n.get('line'),op)
             typed,sites=types[k],calls[k]
+            if scopes[k]:n['android_binding_field_status']='unverified_scope'
             status='no_typed_connection'
             if len(typed)>1 or len(sites)>1:
                 status='ambiguous_connection'
@@ -117,12 +124,19 @@ def attach_connection_callbacks(graph, max_edges=100000):
                                 evidence='inferred',analyzer='workspace_android_connection',
                                 resolution='fir_typed_connection_candidate' if fir else 'javac_typed_connection_candidate',path=target.get('path'),line=target.get('line')))
                         add(cls,'interaction_android_connection')
+                        if len(scopes[k])==1 and (key:=valid_scope(scopes[k][0],e,method,n,nodes,children)) is not None:
+                            verified[n['id']]=(key,method['id'],cls['id'])
+                            n['android_connection_slot']=key[2]
+                            n['android_connection_slot_kind']='field'
+                            n['android_connection_receiver_scope']='same_class_this'
                         for _,(cb,) in sorted(groups.items()):
                             add(cb,'interaction_android_connection_callback')
         n['android_connection_status']=status
         n['android_connection_callback_count']=count
         counts[status]+=1
-    return dict(graph,nodes=list(nodes.values()),edges=edges,
+    field_counts=attach_field_releases(nodes,edges,raw_scopes,verified,max_edges)
+    return dict(graph,nodes=list(nodes.values()),edges=edges,android_binding_field_links=field_counts,
                 android_connection_links=dict(sorted(counts.items())),
                 limitations=[*graph.get('limitations',[]),
-                    'Java/FIR compiler-clean final source ServiceConnection type or immutable anonymous initializer candidates and direct callbacks only; declaration slots are not runtime instances; no callback timing, API availability or lifetime proof'])
+                    'Java/FIR compiler-clean final source ServiceConnection type or immutable anonymous initializer candidates and direct callbacks only; declaration slots are not runtime instances; no callback timing, API availability or lifetime proof',
+                    'Cross-method field release candidates require unique observed bind/unbind sites and same enclosing this scope, not runtime instance, invocation order or balanced lifetime'])

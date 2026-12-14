@@ -180,6 +180,12 @@ def kotlin_graph(root, kotlin_home=None, java_executable=None, class_dirs=(), *,
                         if log_owner_candidate: extra['log_owner_candidate'] = log_owner_candidate
                         add(key,kind,name,path,**extra)
                         edge(parent,key,'contains',path,line=int(line))
+                    elif kind=='connection_scope':
+                        _,source,target,path,line,offset,operation,slot_offset=values
+                        if path not in allowed: raise ValueError('Unknown Kotlin source path')
+                        edge(source,target,'android_connection_scope',path,'inferred',line=int(line),offset=int(offset),
+                             offset_unit='utf16_source',android_connection_operation=operation,
+                             android_connection_slot=f'{path}#{int(slot_offset)}')
                     elif kind=='connection':
                         _,source,target,path,line,offset,operation=values[:7]
                         if path not in allowed: raise ValueError('Unknown Kotlin source path')

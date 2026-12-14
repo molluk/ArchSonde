@@ -4,7 +4,7 @@ import base64
 import re
 from archsonde.jvm.kotlin_generic import parse_type_parameter_tag, class_parameter_bounds
 
-FIELDS = {'diagnostic': 4, 'coverage': 3, 'class': 7, 'method': 10, 'call': 11, 'connection': 7, 'connection_class': 7}
+FIELDS = {'diagnostic': 4, 'coverage': 3, 'class': 7, 'method': 10, 'call': 11, 'connection': 7, 'connection_class': 7, 'connection_scope': 8}
 CALL_STATES = {'resolved', 'inferred', 'unresolved', 'unindexed_target',
                'resolved_external', 'inferred_external'}
 
@@ -120,6 +120,12 @@ def helper_records(stream, version, *, fir=False):
                     raise ValueError('Resolved Kotlin call in partial compiler output')
                 if fir and (status.endswith('_external') or any(values[8:])):
                     raise ValueError('Unexpected FIR JVM identity')
+            elif kind == 'connection_scope':
+                if (not fir or coverage!='clean' or values[6] not in {'bindService','unbindService'}
+                        or any(not _valid_type(v) for v in values[1:4])
+                        or any(not v.isascii() or not v.isdecimal() or len(v)>10 or str(int(v))!=v
+                               for v in (values[4],values[5],values[7])) or int(values[4])<=0):
+                    raise ValueError('Invalid FIR connection scope')
             elif kind == 'connection_class':
                 if (not fir or coverage!='clean' or not values[1].startswith('kt-anonymous:')
                         or values[2]!='ServiceConnection (anonymous)' or not _valid_type(values[3])

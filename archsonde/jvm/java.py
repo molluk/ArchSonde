@@ -107,6 +107,12 @@ def java_graph(root: Path, java_executable: Path | None = None, class_dirs=(), l
                                 extra.update(jvm_name=name, jvm_signature=signature,jvm_identity_evidence='javac_exact')
                         add(key, kind, name, path, **extra)
                         edge(parent or 'file:' + path, key, 'contains', path, line=int(line))
+                    elif kind == 'connection_scope':
+                        _, source, target, path, line, offset, operation, slot_offset = fields
+                        if not clean or operation not in {'bindService','unbindService'} or int(slot_offset)<0:
+                            raise ValueError('Invalid Java connection scope')
+                        edge(source,target,'android_connection_scope',path,'resolved',line=int(line),offset=int(offset),
+                             android_connection_operation=operation,android_connection_slot=f'{path}#{int(slot_offset)}')
                     elif kind == 'connection':
                         _, source, target, path, line, offset, operation, slot, slot_kind = fields
                         extra = dict(android_connection_operation=operation, line=int(line), offset=int(offset))

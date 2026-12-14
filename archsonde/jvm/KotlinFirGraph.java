@@ -315,10 +315,33 @@ class KotlinFirGraph {
             if (exact) { fields.add(id); fields.add(name); }
         }
         // Не публикуем частичную или неоднозначную запись.
-        if (fields.size()<=15 && new HashSet<>(fields.subList(7,fields.size())).size()==fields.size()-7)
+        if (fields.size()<=15 && new HashSet<>(fields.subList(7,fields.size())).size()==fields.size()-7) {
             emit(fields.toArray(String[]::new));
+            connectionScope(call,access,variable,body,offset,op,ids);
+        }
     }
 
+    static FirBasedSymbol<?> thisSymbol(FirExpression expression) {
+        return expression instanceof FirThisReceiverExpression receiver
+                ? receiver.getCalleeReference().getBoundSymbol() : null;
+    }
+    static void connectionScope(FirFunctionCall call,FirPropertyAccessExpression access,
+                                FirVariableSymbol<?> variable,Body body,int offset,String op,
+                                Map<FirBasedSymbol<?>,String> ids) {
+        if (!(variable.getFir() instanceof FirProperty property) || !real(property)
+                || !property.isVal() || property.isLocal() || property.getDelegate()!=null
+                || property.getReceiverParameter()!=null || property.getStatus().getModality()!=Modality.FINAL
+                || property.getStatus().isExpect() || property.getStatus().isExternal()
+                || property.getGetter()==null || property.getGetter().getBody()!=null || real(property.getGetter())
+                || property.getInitializer()==null) return;
+        var current=thisSymbol(call.getDispatchReceiver());
+        if (!(current instanceof FirRegularClassSymbol owner) || current!=thisSymbol(access.getDispatchReceiver())
+                || owner.getClassId().isLocal() || !owner.getClassId().equals(body.function().getSymbol().getCallableId().getClassId())
+                || !owner.getClassId().equals(variable.getCallableId().getClassId())
+                || !owner.getFir().getDeclarations().contains(property) || !ids.containsKey(owner)) return;
+        emit("connection_scope",body.id(),ids.get(owner),body.path(),line(body.file(),offset),
+                Integer.toString(offset),op,Integer.toString(property.getSource().getStartOffset()));
+    }
     record Body(FirFile file, String path, String id, FirSimpleFunction function) {}
     static void declarations(FirFile f, String path, List<FirDeclaration> declarations, String parent,
                              Map<FirBasedSymbol<?>,String> ids, List<Body> bodies, boolean clean) {

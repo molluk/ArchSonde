@@ -2,6 +2,9 @@
     "locale": "ru",
     "name": "Русский",
     "strings": {
+        "cli_android_field_binding_status": "Статус межметодной привязки поля",
+        "studio_android_binding_field_status": "Статус межметодной привязки поля",
+        "studio_android_connection_receiver_scope": "Область получателя соединения",
         "studio_android_connection_anonymous": "Анонимная реализация ServiceConnection",
         "studio_android_connection_type_evidence": "Доказательство типа соединения",
         "cli_android_connection_status": "Статус анализа соединения",
