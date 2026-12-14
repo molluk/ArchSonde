@@ -16,7 +16,7 @@ Choose the smallest relevant skill for the task. Do not load every skill for eve
 | Task | Specialist |
 |---|---|
 | Build Java/Kotlin/Gradle/DEX/JVM graphs, classpath, mapping | semantic-source-analysis |
-| Intent, extras, app-to-app calls, ContentProvider | android-contract-audit |
+| Intent, extras, app-to-app calls, ContentProvider, started/bound Service and unbind candidates | android-contract-audit |
 | Gradle/JVM dependencies, cycle and path analysis | dependency-audit |
 | Logs, crashes, symbol correlation, authorized device diagnostics | runtime-diagnostics |
 | End-to-end call-chain review and potential defects | architecture-review |
