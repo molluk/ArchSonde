@@ -271,7 +271,7 @@ class KotlinK2Graph {
         if (!(symbol instanceof FirRegularClassSymbol regular) || regular.getClassKind()!=ClassKind.CLASS) return;
         var declaration = regular.getFir();
         if (regular.getClassId().isLocal() || declaration.getStatus().getModality()!=Modality.FINAL
-                || declaration.getStatus().isExpect() || declaration.getStatus().isInline()
+                || declaration.getStatus().isExpect() || declaration.getStatus().isInline() || declaration.getStatus().isValue()
                 || !declaration.getTypeParameters().isEmpty() || !real(declaration)) return;
         if (regular.getResolvedSuperTypes().stream().noneMatch(t -> connectionType(t).equals("android/content/ServiceConnection"))) return;
         String target = ids.get(regular);

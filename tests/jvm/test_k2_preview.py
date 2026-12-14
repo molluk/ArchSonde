@@ -545,3 +545,7 @@ class K2PreviewAcceptanceTests(unittest.TestCase):
                 self.assertEqual(provenance['dex_entries']['count'], 0)
                 self.assertFalse(provenance['source_build_verified'])
             self.assertFalse(list(root.rglob('*.class')))
+
+    def test_typed_service_connection(self):
+        from tests.jvm.test_kotlin_connections import check_connection
+        check_connection(self,kotlin_home=os.environ['ARCHSONDE_K2_HOME'],k2_preview=True)
