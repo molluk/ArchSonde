@@ -1,13 +1,14 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Compare bounded Parcel request shapes, never claim runtime wire compatibility."""
 import re
+from archsonde.core.android_bundle_shape import MAX_BUNDLE_OP_CHARS, valid_shape_op, compare_shapes
 
 FRONTENDS={'javac','kotlin_fir_1_9_experimental','kotlin_k2_2_2_20_preview'}
 SEQUENCE='android_binder_parcel_sequence'
 TOKEN='android_binder_parcel_token'
 VALUE_OPS=frozenset({'int','string','long','float','double','boolean','int_array','long_array','float_array','double_array','boolean_array','byte_array','char_array','string_array','bundle'})
 MAX_SHAPE_OPS=32
-MAX_SEQUENCE_CHARS=MAX_SHAPE_OPS*(max(map(len,VALUE_OPS|{'token','exception'}))+1)-1
+MAX_SEQUENCE_CHARS=MAX_SHAPE_OPS*(MAX_BUNDLE_OP_CHARS+1)-1
 PARCEL_STATUSES=('not_linked','no_transaction_candidates','no_parcel_evidence','partial_evidence',
                  'match_candidates','mismatch_candidates')
 
@@ -18,7 +19,7 @@ def parcel_fields(sequence,token):
     if not sequence and not token:return {}
     if len(sequence)>MAX_SEQUENCE_CHARS:raise ValueError('Parcel sequence too long')
     ops=[] if sequence=='-' else sequence.split(',')
-    if (len(ops)>MAX_SHAPE_OPS or any(op not in VALUE_OPS|{'token'} for op in ops)
+    if (len(ops)>MAX_SHAPE_OPS or any(not valid_shape_op(op,VALUE_OPS|{'token'}) for op in ops)
             or ('token' in ops and (ops[0]!='token' or ops.count('token')!=1))
             or (bool(token)!=('token' in ops)) or (token and not re.fullmatch(r'[A-Za-z0-9_.$]{1,255}',token))):
         raise ValueError('Invalid Parcel shape')
@@ -49,8 +50,7 @@ def compare_parcel(site,raw,case,label):
     if not client or not server:
         status='partial_evidence' if client or server else 'no_parcel_evidence'
     elif client[TOKEN]!=server[TOKEN]:status='token_mismatch'
-    elif client[SEQUENCE]!=server[SEQUENCE]:status='sequence_mismatch'
-    else:status='matching_sequence'
+    else:status=compare_shapes(client[SEQUENCE],server[SEQUENCE])
     return {key:status,**result}
 
 

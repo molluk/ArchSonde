@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Bounded reply sequence evidence, independent of the request shape."""
 
+from archsonde.core.android_bundle_shape import valid_shape_op, compare_shapes
 from archsonde.core.android_binder_parcel import FRONTENDS, VALUE_OPS, MAX_SHAPE_OPS, MAX_SEQUENCE_CHARS
 
 REPLY='android_binder_reply_sequence'
@@ -14,7 +15,7 @@ def reply_fields(sequence,*,client=False):
     if sequence=='none' and client:return {REPLY:sequence}
     if len(sequence)>MAX_SEQUENCE_CHARS:raise ValueError('Reply sequence too long')
     ops=[] if sequence=='-' else sequence.split(',')
-    if (len(ops)>MAX_SHAPE_OPS or any(op not in VALUE_OPS|{'exception'} for op in ops)
+    if (len(ops)>MAX_SHAPE_OPS or any(not valid_shape_op(op,VALUE_OPS|{'exception'}) for op in ops)
             or ('exception' in ops and (ops[0]!='exception' or ops.count('exception')!=1))):
         raise ValueError('Invalid reply sequence')
     return {REPLY:sequence}
@@ -41,7 +42,7 @@ def compare_reply(site,raw,case,label):
     if s is not None:result['android_binder_reply_server_sequence']=s
     if c=='none':status='no_reply_requested'
     elif c is None or s is None:status='partial_evidence' if c is not None or s is not None else 'no_reply_evidence'
-    else:status='matching_sequence' if c==s else 'sequence_mismatch'
+    else:status=compare_shapes(s,c)
     return {key:status,**result}
 
 

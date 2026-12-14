@@ -238,6 +238,119 @@ public class JavaGraph {
             if(statement.getLeaf() instanceof VariableTree v && v.getInitializer()!=null)return unparen(new TreePath(statement,v.getInitializer()));
             return null;
         }
+        // Bundle evidence is only attached to one contiguous, closed Parcel operation.
+        // Exact API owner, signature and receiver; no aliases, nested bundles or default getters.
+        record BundleGroup(int end,String operation) {}
+        String bundleOperation(Map<String,String> fields) {
+            var parts=new ArrayList<String>();
+            for(var field:fields.entrySet())parts.add(field.getKey()+":"+field.getValue());
+            return "bundle["+String.join(";",parts)+"]";
+        }
+        VariableElement bundleLocal(TreePath statement) {
+            if (!(statement.getLeaf() instanceof VariableTree)
+                    || !(trees.getElement(statement) instanceof VariableElement slot)
+                    || slot.getKind()!=ElementKind.LOCAL_VARIABLE
+                    || !slot.getModifiers().contains(Modifier.FINAL)
+                    || !descriptor(slot.asType(),types,elements).equals("Landroid/os/Bundle;"))return null;
+            return slot;
+        }
+        String bundleKey(TreePath path) {
+            path=unparen(path);
+            Object value=null;
+            if(path.getLeaf() instanceof LiteralTree literal)value=literal.getValue();
+            else if(path.getLeaf() instanceof IdentifierTree && trees.getElement(path) instanceof VariableElement v)
+                value=v.getConstantValue();
+            return value instanceof String s && s.matches("[A-Za-z0-9_.$-]{1,64}")?s:"";
+        }
+        boolean bundleField(TreePath path,VariableElement slot,boolean write,Map<String,String> fields) {
+            if(path==null || !(path.getLeaf() instanceof MethodInvocationTree call) || !real(call)
+                    || !parcelReceiver(path,slot)
+                    || !(trees.getElement(path) instanceof ExecutableElement method)
+                    || !(method.getEnclosingElement() instanceof TypeElement owner)
+                    || !Set.of("Landroid/os/Bundle;","Landroid/os/BaseBundle;").contains(descriptor(owner.asType(),types,elements))
+                    || call.getArguments().size()!=(write?2:1))return false;
+            String sig=method.getSimpleName()+signature(method,types,elements);
+            String kind=write?switch(sig){
+                case "putString(Ljava/lang/String;Ljava/lang/String;)V"->"string";
+                case "putInt(Ljava/lang/String;I)V"->"int";
+                case "putLong(Ljava/lang/String;J)V"->"long";
+                case "putFloat(Ljava/lang/String;F)V"->"float";
+                case "putDouble(Ljava/lang/String;D)V"->"double";
+                case "putBoolean(Ljava/lang/String;Z)V"->"boolean";
+                case "putByte(Ljava/lang/String;B)V"->"byte";
+                case "putShort(Ljava/lang/String;S)V"->"short";
+                case "putChar(Ljava/lang/String;C)V"->"char";
+                case "putStringArray(Ljava/lang/String;[Ljava/lang/String;)V"->"string_array";
+                case "putIntArray(Ljava/lang/String;[I)V"->"int_array";
+                case "putLongArray(Ljava/lang/String;[J)V"->"long_array";
+                case "putFloatArray(Ljava/lang/String;[F)V"->"float_array";
+                case "putDoubleArray(Ljava/lang/String;[D)V"->"double_array";
+                case "putBooleanArray(Ljava/lang/String;[Z)V"->"boolean_array";
+                case "putByteArray(Ljava/lang/String;[B)V"->"byte_array";
+                case "putShortArray(Ljava/lang/String;[S)V"->"short_array";
+                case "putCharArray(Ljava/lang/String;[C)V"->"char_array";
+                default->"";
+            }:switch(sig){
+                case "getString(Ljava/lang/String;)Ljava/lang/String;"->"string";
+                case "getInt(Ljava/lang/String;)I"->"int";
+                case "getLong(Ljava/lang/String;)J"->"long";
+                case "getFloat(Ljava/lang/String;)F"->"float";
+                case "getDouble(Ljava/lang/String;)D"->"double";
+                case "getBoolean(Ljava/lang/String;)Z"->"boolean";
+                case "getByte(Ljava/lang/String;)B"->"byte";
+                case "getShort(Ljava/lang/String;)S"->"short";
+                case "getChar(Ljava/lang/String;)C"->"char";
+                case "getStringArray(Ljava/lang/String;)[Ljava/lang/String;"->"string_array";
+                case "getIntArray(Ljava/lang/String;)[I"->"int_array";
+                case "getLongArray(Ljava/lang/String;)[J"->"long_array";
+                case "getFloatArray(Ljava/lang/String;)[F"->"float_array";
+                case "getDoubleArray(Ljava/lang/String;)[D"->"double_array";
+                case "getBooleanArray(Ljava/lang/String;)[Z"->"boolean_array";
+                case "getByteArray(Ljava/lang/String;)[B"->"byte_array";
+                case "getShortArray(Ljava/lang/String;)[S"->"short_array";
+                case "getCharArray(Ljava/lang/String;)[C"->"char_array";
+                default->"";
+            };
+            String key=bundleKey(new TreePath(path,call.getArguments().get(0)));
+            if(kind.isEmpty() || key.isEmpty() || fields.size()>=8 || fields.containsKey(key)
+                    || (write && !parcelValue(new TreePath(path,call.getArguments().get(1)))))return false;
+            fields.put(key,kind);return true;
+        }
+        BundleGroup bundleWriteGroup(TreePath parent,List<? extends StatementTree> statements,int start,int limit,VariableElement parcel) {
+            var declaration=new TreePath(parent,statements.get(start));
+            var slot=bundleLocal(declaration);if(slot==null)return null;
+            var init=parcelStatement(declaration);
+            if(init==null || !(init.getLeaf() instanceof NewClassTree fresh) || fresh.getClassBody()!=null
+                    || !fresh.getArguments().isEmpty() || !(trees.getElement(init) instanceof ExecutableElement ctor)
+                    || !(ctor.getEnclosingElement() instanceof TypeElement owner)
+                    || !descriptor(owner.asType(),types,elements).equals("Landroid/os/Bundle;")
+                    || !signature(ctor,types,elements).equals("()V"))return null;
+            var fields=new TreeMap<String,String>();
+            for(int i=start+1;i<limit && i<=start+9;i++){
+                if(!(statements.get(i) instanceof ExpressionStatementTree))return null;
+                var path=parcelStatement(new TreePath(parent,statements.get(i)));
+                var call=path==null?null:parcelCall(path);
+                if(call!=null && parcelReceiver(path,parcel) && parcelSignature(path).equals("writeBundle(Landroid/os/Bundle;)V")
+                        && call.getArguments().size()==1) {
+                    var arg=unparen(new TreePath(path,call.getArguments().get(0)));
+                    return arg.getLeaf() instanceof IdentifierTree && slot.equals(trees.getElement(arg))
+                            ?new BundleGroup(i,bundleOperation(fields)):null;
+                }
+                if(!bundleField(path,slot,true,fields))return null;
+            }
+            return null;
+        }
+        BundleGroup bundleReadGroup(TreePath parent,List<? extends StatementTree> statements,int start,int limit) {
+            var slot=bundleLocal(new TreePath(parent,statements.get(start)));
+            if(slot==null)return new BundleGroup(start,"bundle");
+            var fields=new TreeMap<String,String>();int end=start;
+            for(int i=start+1;i<limit && i<=start+8;i++){
+                var path=parcelStatement(new TreePath(parent,statements.get(i)));
+                if(!bundleField(path,slot,false,fields))break;
+                end=i;
+            }
+            return new BundleGroup(end,fields.isEmpty()?"bundle":bundleOperation(fields));
+        }
         record ParcelExchange(ParcelShape request,String reply) {}
         boolean freshParcel(TreePath blockPath,StatementTree stmt,VariableElement slot) {
             if (!(stmt instanceof VariableTree v) || !slot.equals(trees.getElement(new TreePath(blockPath,v))))return false;
@@ -259,7 +372,7 @@ public class JavaGraph {
         String replySequence(List<String> ops) {return ops.isEmpty()?"-":String.join(",",ops);}
         String clientReply(TreePath blockPath,List<? extends StatementTree> statements,int end,VariableElement data,VariableElement reply) {
             // Require a closed suffix; recycle is optional but terminal. No cursor changes or escaping aliases.
-            if(statements.size()-end>35)return "";
+            if(statements.size()-end>323)return "";
             var ops=new ArrayList<String>();boolean cleanup=false;
             var recycled=new HashSet<VariableElement>();
             for(int i=end+1;i<statements.size();i++) {
@@ -288,6 +401,10 @@ public class JavaGraph {
                     case "createStringArray()[Ljava/lang/String;"->"string_array";
                     case "readBundle()Landroid/os/Bundle;"->"bundle";
                     case "readException()V"->stmt instanceof ExpressionStatementTree?"exception":"";default->"";};
+                if(op.equals("bundle")) {
+                    var group=bundleReadGroup(blockPath,statements,i,statements.size());
+                    i=group.end();op=group.operation();
+                }
                 if(!addReply(ops,op))return "";
             }
             return replySequence(ops);
@@ -317,9 +434,14 @@ public class JavaGraph {
             }
             if(begin<0 || (!noReply && (replyBegin<0 || Math.abs(begin-replyBegin)!=1)))return null;
             int first=noReply?begin:Math.max(begin,replyBegin);
-            if(end-first>33)return null;
+            if(end-first>321)return null;
             var shape=new ParcelShape();
             for(int i=first+1;i<end;i++) {
+                var group=bundleWriteGroup(blockPath,statements,i,end,data);
+                if(group!=null){
+                    if(!shape.add(group.operation(),""))return null;
+                    i=group.end();continue;
+                }
                 if(!(statements.get(i) instanceof ExpressionStatementTree))return null;
                 var write=parcelStatement(new TreePath(blockPath,statements.get(i)));
                 var call=write==null?null:parcelCall(write);
@@ -353,11 +475,17 @@ public class JavaGraph {
                 statements=block.getStatements();parent=new TreePath(casePath,block);
             } else if(c.getCaseKind()==CaseTree.CaseKind.STATEMENT)statements=c.getStatements();
             else return null;
-            if(statements.isEmpty() || statements.size()>65
+            if(statements.isEmpty() || statements.size()>641
                     || !(statements.get(statements.size()-1) instanceof ReturnTree ret)
                     || !(ret.getExpression() instanceof LiteralTree literal) || !(literal.getValue() instanceof Boolean success))return null;
             var shape=new ParcelShape();var ops=new ArrayList<String>();boolean writing=false;
             for(int i=0;i<statements.size()-1;i++) {
+                var group=bundleWriteGroup(parent,statements,i,statements.size()-1,reply);
+                if(group!=null){
+                    writing=true;
+                    if(!addReply(ops,group.operation()))return null;
+                    i=group.end();continue;
+                }
                 var stmt=statements.get(i);var path=parcelStatement(new TreePath(parent,stmt));var call=path==null?null:parcelCall(path);
                 if(call==null)return null;
                 String sig=parcelSignature(path);
@@ -379,7 +507,12 @@ public class JavaGraph {
                     case "createCharArray()[C"->"char_array";
                     case "createStringArray()[Ljava/lang/String;"->"string_array";
                     case "readBundle()Landroid/os/Bundle;"->"bundle";default->"";};
-                        if(op.isEmpty() || !call.getArguments().isEmpty() || !shape.add(op,""))return null;
+                        if(op.isEmpty() || !call.getArguments().isEmpty())return null;
+                        if(op.equals("bundle")){
+                            var read=bundleReadGroup(parent,statements,i,statements.size()-1);
+                            i=read.end();op=read.operation();
+                        }
+                        if(!shape.add(op,""))return null;
                     }
                 } else if(parcelReceiver(path,reply) && stmt instanceof ExpressionStatementTree) {
                     writing=true;

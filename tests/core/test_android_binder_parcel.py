@@ -34,6 +34,23 @@ class ParcelTests(unittest.TestCase):
         for a,b in [('long','double'),('boolean','int'),('int_array','long_array'),('byte_array','byte_array,byte_array')]:
             self.assertEqual(inspect(shaped(a,b,'',''))[1][0]['android_binder_parcel_status'],'sequence_mismatch')
 
+    def test_flat_bundle_contract(self):
+        for writer,reader,status in [
+            ('bundle[id:long;name:string]','bundle[id:long]','matching_sequence'),
+            ('bundle[id:long]','bundle[id:int]','sequence_mismatch'),
+            ('bundle[]','bundle[id:int]','sequence_mismatch'),
+            ('bundle[id:long]','bundle','partial_evidence'),
+            ('bundle','bundle[id:long]','partial_evidence'),
+            ('bundle','bundle','matching_sequence'),
+            ('bundle[id:long],int','int,bundle[id:long]','sequence_mismatch'),
+        ]:
+            with self.subTest(writer=writer,reader=reader):
+                _,edges=inspect(shaped(writer,reader,'',''))
+                self.assertEqual(edges[0]['android_binder_parcel_status'],status)
+        for bad in ('bundle[id:parcelable]','bundle[z:int;a:int]','bundle[id:int;id:long]',
+                    'bundle[bad key:int]','bundle[id:bundle]','bundle[', 'bundle['+';'.join(f'k{i}:int' for i in range(9))+']'):
+            with self.subTest(bad=bad),self.assertRaises(ValueError):parcel_fields(bad,'')
+    
     def test_matching(self):
         n,edges=inspect(shaped())
         self.assertEqual(n['android_binder_parcel_status'],'match_candidates')

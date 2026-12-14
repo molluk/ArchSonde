@@ -29,6 +29,18 @@ class ReplyTests(unittest.TestCase):
         for a,b in [('long','double'),('boolean','int'),('int_array','long_array')]:
             self.assertEqual(inspect(exchange(a,b))[1][0]['android_binder_reply_status'],'sequence_mismatch')
 
+    def test_flat_bundle_reply_direction(self):
+        for client,server,status in [
+            ('exception,bundle[id:long]','exception,bundle[id:long;name:string]','matching_sequence'),
+            ('bundle[id:int]','bundle[id:long]','sequence_mismatch'),
+            ('bundle[id:long]','bundle[]','sequence_mismatch'),
+            ('bundle','bundle[id:long]','partial_evidence'),
+        ]:
+            with self.subTest(client=client,server=server):
+                _,edges=inspect(exchange(client,server))
+                self.assertEqual(edges[0]['android_binder_reply_status'],status)
+        with self.assertRaises(ValueError):reply_fields('bundle[id:bundle]')
+    
     def test_matching(self):
         n,es=inspect(exchange());self.assertEqual(n['android_binder_reply_status'],'match_candidates')
         self.assertEqual(n['android_binder_reply_match_count'],1)
