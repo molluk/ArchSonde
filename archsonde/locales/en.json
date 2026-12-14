@@ -2,6 +2,8 @@
     "locale": "en",
     "name": "English",
     "strings": {
+        "studio_android_binding_connection": "Connection expression (lexical)",
+        "studio_android_binding_flags": "Binding flags (lexical)",
     "cli_revision_diff": "Compare saved architecture snapshots assigned to two local Git revisions",
     "cli_revision_changes": "List architectural changes in a saved revision delta",
     "cli_delta_left": "Before graph JSON",

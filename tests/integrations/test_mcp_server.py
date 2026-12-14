@@ -263,6 +263,10 @@ class McpTests(unittest.TestCase):
         self.assertEqual(r['items'][0]['android_service_handler_count'],2)
         self.assertEqual(r['service_counts'],{'handler_candidates':1})
         self.assertEqual(snap.invoke('list_android_dispatches',{'operation':'startActivity'})['items'][0]['id'],'old')
+        bound = dict(id='bound',kind='android_intent_dispatch',name='bindService',android_dispatch_operation='bindService',android_binding_connection='connection',android_binding_flags='BIND_AUTO_CREATE',android_service_status='handler_candidates')
+        bound_snap=SnapshotTools(dict(schema_version=1,analysis='workspace',nodes=[bound],edges=[]))
+        item=bound_snap.invoke('list_android_dispatches',{'operation':'bindService'})['items'][0]
+        self.assertEqual((item['android_binding_connection'],item['android_binding_flags']),('connection','BIND_AUTO_CREATE'))
         self.assertEqual(snap.invoke('list_android_dispatches',{'service_status':'not_linked'})['total'],0)
         result=snap.invoke('audit_call_chain',{'node':'d','section':'nodes'})
         self.assertEqual({n['id'] for n in result['items']},{'d','r','c','onCreate','onStartCommand'})

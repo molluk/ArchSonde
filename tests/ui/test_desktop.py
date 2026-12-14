@@ -627,6 +627,8 @@ class KotlinPreflightGuiTests(unittest.TestCase):
         op=next(c for c in operations() if c[0]=='android-dispatches')
         args=parse_args(parser,argv_for(op,{'graph':'graph.json','--operation':'startService','--service-status':'handler_candidates'}))
         self.assertEqual((args.operation,args.service_status),('startService','handler_candidates'))
+        args=parse_args(parser,argv_for(op,{'graph':'graph.json','--operation':'bindService'}))
+        self.assertEqual(args.operation,'bindService')
 
     def test_git_history_forms(self):
         from archsonde.ui.desktop import is_html_operation

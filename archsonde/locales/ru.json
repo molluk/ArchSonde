@@ -2,6 +2,8 @@
     "locale": "ru",
     "name": "Русский",
     "strings": {
+        "studio_android_binding_connection": "Выражение соединения (лексическое)",
+        "studio_android_binding_flags": "Флаги привязки (лексические)",
     "cli_revision_diff": "Сравнить сохранённые архитектурные снимки двух локальных Git-ревизий",
     "cli_revision_changes": "Показать изменения сохранённого архитектурного сравнения",
     "cli_delta_left": "JSON-граф до изменений",

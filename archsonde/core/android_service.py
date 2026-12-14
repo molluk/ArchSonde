@@ -1,9 +1,10 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""Кандидаты обработчиков started Service для конкретной отправки Intent."""
+"""Кандидаты обработчиков started/bound Service для конкретной отправки Intent."""
 from collections import Counter, defaultdict
 from pathlib import PurePosixPath
 from archsonde.core.android_chain import class_descriptor
 from archsonde.core.android_flow import SERVICE_OPERATIONS
+from archsonde.core.android_binding import service_binding_handlers
 
 START_HANDLERS = {'onCreate':'()V','onStartCommand':'(Landroid/content/Intent;II)I'}
 STOP_HANDLERS = {'onDestroy':'()V'}
@@ -90,7 +91,8 @@ def attach_service_handlers(graph, max_edges=100000):
         count=0
         if target is not None:
             groups=defaultdict(list)
-            signatures=STOP_HANDLERS if op=='stopService' else START_HANDLERS
+            signatures=(service_binding_handlers(d) if op=='bindService' else
+                        STOP_HANDLERS if op=='stopService' else START_HANDLERS)
             for e in out[target['id']]:
                 if e['kind']!='contains':continue
                 method=nodes[e['target']]

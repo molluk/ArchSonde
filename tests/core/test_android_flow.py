@@ -92,3 +92,27 @@ class IntentFlowTests(unittest.TestCase):
             self.assertEqual(attach_dispatch_senders(g)['nodes'][-1]['android_flow_status'],'dispatch_candidate')
             g['nodes'][1]['jvm_name']='startActivity'
             self.assertEqual(attach_dispatch_senders(g)['nodes'][-1]['android_flow_status'],'unmatched_dispatch')
+
+def test_bound_service_classic_and_assignment(self):
+        for call in ('bindService(i, connection, Context.BIND_AUTO_CREATE)',
+                     'val bound = context.bindService(i, this.connection, Context.BIND_AUTO_CREATE or Context.BIND_IMPORTANT)',
+                     'bound = bindService(i, connection, 0)'):
+            [(n,steps)] = scan('val i = Intent(); i.setClassName("demo.tv", "demo.PlaybackService"); '+call+';')
+            self.assertEqual(n['android_dispatch_operation'],'bindService')
+            self.assertIn(n['android_binding_connection'], {'connection','this.connection'})
+            self.assertEqual(n['android_flow_step_count'],1)
+            self.assertEqual(n['android_target_component'],'demo.PlaybackService')
+        for call in ('bindService(i)', 'bindService(i, connection, flags)',
+                     'bindService(i, i, 0)', 'bindService(i, connection, 0, executor)',
+                     'bindService("i", connection, 0)', 'bindService(i, null, 0)',
+                     'bindService(i, createConnection(), 0)', 'if (ready) bindService(i, connection, 0)'):
+            self.assertEqual(scan('val i = Intent(); '+call+';'),[],call)
+
+    def test_bound_service_exact_signature_and_fir(self):
+        g=fixture();g['nodes'][-1]['android_dispatch_operation']='bindService'
+        g['nodes'][1].update(jvm_name='bindService',jvm_signature='(Landroid/content/Intent;Landroid/content/ServiceConnection;I)Z')
+        self.assertEqual(attach_dispatch_senders(g)['nodes'][-1]['android_flow_status'],'dispatch_candidate')
+        g['nodes'][1]['jvm_signature']='(Landroid/content/Intent;)Z'
+        self.assertEqual(attach_dispatch_senders(g)['nodes'][-1]['android_flow_status'],'unmatched_dispatch')
+        g['nodes'][1].pop('jvm_descriptor');g['nodes'][1]['name']='android.content.Context.bindService';g['edges'][0]['resolution']='unindexed_target'
+        self.assertEqual(attach_dispatch_senders(g)['nodes'][-1]['android_dispatch_api_evidence'],'fir_qualified_name')

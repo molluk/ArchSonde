@@ -49,3 +49,19 @@ class ServiceTests(unittest.TestCase):
         g=fixture();self.assertEqual(outcome(g,max_edges=len(g['edges'])+1),('budget_exceeded',set()))
     def test_renamed(self):
         g=fixture();g['nodes'][5]['kotlin_is_suspend']=True;g['nodes'][6]['kotlin_jvm_name_annotation']='different';self.assertEqual(outcome(g),('no_direct_handler',set()))
+
+def test_binding_does_not_mix_started_handlers(self):
+        g=fixture('bindService');g['nodes'][0]['android_binding_flags']='BIND_AUTO_CREATE'
+        self.assertEqual(outcome(g),('handler_candidates',{'onBind','onCreate'}))
+        g['nodes'][0]['android_binding_flags']='0'
+        self.assertEqual(outcome(g),('handler_candidates',{'onBind'}))
+        g['nodes'][-1]['jvm_signature']='(Landroid/content/Intent;)V'
+        self.assertEqual(outcome(g),('no_direct_handler',set()))
+
+    def test_binding_ambiguous_or_wrong_component(self):
+        g=fixture('bindService')
+        g['nodes'].append(dict(g['nodes'][-1],id='secondBind'))
+        g['edges'].append(dict(source='k',target='secondBind',kind='contains'))
+        self.assertEqual(outcome(g),('ambiguous_handler',set()))
+        g=fixture('bindService');g['nodes'][3]['android_component_type']='activity'
+        self.assertEqual(outcome(g),('wrong_component_type',set()))
