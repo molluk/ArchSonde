@@ -91,7 +91,11 @@ class Client {
 '''
 
 
-def check_connection(test, *, source=SOURCE, anonymous=False, **options):
+FIELD_SOURCE = ANONYMOUS_SOURCE.replace('class Client {','class Client : Context() {').replace(
+    'ctx.bindService','bindService').replace('ctx.unbindService(this.connection)','this.unbindService(this.connection)')
+
+
+def check_connection(test, *, source=SOURCE, anonymous=False, field_pair=False, **options):
     with tempfile.TemporaryDirectory() as tmp:
         root=Path(tmp)
         stubs={
@@ -133,7 +137,15 @@ def check_connection(test, *, source=SOURCE, anonymous=False, **options):
             test.assertEqual(b['android_connection_descriptor'],'Ldemo/Conn;')
             test.assertEqual(b['android_connection_type_evidence'],'fir_resolved_class_id')
         test.assertEqual(b['android_connection_callback_count'],4)
-        test.assertNotIn('android_connection_slot',b)
+        if field_pair:
+            test.assertEqual(b['android_connection_slot_kind'],'field')
+            test.assertEqual(b['android_connection_receiver_scope'],'same_class_this')
+            test.assertEqual(b['android_connection_slot'],nodes['dispatch:1']['android_connection_slot'])
+            test.assertEqual(result['android_binding_field_links'],{'field_release_candidate':2,'no_scope':3})
+            test.assertEqual([(e['source'],e['target']) for e in result['edges']
+                              if e['kind']=='interaction_android_binding_field_release'],[('dispatch:0','dispatch:1')])
+        else:
+            test.assertNotIn('android_connection_slot',b)
         test.assertEqual({nodes[e['target']]['name'] for e in result['edges'] if e['kind']=='interaction_android_connection_callback'},
                          {'onServiceConnected','onServiceDisconnected','onBindingDied','onNullBinding'})
         test.assertFalse(list(src.rglob('*.class')))
@@ -150,3 +162,6 @@ class FirConnectionAcceptanceTests(unittest.TestCase):
 
     def test_anonymous_connection(self):
         check_connection(self,source=ANONYMOUS_SOURCE,anonymous=True,experimental_fir=True)
+
+    def test_cross_method_field_connection(self):
+        check_connection(self,source=FIELD_SOURCE,anonymous=True,field_pair=True,experimental_fir=True)

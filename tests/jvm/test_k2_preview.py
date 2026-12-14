@@ -553,3 +553,8 @@ class K2PreviewAcceptanceTests(unittest.TestCase):
     def test_anonymous_service_connection(self):
         from tests.jvm.test_kotlin_connections import check_connection, ANONYMOUS_SOURCE
         check_connection(self,source=ANONYMOUS_SOURCE,anonymous=True,kotlin_home=os.environ['ARCHSONDE_K2_HOME'],k2_preview=True)
+
+    def test_cross_method_field_connection(self):
+        from tests.jvm.test_kotlin_connections import check_connection, FIELD_SOURCE
+        check_connection(self,source=FIELD_SOURCE,anonymous=True,field_pair=True,
+                         kotlin_home=os.environ['ARCHSONDE_K2_HOME'],k2_preview=True)

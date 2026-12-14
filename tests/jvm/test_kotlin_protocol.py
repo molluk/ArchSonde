@@ -221,3 +221,15 @@ class KotlinProtocolTests(unittest.TestCase):
             self.parse(PARTIAL,record)
         with self.assertRaises(ValueError):
             self.parse(('coverage','clean','1.9.0'),record,fir=False,version='1.9.0')
+
+    def test_connection_scope_protocol(self):
+        record=('connection_scope','kt:A.kt:1','kt:A.kt:0','A.kt','2','30','bindService','10')
+        self.assertEqual(self.parse(CLEAN,record)[-1],list(record))
+        for bad in (record[:-1],(*record[:-1],'-1'),(*record[:-1],'010'),
+                    (*record[:6],'invalid',record[7]),(*record[:4],'0',*record[5:])):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                self.parse(CLEAN,bad)
+        with self.assertRaises(ValueError):
+            self.parse(PARTIAL,record)
+        with self.assertRaises(ValueError):
+            self.parse(('coverage','clean','1.9.0'),record,fir=False,version='1.9.0')
