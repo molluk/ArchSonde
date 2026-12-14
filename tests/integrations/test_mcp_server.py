@@ -104,7 +104,7 @@ class McpTests(unittest.TestCase):
         self.assertEqual([x['id'] for x in r],list(range(6)))
         self.assertEqual(r[0]['error']['code'],-32002)
         self.assertEqual(r[1]['result']['protocolVersion'],PROTOCOL)
-        self.assertEqual(len(r[2]['result']['tools']),11)
+        self.assertEqual(len(r[2]['result']['tools']),12)
         self.assertEqual(json.loads(r[3]['result']['content'][0]['text'])['nodes'],2)
         self.assertTrue(r[4]['result']['isError'])
 
@@ -223,3 +223,14 @@ class McpTests(unittest.TestCase):
         self.assertIsNone(r2['next_offset'])
         self.assertEqual(len(r2['items']),3)
         self.assertRaises(ValueError,snap.invoke,'review_android_dispatch',{'dispatch':'unknown'})
+
+
+    def test_provider_requests_filter(self):
+        from tests.core.test_android_providers import fixture
+        from archsonde.core.android_providers import attach_provider_links
+        snap=SnapshotTools(attach_provider_links(fixture()))
+        r=snap.invoke('list_android_provider_requests',{'authority':'demo.catalog','project':'launcher','status':'provider_candidate'})
+        self.assertEqual(r['total'],1)
+        self.assertEqual(r['items'][0]['android_provider_match_count'],1)
+        self.assertEqual(snap.invoke('audit_call_chain',{'node':'m','scope':'calls_and_interactions'})['reachable_nodes'],5)
+        self.assertEqual(snap.invoke('list_android_provider_requests',{'authority':'other'})['total'],0)

@@ -326,3 +326,5 @@ Chromium/Playwright checks in /tmp/as-ux03 on standalone HTML reconstructed from
 - Intent dispatch candidates: 12 isolated Python tests passed on the exact flow module (12176 chars, FNV-1a fab17853), with a synthetic tokenizer and copied argument helper. Checked Kotlin/Java syntax patterns, flags, distinct sequences, invalidation, budgets, JVM/FIR attribution and ordered atomic steps. Repository tests using the real tokenizer, Gradle export, MCP, CLI/desktop and actual applications are added, not executed.
 
 - Route-scoped Extras review: 12 isolated Python unittest cases passed on exact android_contract_review.py (8414 chars, FNV-1a bf392e3c), including last-write semantics, removal, type mismatch/match/unknown, presence, isolated receiver reachability, ambiguous route, unverified steps, and traversal/output budgets. CLI/MCP/desktop integration fixtures added but not executed; real-project acceptance and Studio table open.
+
+- E04 provider authority candidates: core, Gradle, MCP and desktop regression fixtures added; repository execution and device acceptance remain open.

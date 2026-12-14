@@ -124,3 +124,16 @@ val fake = "getLaunchIntentForPackage(fake)"
             edges=[e for e in graph['edges'] if e['source']==dispatch['id'] and e['kind']=='interaction_android_flow_step']
             self.assertEqual([e['android_flow_order'] for e in edges],[1,2])
             self.assertNotIn('NOT_EXPORTED',str(dispatch)+str(edges))
+
+
+    def test_provider_request_inventory(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            entries={'app/src/main/AndroidManifest.xml':'<manifest/>',
+                'app/src/main/java/Main.java':'class Main { void f() { resolver.query(Uri.parse("content://demo.catalog/private?token=SECRET"),null); }}'}
+            for rel,body in entries.items():
+                p=root/rel;p.parent.mkdir(parents=True,exist_ok=True);p.write_text(body,encoding='utf-8')
+            graph=gradle_graph(root)
+            [node]=[n for n in graph['nodes'] if n['kind']=='android_provider_request']
+            self.assertEqual(node['android_provider_authority'],'demo.catalog')
+            self.assertNotIn('SECRET',str(node))
