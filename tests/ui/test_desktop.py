@@ -661,3 +661,15 @@ class KotlinPreflightGuiTests(unittest.TestCase):
         op=next(c for c in operations() if c[0]=='file-diff-hunks')
         args=parse_args(parser,argv_for(op,{'graph':'diff.json','--limit':'10'}))
         self.assertEqual(args.limit,10)
+
+    def test_file_blame_forms(self):
+        from archsonde.ui.desktop import is_html_operation
+        parser=build_parser(str,'test')
+        op=next(c for c in operations() if c[0]=='file-blame')
+        values={'path':'repo','file':'Main.kt','--ref':'dev','--html':True}
+        args=parse_args(parser,argv_for(op,values))
+        self.assertEqual((args.file,args.ref,args.html),('Main.kt','dev',True))
+        self.assertTrue(is_html_operation('file-blame',values))
+        op=next(c for c in operations() if c[0]=='file-blame-ranges')
+        args=parse_args(parser,argv_for(op,{'graph':'blame.json','--line':'42','--author':'First'}))
+        self.assertEqual((args.line,args.author),(42,'First'))

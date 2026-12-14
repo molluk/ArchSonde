@@ -25,7 +25,7 @@ class McpCliTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             responses = [json.loads(x) for x in result.stdout.splitlines()]
             self.assertEqual([x['id'] for x in responses], [1,2,3])
-            self.assertEqual(len(responses[1]['result']['tools']), 14)
+            self.assertEqual(len(responses[1]['result']['tools']), 15)
             self.assertNotIn('SECRET', result.stdout)
             self.assertFalse(responses[2]['result']['isError'])
 
@@ -142,5 +142,20 @@ class McpCliTests(unittest.TestCase):
             result=subprocess.run([sys.executable,'-m','archsonde','graph','file-diff-hunks',str(g),'--limit','1'],text=True,capture_output=True,timeout=20,env={**os.environ,'ARCHSONDE_CONFIG_DIR':case.tmp.name})
             self.assertEqual(result.returncode,0,result.stderr)
             self.assertEqual(json.loads(result.stdout),SnapshotTools(graph).invoke('list_file_diff_hunks',{'limit':1}))
+        finally:
+            case.doCleanups()
+
+    def test_file_blame_cli_matches_mcp(self):
+        from archsonde.integrations.mcp_server import SnapshotTools
+        from tests.integrations.test_git_blame import BlameTests
+        case=BlameTests();case.setUp()
+        try:
+            g=Path(case.tmp.name)/'blame.json'
+            result=subprocess.run([sys.executable,'-m','archsonde','project','file-blame',str(case.root),'new.kt','--output',str(g)],text=True,capture_output=True,timeout=30,env={**os.environ,'ARCHSONDE_CONFIG_DIR':case.tmp.name})
+            self.assertEqual(result.returncode,0,result.stderr)
+            graph=json.loads(g.read_text(encoding='utf-8'))
+            result=subprocess.run([sys.executable,'-m','archsonde','graph','file-blame-ranges',str(g),'--line','3'],text=True,capture_output=True,timeout=20,env={**os.environ,'ARCHSONDE_CONFIG_DIR':case.tmp.name})
+            self.assertEqual(result.returncode,0,result.stderr)
+            self.assertEqual(json.loads(result.stdout),SnapshotTools(graph).invoke('list_file_blame_ranges',{'line':3}))
         finally:
             case.doCleanups()

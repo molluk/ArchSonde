@@ -104,7 +104,7 @@ class McpTests(unittest.TestCase):
         self.assertEqual([x['id'] for x in r],list(range(6)))
         self.assertEqual(r[0]['error']['code'],-32002)
         self.assertEqual(r[1]['result']['protocolVersion'],PROTOCOL)
-        self.assertEqual(len(r[2]['result']['tools']),14)
+        self.assertEqual(len(r[2]['result']['tools']),15)
         self.assertEqual(json.loads(r[3]['result']['content'][0]['text'])['nodes'],2)
         self.assertTrue(r[4]['result']['isError'])
 
@@ -303,3 +303,21 @@ class McpTests(unittest.TestCase):
         self.assertNotIn('private line',str(r))
         self.assertEqual(snap.invoke('list_file_diff_hunks',{'offset':1})['items'][0]['id'],'hunk:2')
         self.assertNotIn('private line',str(snap.invoke('get_neighbors',{'node':'hunk:1'})))
+
+    def test_file_blame_ranges_private_lines(self):
+        graph=dict(schema_version=1,analysis='git_file_blame',complete=True,revision='b'*40,git_blame_path='new.kt',git_blame_total_lines=5,git_blame_content=True,nodes=[
+            dict(id='blame:3',kind='git_blame_range',name='Change',git_commit='b'*40,git_author='Second',git_blame_start=3,git_blame_end=5,git_blame_count=3,git_blame_origin_line=4,git_blame_origin_path='old.kt',git_blame_lines=['PRIVATE SOURCE']*3),
+            dict(id='blame:1',kind='git_blame_range',name='Base',git_commit='a'*40,git_author='First',git_blame_start=1,git_blame_end=2,git_blame_count=2)],edges=[])
+        snap=SnapshotTools(graph)
+        r=snap.invoke('list_file_blame_ranges',{'line':4})
+        self.assertEqual(r['total'],1)
+        self.assertEqual(r['items'][0]['git_commit'],'b'*40)
+        self.assertEqual(r['items'][0]['git_blame_origin_path'],'old.kt')
+        self.assertFalse(r['git_blame_lines_exposed'])
+        self.assertNotIn('PRIVATE SOURCE',str(r))
+        self.assertNotIn('PRIVATE SOURCE',str(snap.invoke('get_neighbors',{'node':'blame:3'})))
+        self.assertEqual(snap.invoke('list_file_blame_ranges',{'author':'First'})['total'],1)
+        p=snap.invoke('list_file_blame_ranges',{'limit':1})
+        self.assertEqual(p['items'][0]['id'],'blame:1')
+        self.assertEqual(p['next_offset'],1)
+        self.assertEqual(snap.invoke('list_file_blame_ranges',{'offset':1})['items'][0]['id'],'blame:3')
