@@ -274,6 +274,17 @@ public class JavaGraph {
                 }
                 if(cleanup || !parcelReceiver(path,reply))return "";
                 String op=switch(sig){case "readInt()I"->"int";case "readString()Ljava/lang/String;"->"string";
+                    case "readLong()J"->"long";
+                    case "readFloat()F"->"float";
+                    case "readDouble()D"->"double";
+                    case "readBoolean()Z"->"boolean";
+                    case "createIntArray()[I"->"int_array";
+                    case "createLongArray()[J"->"long_array";
+                    case "createFloatArray()[F"->"float_array";
+                    case "createDoubleArray()[D"->"double_array";
+                    case "createBooleanArray()[Z"->"boolean_array";
+                    case "createByteArray()[B"->"byte_array";
+                    case "createCharArray()[C"->"char_array";
                     case "readException()V"->stmt instanceof ExpressionStatementTree?"exception":"";default->"";};
                 if(!addReply(ops,op))return "";
             }
@@ -315,7 +326,18 @@ public class JavaGraph {
                 if(sig.equals("writeInterfaceToken(Ljava/lang/String;)V")) {
                     if(!shape.add("token",parcelToken(arg)))return null;
                 } else {
-                    String op=switch(sig){case "writeInt(I)V"->"int";case "writeString(Ljava/lang/String;)V"->"string";default->"";};
+                    String op=switch(sig){case "writeInt(I)V"->"int";case "writeString(Ljava/lang/String;)V"->"string";
+                        case "writeLong(J)V"->"long";
+                        case "writeFloat(F)V"->"float";
+                        case "writeDouble(D)V"->"double";
+                        case "writeBoolean(Z)V"->"boolean";
+                        case "writeIntArray([I)V"->"int_array";
+                        case "writeLongArray([J)V"->"long_array";
+                        case "writeFloatArray([F)V"->"float_array";
+                        case "writeDoubleArray([D)V"->"double_array";
+                        case "writeBooleanArray([Z)V"->"boolean_array";
+                        case "writeByteArray([B)V"->"byte_array";
+                        case "writeCharArray([C)V"->"char_array";default->"";};
                     if(op.isEmpty() || !parcelValue(arg) || !shape.add(op,""))return null;
                 }
             }
@@ -339,13 +361,35 @@ public class JavaGraph {
                     if(sig.equals("enforceInterface(Ljava/lang/String;)V") && stmt instanceof ExpressionStatementTree && call.getArguments().size()==1) {
                         if(!shape.add("token",parcelToken(new TreePath(path,call.getArguments().get(0)))))return null;
                     } else {
-                        String op=switch(sig){case "readInt()I"->"int";case "readString()Ljava/lang/String;"->"string";default->"";};
+                        String op=switch(sig){case "readInt()I"->"int";case "readString()Ljava/lang/String;"->"string";
+                    case "readLong()J"->"long";
+                    case "readFloat()F"->"float";
+                    case "readDouble()D"->"double";
+                    case "readBoolean()Z"->"boolean";
+                    case "createIntArray()[I"->"int_array";
+                    case "createLongArray()[J"->"long_array";
+                    case "createFloatArray()[F"->"float_array";
+                    case "createDoubleArray()[D"->"double_array";
+                    case "createBooleanArray()[Z"->"boolean_array";
+                    case "createByteArray()[B"->"byte_array";
+                    case "createCharArray()[C"->"char_array";default->"";};
                         if(op.isEmpty() || !call.getArguments().isEmpty() || !shape.add(op,""))return null;
                     }
                 } else if(parcelReceiver(path,reply) && stmt instanceof ExpressionStatementTree) {
                     writing=true;
                     String op=switch(sig){case "writeNoException()V"->"exception";case "writeInt(I)V"->"int";
-                        case "writeString(Ljava/lang/String;)V"->"string";default->"";};
+                        case "writeString(Ljava/lang/String;)V"->"string";
+                        case "writeLong(J)V"->"long";
+                        case "writeFloat(F)V"->"float";
+                        case "writeDouble(D)V"->"double";
+                        case "writeBoolean(Z)V"->"boolean";
+                        case "writeIntArray([I)V"->"int_array";
+                        case "writeLongArray([J)V"->"long_array";
+                        case "writeFloatArray([F)V"->"float_array";
+                        case "writeDoubleArray([D)V"->"double_array";
+                        case "writeBooleanArray([Z)V"->"boolean_array";
+                        case "writeByteArray([B)V"->"byte_array";
+                        case "writeCharArray([C)V"->"char_array";default->"";};
                     if(op.equals("exception")) {if(!call.getArguments().isEmpty())return null;}
                     else if(call.getArguments().size()!=1 || !parcelValue(new TreePath(path,call.getArguments().get(0))))return null;
                     if(!addReply(ops,op))return null;

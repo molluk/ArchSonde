@@ -5,6 +5,9 @@ import re
 FRONTENDS={'javac','kotlin_fir_1_9_experimental','kotlin_k2_2_2_20_preview'}
 SEQUENCE='android_binder_parcel_sequence'
 TOKEN='android_binder_parcel_token'
+VALUE_OPS=frozenset({'int','string','long','float','double','boolean','int_array','long_array','float_array','double_array','boolean_array','byte_array','char_array'})
+MAX_SHAPE_OPS=32
+MAX_SEQUENCE_CHARS=MAX_SHAPE_OPS*(max(map(len,VALUE_OPS|{'token','exception'}))+1)-1
 PARCEL_STATUSES=('not_linked','no_transaction_candidates','no_parcel_evidence','partial_evidence',
                  'match_candidates','mismatch_candidates')
 
@@ -13,9 +16,9 @@ def parcel_fields(sequence,token):
     if not isinstance(sequence,str) or not isinstance(token,str):
         raise ValueError('Invalid Parcel shape type')
     if not sequence and not token:return {}
-    if len(sequence)>224:raise ValueError('Parcel sequence too long')
+    if len(sequence)>MAX_SEQUENCE_CHARS:raise ValueError('Parcel sequence too long')
     ops=[] if sequence=='-' else sequence.split(',')
-    if (len(ops)>32 or any(op not in {'token','int','string'} for op in ops)
+    if (len(ops)>MAX_SHAPE_OPS or any(op not in VALUE_OPS|{'token'} for op in ops)
             or ('token' in ops and (ops[0]!='token' or ops.count('token')!=1))
             or (bool(token)!=('token' in ops)) or (token and not re.fullmatch(r'[A-Za-z0-9_.$]{1,255}',token))):
         raise ValueError('Invalid Parcel shape')

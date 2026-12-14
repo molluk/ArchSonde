@@ -17,6 +17,16 @@ class MixedReplyTests(unittest.TestCase):
                     self.assertEqual(es[0]['android_binder_reply_client_sequence'],'exception,int,string')
                     self.assertEqual(es[0]['android_binder_reply_server_sequence'],'exception,int,string')
 
+    def test_extended_every_pair(self):
+        seq='exception,long,float,double,boolean,int_array,long_array,float_array,double_array,boolean_array,byte_array,char_array'
+        for c in ('javac',*FIR):
+            for s in ('javac',*FIR):
+                with self.subTest(client=c,server=s):
+                    n,es=inspect(exchange(seq,seq,mixed(c,s)))
+                    self.assertEqual(es[0]['android_binder_reply_status'],'matching_sequence')
+                    self.assertEqual(n['android_binder_reply_status'],'match_candidates')
+                    self.assertEqual(inspect(exchange(seq,seq+',int',mixed(c,s)))[1][0]['android_binder_reply_status'],'sequence_mismatch')
+
     def test_mixed_mismatch(self):
         for c,s in [('javac',FIR[0]),(FIR[1],'javac'),(FIR[0],FIR[1])]:
             for left,right in [('int,string','string,int'),('exception,int','int')]:

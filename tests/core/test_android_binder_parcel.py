@@ -22,8 +22,17 @@ class ParcelTests(unittest.TestCase):
     def test_shape_validation(self):
         self.assertEqual(parcel_fields('',''),{})
         self.assertEqual(parcel_fields('-','')['android_binder_parcel_sequence'],'-')
-        for seq,token in [('','demo.I'),('int,token','demo.I'),('token,token','demo.I'),('token',''),('int','demo.I'),('token','bad token'),('long',''),(',int',''),(','.join(['string']*33),''),(None,'')]:
+        for seq,token in [('','demo.I'),('int,token','demo.I'),('token,token','demo.I'),('token',''),('int','demo.I'),('token','bad token'),('bundle',''),(',int',''),(','.join(['string']*33),''),(None,'')]:
             with self.subTest(seq=seq,token=token),self.assertRaises(ValueError):parcel_fields(seq,token)
+
+    def test_extended_shapes_and_budget(self):
+        seq='long,float,double,boolean,int_array,long_array,float_array,double_array,boolean_array,byte_array,char_array'
+        self.assertEqual(parcel_fields(seq,'')['android_binder_parcel_sequence'],seq)
+        max_seq=','.join(['boolean_array']*32)
+        self.assertEqual(parcel_fields(max_seq,'')['android_binder_parcel_sequence'],max_seq)
+        with self.assertRaises(ValueError):parcel_fields(max_seq+',int','')
+        for a,b in [('long','double'),('boolean','int'),('int_array','long_array'),('byte_array','byte_array,byte_array')]:
+            self.assertEqual(inspect(shaped(a,b,'',''))[1][0]['android_binder_parcel_status'],'sequence_mismatch')
 
     def test_matching(self):
         n,edges=inspect(shaped())

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Bounded reply sequence evidence, independent of the request shape."""
 
-from archsonde.core.android_binder_parcel import FRONTENDS
+from archsonde.core.android_binder_parcel import FRONTENDS, VALUE_OPS, MAX_SHAPE_OPS, MAX_SEQUENCE_CHARS
 
 REPLY='android_binder_reply_sequence'
 REPLY_STATUSES=('not_linked','no_transaction_candidates','no_reply_evidence','partial_evidence',
@@ -12,9 +12,9 @@ def reply_fields(sequence,*,client=False):
     if not isinstance(sequence,str):raise ValueError('Invalid reply shape type')
     if not sequence:return {}
     if sequence=='none' and client:return {REPLY:sequence}
-    if len(sequence)>320:raise ValueError('Reply sequence too long')
+    if len(sequence)>MAX_SEQUENCE_CHARS:raise ValueError('Reply sequence too long')
     ops=[] if sequence=='-' else sequence.split(',')
-    if (len(ops)>32 or any(op not in {'exception','int','string'} for op in ops)
+    if (len(ops)>MAX_SHAPE_OPS or any(op not in VALUE_OPS|{'exception'} for op in ops)
             or ('exception' in ops and (ops[0]!='exception' or ops.count('exception')!=1))):
         raise ValueError('Invalid reply sequence')
     return {REPLY:sequence}
