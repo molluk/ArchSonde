@@ -87,7 +87,7 @@ def parse_list(value, allow_empty=False):
 def is_html_operation(command, values):
     """Отчёт должен сохраняться в файл, а не теряться в предпросмотре HTML."""
     return command in {'studio', 'workspace-studio', 'logs-studio', 'demo', 'explore'} or (
-        command in {'compare', 'logs-report', 'file-history'} and values.get('--html') is True)
+        command in {'compare', 'logs-report', 'file-history', 'file-diff'} and values.get('--html') is True)
 
 
 def execute(argv):
@@ -246,7 +246,7 @@ def launch(tr, language, fallback, locale_dir=None, languages=()):
                             except ValueError:
                                 messagebox.showerror('ArchSonde', tr('gui_invalid') + ': ' + name)
                                 return
-                        elif name == 'path' and current[0] in ('file-history', 'classpath', 'collect-classpath', 'collect-resolution', 'capture-build-evidence', 'prepare-build-evidence', 'observe-build', 'explore'):
+                        elif name == 'path' and current[0] in ('file-history', 'file-diff', 'classpath', 'collect-classpath', 'collect-resolution', 'capture-build-evidence', 'prepare-build-evidence', 'observe-build', 'explore'):
                             value = filedialog.askdirectory()
                         elif name == 'path' and current[0] == 'jvm':
                             value = filedialog.askopenfilename(filetypes=[('JVM', '*.class *.jar *.aar')])

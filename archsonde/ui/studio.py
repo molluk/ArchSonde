@@ -18,6 +18,11 @@ def render_studio(graph, text, language='en', *, log_report=None):
     """Проверяем целостность ссылок и экранируем данные отдельно от исполняемого JS."""
     if graph.get('schema_version') != 1:
         raise ValueError('Unsupported graph schema')
+    if graph.get('analysis') == 'git_file_diff' and log_report is None:
+        from archsonde.ui.git_diff import render_diff
+        if len(graph['nodes'])>MAX_NODES or sum(len(n.get('git_diff_rows',[])) for n in graph['nodes'])>40000:
+            raise ValueError('Diff graph budget exceeded')
+        return render_diff(graph,text,language)
     if graph.get('analysis') == 'git_file_history' and log_report is None:
         from archsonde.ui.git_history import render_history
         if len(graph['nodes']) > 500 or len(graph['edges']) > 100000:

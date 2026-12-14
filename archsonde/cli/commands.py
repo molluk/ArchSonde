@@ -9,6 +9,8 @@ import re
 COMMANDS = (
     ('scan', 'project', 'scan', 'cli_scan'),
     ('file-history', 'project', 'file-history', 'cli_file_history'),
+    ('file-diff', 'project', 'file-diff', 'cli_file_diff'),
+    ('file-diff-hunks', 'graph', 'file-diff-hunks', 'cli_file_diff_hunks'),
     ('file-commits', 'graph', 'file-commits', 'cli_file_commits'),
     ('clone', 'project', 'clone', 'cli_clone'),
     ('remote-tree', 'project', 'remote-tree', 'cli_remote_tree'),
@@ -88,13 +90,26 @@ class HintParser(argparse.ArgumentParser):
 def arguments(parser, command, tr):
     """Аргументы регистрируются один раз логически и доступны во всех алиасах."""
     add = parser.add_argument
-    if command in {'file-history', 'file-commits', 'scan', 'gradle', 'java', 'binary', 'jvm', 'build', 'remote-tree', 'compare', 'neighbors', 'hierarchy', 'audit', 'android-requests', 'android-intent-fields', 'android-dispatches', 'android-contract-review', 'android-provider-requests', 'studio', 'workspace-view', 'workspace-studio', 'logs-analyze', 'logs-studio', 'logs-report', 'mapping', 'kotlin', 'merge', 'classpath', 'jni', 'android-jni', 'capture-build-evidence', 'prepare-build-evidence', 'demo', 'explore'}:
+    if command in {'file-diff', 'file-diff-hunks', 'file-history', 'file-commits', 'scan', 'gradle', 'java', 'binary', 'jvm', 'build', 'remote-tree', 'compare', 'neighbors', 'hierarchy', 'audit', 'android-requests', 'android-intent-fields', 'android-dispatches', 'android-contract-review', 'android-provider-requests', 'studio', 'workspace-view', 'workspace-studio', 'logs-analyze', 'logs-studio', 'logs-report', 'mapping', 'kotlin', 'merge', 'classpath', 'jni', 'android-jni', 'capture-build-evidence', 'prepare-build-evidence', 'demo', 'explore'}:
         add('--output', type=Path, help=tr('cli_output_file'))
     if command == 'file-commits':
         add('graph',type=Path,help=tr('cli_graph_file'))
         add('--author',help=tr('cli_history_author'))
         add('--query',help=tr('cli_history_query'))
         add('--limit',type=int,default=10,help=tr('cli_limit'))
+        add('--offset',type=int,default=0,help=tr('cli_audit_offset'))
+    if command == 'file-diff':
+        add('path', type=Path, help=tr('cli_history_repo'))
+        add('file', help=tr('cli_history_file'))
+        add('before', help=tr('cli_diff_before'))
+        add('after', help=tr('cli_diff_after'))
+        add('--old-path', help=tr('cli_diff_old_path'))
+        add('--context', type=int, default=3, help=tr('cli_diff_context'))
+        add('--include-content', action='store_true', help=tr('cli_diff_include_content'))
+        add('--html', action='store_true', help=tr('cli_diff_html'))
+    if command == 'file-diff-hunks':
+        add('graph',type=Path,help=tr('cli_graph_file'))
+        add('--limit',type=int,default=30,help=tr('cli_limit'))
         add('--offset',type=int,default=0,help=tr('cli_audit_offset'))
     if command == 'file-history':
         add('path', type=Path, help=tr('cli_history_repo'))
