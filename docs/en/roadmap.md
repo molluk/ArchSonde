@@ -321,3 +321,5 @@ Levels follow existing traversal edges. Local limits 80/240 remain. A synthetic 
 - GIT-H04 verification: 8 isolated core tests and HTML smoke check passed; exact blobs and limits recorded in testing.md. Full acceptance remains OPEN.
 
 - E04 bound Service initial route: classic three-argument bindService with literal/symbolic flags and simple connection expression, direct or simple result assignment, exact JVM overload/FIR qualified candidate; existing workspace route guards and onBind / conditional onCreate candidates, CLI/MCP/Studio and Android skill. Connection expression is lexical, not instance identity. unbindService, client callbacks, Binder/AIDL and effective runtime/permission validation remain open.
+
+- E04 binding verification: 14 isolated Service tests and five helper smoke cases passed; exact blobs and harness limitations recorded in testing.md. Next: inventory unbindService and correlate a conservative ServiceConnection instance and callback signatures, then Binder/AIDL.
