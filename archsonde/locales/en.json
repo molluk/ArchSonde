@@ -2,6 +2,10 @@
     "locale": "en",
     "name": "English",
     "strings": {
+        "cli_android_binder_transaction_status": "Binder transaction status",
+        "studio_android_binder_transaction_status": "Binder transaction status",
+        "studio_android_binder_transaction_count": "Matched transaction call sites",
+        "studio_android_binder_transaction_code": "Binder transaction code",
         "cli_android_binder_client_status": "Client Binder call status",
         "studio_android_binder_client_status": "Client Binder call status",
         "studio_android_binder_client_call_count": "Client Binder call sites",

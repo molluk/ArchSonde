@@ -108,6 +108,7 @@ public class JavaGraph {
                 emit("method", method, node.getName().toString(), file, line(node), sig, owner);
             }
             binderReturn(node,e);
+            binderTransactionCases(node,e);
             var oldBinderParameter=activeBinderParameter;
             activeBinderParameter=binderParameter(e,node);
             try { return super.visitMethod(node, unused); }
@@ -194,6 +195,42 @@ public class JavaGraph {
             while (path.getLeaf() instanceof ParenthesizedTree p) path=new TreePath(path,p.getExpression());
             return path;
         }
+        // Only int literals and compiler-resolved constant variables, not arbitrary expressions.
+        String transactionCode(TreePath path) {
+            path=unparen(path);
+            Object value=null;
+            if (path.getLeaf() instanceof LiteralTree literal) value=literal.getValue();
+            else if ((path.getLeaf() instanceof IdentifierTree || path.getLeaf() instanceof MemberSelectTree)
+                    && trees.getElement(path) instanceof VariableElement variable) value=variable.getConstantValue();
+            return value instanceof Integer i && i>=1 && i<=0x00ffffff ? Integer.toString(i) : "";
+        }
+        // A direct switch on the incoming transaction code, before any other statement.
+        void binderTransactionCases(MethodTree node, Element element) {
+            if (!calls || !clean || !(element instanceof ExecutableElement m)
+                    || !(m.getEnclosingElement() instanceof TypeElement cls)
+                    || !m.getSimpleName().contentEquals("onTransact")
+                    || !signature(m,types,elements).equals("(ILandroid/os/Parcel;Landroid/os/Parcel;I)Z")) return;
+            TypeElement binder=elements.getTypeElement("android.os.Binder");
+            if (binder==null || !types.isSubtype(cls.asType(),binder.asType())
+                    || !Set.of(NestingKind.TOP_LEVEL,NestingKind.MEMBER).contains(cls.getNestingKind())
+                    || binder.getEnclosedElements().stream().noneMatch(e -> e instanceof ExecutableElement base
+                        && base.getSimpleName().contentEquals("onTransact")
+                        && signature(base,types,elements).equals("(ILandroid/os/Parcel;Landroid/os/Parcel;I)Z")
+                        && elements.overrides(m,base,cls))) return;
+            if (node.getBody()==null || node.getBody().getStatements().isEmpty()
+                    || !(node.getBody().getStatements().get(0) instanceof SwitchTree sw)) return;
+            var switchPath=new TreePath(new TreePath(getCurrentPath(),node.getBody()),sw);
+            var selector=unparen(new TreePath(switchPath,sw.getExpression()));
+            if (!(selector.getLeaf() instanceof IdentifierTree) || !m.getParameters().get(0).equals(trees.getElement(selector))) return;
+            for (var c:sw.getCases()) {
+                var casePath=new TreePath(switchPath,c);
+                for (var label:c.getExpressions()) {
+                    if (!real(label)) continue;
+                    String code=transactionCode(new TreePath(casePath,label));
+                    if (!code.isEmpty()) emit("binder_case",method,file,line(label),Long.toString(start(label)),code);
+                }
+            }
+        }
         void binderClient(MethodInvocationTree node) {
             if (activeBinderParameter==null || method.isEmpty() || !real(node)
                     || !(node.getMethodSelect() instanceof MemberSelectTree select)
@@ -235,7 +272,9 @@ public class JavaGraph {
             }
             if (owner.isEmpty() || sig.isEmpty()) return;
             String id=declarations.getOrDefault(target,"external:"+owner+"->"+member+sig);
-            emit("binder_client",method,id,file,line(node),Long.toString(start(node)),mode,cast);
+            String code=mode.equals("parameter_api") && member.equals("transact")
+                    ? transactionCode(new TreePath(getCurrentPath(),node.getArguments().get(0))) : "";
+            emit("binder_client",method,id,file,line(node),Long.toString(start(node)),mode,cast,code);
         }
         void call(Tree node, String label) {
             if (!calls || method.isEmpty() || !real(node)) return;

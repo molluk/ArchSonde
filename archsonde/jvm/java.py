@@ -109,8 +109,23 @@ def java_graph(root: Path, java_executable: Path | None = None, class_dirs=(), l
                                 extra.update(jvm_name=name, jvm_signature=signature,jvm_identity_evidence='javac_exact')
                         add(key, kind, name, path, **extra)
                         edge(parent or 'file:' + path, key, 'contains', path, line=int(line))
+                    elif kind == 'binder_case':
+                        _,source,path,line,offset,number=fields
+                        m=by_id.get(source,{})
+                        if (not clean or m.get('kind')!='method' or m.get('name')!='onTransact'
+                                or m.get('path')!=path or m.get('jvm_signature')!='(ILandroid/os/Parcel;Landroid/os/Parcel;I)Z'
+                                or int(line)<m.get('line',1) or int(offset)<0
+                                or not number.isascii() or not number.isdecimal() or len(number)>8
+                                or str(int(number))!=number or not 1<=int(number)<=0x00ffffff):
+                            raise ValueError('Invalid Java Binder transaction case')
+                        key=f'binder-case:{path}:{offset}'
+                        if key in by_id:
+                            raise ValueError('Duplicate Java Binder transaction case')
+                        extra=dict(line=int(line),offset=int(offset),android_binder_transaction_code=int(number))
+                        add(key,'android_binder_transaction_case',f'case {number}',path,'resolved',**extra)
+                        edge(source,key,'contains',path,'resolved',resolution='javac_transaction_case_label',**extra)
                     elif kind == 'binder_client':
-                        _,source,target,path,line,offset,mode,cast=fields
+                        _,source,target,path,line,offset,mode,cast,number=fields
                         m=by_id.get(source,{})
                         if (not clean or m.get('kind')!='method' or m.get('path')!=path
                                 or m.get('name')!='onServiceConnected'
@@ -120,9 +135,18 @@ def java_graph(root: Path, java_executable: Path | None = None, class_dirs=(), l
                                 or (mode=='parameter_api' and cast)
                                 or (mode!='parameter_api' and (not cast.startswith('L') or not cast.endswith(';')))):
                             raise ValueError('Invalid Java Binder client record')
+                        extra={}
+                        if number:
+                            callee=by_id[target]
+                            if (mode!='parameter_api' or not number.isascii() or not number.isdecimal() or len(number)>8
+                                    or str(int(number))!=number or not 1<=int(number)<=0x00ffffff
+                                    or callee.get('jvm_descriptor')!='Landroid/os/IBinder;' or callee.get('jvm_name')!='transact'
+                                    or callee.get('jvm_signature')!='(ILandroid/os/Parcel;Landroid/os/Parcel;I)Z'):
+                                raise ValueError('Invalid Java Binder transaction code')
+                            extra['android_binder_transaction_code']=int(number)
                         if not diagnostics:
                             edge(source,target,'android_binder_client_call',path,'resolved',line=int(line),offset=int(offset),
-                                 android_binder_client_mode=mode,android_binder_cast_descriptor=cast)
+                                 android_binder_client_mode=mode,android_binder_cast_descriptor=cast,**extra)
                     elif kind == 'binder_return':
                         _,source,target,path,line,offset,value=fields
                         m=by_id.get(source,{})

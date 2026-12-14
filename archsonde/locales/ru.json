@@ -2,6 +2,10 @@
     "locale": "ru",
     "name": "Русский",
     "strings": {
+        "cli_android_binder_transaction_status": "Статус транзакций Binder",
+        "studio_android_binder_transaction_status": "Статус транзакций Binder",
+        "studio_android_binder_transaction_count": "Сопоставленные места транзакций",
+        "studio_android_binder_transaction_code": "Код транзакции Binder",
         "cli_android_binder_client_status": "Статус клиентских вызовов Binder",
         "studio_android_binder_client_status": "Статус клиентских вызовов Binder",
         "studio_android_binder_client_call_count": "Места клиентских вызовов Binder",

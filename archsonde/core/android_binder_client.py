@@ -94,7 +94,7 @@ def attach_binder_client_calls(graph,max_edges=100000):
                             status='client_call_candidates';count=len(checked)
                             for e in checked:
                                 mode=e['android_binder_client_mode'];casts+=mode!='parameter_api'
-                                extra={k:e[k] for k in ('path','line','offset','android_binder_client_mode','android_binder_cast_descriptor','android_binder_cast_class_id','offset_unit') if k in e}
+                                extra={k:e[k] for k in ('path','line','offset','android_binder_client_mode','android_binder_cast_descriptor','android_binder_cast_class_id','offset_unit','android_binder_transaction_code') if k in e}
                                 edges.append(dict(source=n['id'],target=e['target'],kind='interaction_android_binder_client_call',
                                                   evidence='inferred',analyzer='workspace_android_binder_client',
                                                   resolution='fir_callback_parameter_use_candidate' if fir else 'callback_parameter_use_candidate',**extra))

@@ -1,0 +1,118 @@
+# SPDX-License-Identifier: GPL-3.0-only
+"""Static user transaction-code candidates, not remote invocation proof."""
+from collections import Counter, defaultdict
+
+TRANSACT_SIGNATURE='(ILandroid/os/Parcel;Landroid/os/Parcel;I)Z'
+TRANSACTION_STATUSES=('not_linked','unverified_client','no_transaction_calls','no_constant_code',
+                      'unverified_server','no_case_evidence','unverified_case','ambiguous_case',
+                      'unmatched_code','budget_exceeded','partial_candidates','transaction_candidates')
+
+
+def valid_code(value):
+    return type(value) is int and 1<=value<=0x00ffffff
+
+
+def valid_site(edge):
+    return (isinstance(edge.get('path'),str) and bool(edge['path'])
+            and type(edge.get('line')) is int and edge['line']>0
+            and type(edge.get('offset')) is int and edge['offset']>=0)
+
+
+def attach_binder_transactions(graph,max_edges=100000):
+    nodes={n['id']:dict(n) for n in graph['nodes']}
+    edges=list(graph['edges'])
+    clients,servers,children,callbacks,raw=(defaultdict(list) for _ in range(5))
+    for e in edges:
+        kind=e['kind']
+        if kind=='interaction_android_binder_client_call':clients[e['source']].append(e)
+        elif kind=='interaction_android_binder_return':servers[e['source']].append(e)
+        elif kind=='contains':children[e['source']].append(e)
+        elif kind=='interaction_android_connection_callback' and nodes[e['target']].get('name')=='onServiceConnected':callbacks[e['source']].append(e)
+        elif kind=='android_binder_client_call':
+            raw[(e['source'],e['target'],e.get('path'),e.get('line'),e.get('offset'))].append(e)
+
+    def transaction_api(target):
+        return (target.get('kind')=='method_reference' and target.get('analyzer')=='javac'
+                and target.get('jvm_identity_evidence')=='javac_exact' and target.get('jvm_descriptor')=='Landroid/os/IBinder;'
+                and target.get('jvm_name')=='transact' and target.get('jvm_signature')==TRANSACT_SIGNATURE)
+
+    def candidates(n):
+        sites=clients[n['id']]
+        if n.get('android_binder_client_status')!='client_call_candidates' or len(sites)!=n.get('android_binder_client_call_count'):
+            return 'unverified_client',[]
+        tx=[e for e in sites if e.get('android_binder_client_mode')=='parameter_api'
+            and (transaction_api(nodes[e['target']]) or nodes[e['target']].get('name')=='android.os.IBinder.transact')]
+        if not tx:return 'no_transaction_calls',[]
+        cs=callbacks[n['id']]
+        if len(cs)!=1:return 'unverified_client',[]
+        cb=nodes[cs[0]['target']]
+        if (cb.get('analyzer')!='javac' or cb.get('project_id')!=n.get('project_id')
+                or cs[0].get('analyzer')!='workspace_android_connection' or cs[0].get('evidence')!='inferred'):
+            return 'unverified_client',[]
+        seen=set();known=[]
+        for e in tx:
+            code=e.get('android_binder_transaction_code')
+            key=(cb['id'],e['target'],e.get('path'),e.get('line'),e.get('offset'))
+            rr=raw[key]
+            if (not transaction_api(nodes[e['target']]) or nodes[e['target']].get('project_id')!=n.get('project_id')
+                    or e.get('analyzer')!='workspace_android_binder_client' or e.get('evidence')!='inferred'
+                    or e.get('resolution')!='callback_parameter_use_candidate' or not valid_site(e)
+                    or e['path']!=cb.get('path') or e['offset'] in seen or len(rr)!=1
+                    or rr[0].get('analyzer')!='javac' or rr[0].get('evidence')!='resolved'
+                    or rr[0].get('android_binder_client_mode')!='parameter_api'
+                    or rr[0].get('android_binder_transaction_code')!=code
+                    or (code is not None and not valid_code(code))):return 'unverified_client',[]
+            seen.add(e['offset'])
+            if code is not None:known.append(e)
+        if not known:return 'no_constant_code',[]
+        rs=servers[n['id']]
+        if (n.get('android_binder_status')!='binder_class_candidate' or n.get('android_binder_type_evidence')!='javac_exact'
+                or len(rs)!=1 or rs[0].get('analyzer')!='workspace_android_binder' or rs[0].get('evidence')!='inferred'):
+            return 'unverified_server',[]
+        cls=nodes[rs[0]['target']];project=cls.get('project_id')
+        if (not project or project==n.get('project_id') or cls.get('kind')!='class'
+                or cls.get('analyzer')!='javac' or cls.get('jvm_identity_evidence')!='javac_exact'
+                or not cls.get('jvm_descriptor') or cls['jvm_descriptor']!=n.get('android_binder_descriptor')):
+            return 'unverified_server',[]
+        methods=[nodes[e['target']] for e in children[cls['id']] if nodes[e['target']].get('kind')=='method'
+                 and nodes[e['target']].get('name')=='onTransact' and nodes[e['target']].get('jvm_signature')==TRANSACT_SIGNATURE]
+        if not methods:return 'no_case_evidence',[]
+        if len(methods)!=1:return 'ambiguous_case',[]
+        m=methods[0]
+        if (m.get('analyzer')!='javac' or m.get('jvm_identity_evidence')!='javac_exact'
+                or m.get('project_id')!=project or m.get('path')!=cls.get('path')):return 'unverified_case',[]
+        groups=defaultdict(list)
+        for e in children[m['id']]:
+            case=nodes[e['target']]
+            if case.get('kind')!='android_binder_transaction_case':continue
+            code=case.get('android_binder_transaction_code')
+            if (not valid_code(code) or not valid_site(case) or case.get('path')!=m.get('path')
+                    or case.get('project_id')!=project or case.get('analyzer')!='javac'
+                    or case.get('evidence')!='resolved' or e.get('analyzer')!='javac'
+                    or e.get('evidence')!='resolved' or e.get('resolution')!='javac_transaction_case_label'
+                    or any(e.get(k)!=case.get(k) for k in ('path','line','offset','android_binder_transaction_code'))):
+                return 'unverified_case',[]
+            groups[code].append(case)
+        if not groups:return 'no_case_evidence',[]
+        pairs=[];ambiguous=False
+        for e in known:
+            code=e['android_binder_transaction_code'];matches=groups[code]
+            if len(matches)==1:pairs.append((e,matches[0]))
+            elif len(matches)>1:ambiguous=True
+        if not pairs:return ('ambiguous_case' if ambiguous else 'unmatched_code'),[]
+        return ('transaction_candidates' if len(pairs)==len(tx) else 'partial_candidates'),pairs
+
+    counts=Counter()
+    for n in nodes.values():
+        if n.get('kind')!='android_intent_dispatch' or n.get('android_dispatch_operation')!='bindService':continue
+        status,pairs=candidates(n)
+        if len(edges)+len(pairs)>max_edges and pairs:status,pairs='budget_exceeded',[]
+        for site,case in pairs:
+            edges.append(dict(source=n['id'],target=case['id'],kind='interaction_android_binder_transaction',
+                              evidence='inferred',analyzer='workspace_android_binder_transaction',
+                              resolution='same_returned_binder_constant_code_candidate',
+                              **{k:site[k] for k in ('path','line','offset','android_binder_transaction_code')}))
+        n.update(android_binder_transaction_status=status,android_binder_transaction_count=len(pairs))
+        counts[status]+=1
+    return dict(graph,nodes=list(nodes.values()),edges=edges,android_binder_transaction_links=dict(sorted(counts.items())),
+                limitations=[*graph.get('limitations',[]),'Java transaction-code candidates: direct IBinder.transact with int literal/constant and first-statement switch on the code of an exact onTransact override on the returned Binder class; no descriptor token, runtime delivery, case execution, fallthrough, permission or Parcel compatibility proof'])
