@@ -423,3 +423,6 @@ Reduced real FIR 1.9.0/JDK 21.0.12.1 probe: exact new Bundle group helper excerp
 
 ### S01 screen XML inventory (integration OPEN)
 Ran 9 assertions on exact android_screens.py blob dab8e0ddad88b65ac158bd948c1c7af94bdd71e3 with a synthetic file inventory: depth 25, deterministic graph, fragment metadata, same-module/source-set variants, DTD rejection, self-include without expansion, depth and include caps, root module scope. Added unittest fixture for real scan/Gradle integration; full checkout unavailable due to DNS, so full suite and Studio interaction not run.
+
+### P01 — versioned workspace refresh (integration OPEN)
+Added regression fixtures for selected project refresh, source and graph import, no overwrite, focus reset and changed manual interaction rejection, plus Desktop form round-trip. Isolated Python probe on the new workspace_refresh module passed 4 test methods (mocked existing workspace persistence/validation and scan); full suite and GUI execution not run because direct checkout cannot resolve GitHub DNS.

@@ -257,6 +257,8 @@ def launch(tr, language, fallback, locale_dir=None, languages=()):
                                 return
                         elif name == 'path' and current[0] in ('revision-diff', 'commit-files', 'file-history', 'file-diff', 'file-blame', 'classpath', 'collect-classpath', 'collect-resolution', 'capture-build-evidence', 'prepare-build-evidence', 'observe-build', 'explore'):
                             value = filedialog.askdirectory()
+                        elif name == 'path' and current[0] == 'workspace-refresh':
+                            value = filedialog.askdirectory() if fields['--input-kind'][0].get() == 'source' else filedialog.askopenfilename(filetypes=[('JSON', '*.json')])
                         elif name == 'path' and current[0] == 'jvm':
                             value = filedialog.askopenfilename(filetypes=[('JVM', '*.class *.jar *.aar')])
                         elif name == 'path' and current[0] not in ('binary', 'android-jni'):
@@ -270,7 +272,7 @@ def launch(tr, language, fallback, locale_dir=None, languages=()):
                             var.set(value)
                     ttk.Button(form, text=tr('gui_browse'), command=browse).grid(row=i, column=2, padx=4)
             fields[name] = (var, field)
-        run_button.configure(text=tr('gui_config') if current[0] == 'mcp-serve' else tr('gui_run'))
+        run_button.configure(text=tr('gui_config' if current[0] == 'mcp-serve' else 'gui_refresh_analysis' if current[0] == 'workspace-refresh' else 'gui_run'))
         status.set(tr('gui_multi_note'))
 
     def start(help_only=False):
@@ -354,6 +356,12 @@ def launch(tr, language, fallback, locale_dir=None, languages=()):
             root.destroy()
     root.protocol('WM_DELETE_WINDOW', close)
     tree.bind('<<TreeviewSelect>>', select)
+    def open_refresh():
+        if not busy:
+            tree.selection_set('workspace-refresh')
+            tree.see('workspace-refresh')
+            select()
+    ttk.Button(bar, text=tr('gui_refresh_analysis'), command=open_refresh).pack(side='right', padx=5)
     tree.selection_set('demo')
     select()
     poll_token = root.after(100, poll)

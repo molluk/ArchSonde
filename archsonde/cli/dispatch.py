@@ -44,6 +44,7 @@ from archsonde.core.callgraph import hierarchy
 from archsonde.ui.studio import render_studio
 from archsonde.ui.quickstart import demo_graph, explore_graph
 from archsonde.core.workspace import read_json, make_session, workspace_graph, save_session, default_sessions_dir
+from archsonde.core.workspace_refresh import refresh_file
 from archsonde.core.toolchains import inventory
 from archsonde.core.i18n import Catalog, config_dir, read_preferences, save_preferences
 from archsonde.cli.commands import build_parser, parse_args
@@ -288,6 +289,8 @@ def main(argv=None) -> int:
                 session["view"]["projects"] = args.projects
             save_session(session, args.session, replace=True)
             result = {"saved": str(args.session)}
+        elif args.command == "workspace-refresh":
+            result = refresh_file(args.session, args.project_id, args.path, args.output, input_kind=args.input_kind)
         elif args.command == "workspace-studio":
             session = read_json(args.session)
             initial = workspace_graph(session)
@@ -329,7 +332,7 @@ def main(argv=None) -> int:
         else:
             raise ValueError("Unknown command handler")
         # ASCII-экранирование сохраняет корректный JSON при разных кодировках консоли.
-        emit_result(result, None if args.command == "workspace-create" else getattr(args, "output", None))
+        emit_result(result, None if args.command in {"workspace-create", "workspace-refresh"} else getattr(args, "output", None))
         return 0
     except (OSError, ValueError, KeyError, TypeError, AttributeError, subprocess.SubprocessError, zipfile.BadZipFile, RuntimeError, NotImplementedError) as exc:
         print(f"archsonde: {exc}", file=sys.stderr)

@@ -51,6 +51,7 @@ COMMANDS = (
     ('workspace-create', 'workspace', 'create', 'cli_workspace_create'),
     ('workspace-view', 'workspace', 'view', 'cli_workspace_view'),
     ('workspace-update', 'workspace', 'update', 'cli_workspace_update'),
+    ('workspace-refresh', 'workspace', 'refresh', 'cli_workspace_refresh'),
     ('workspace-studio', 'workspace', 'studio', 'cli_workspace_studio'),
     ('devices', 'device', 'list', 'cli_devices'),
     ('mirror', 'device', 'mirror', 'cli_mirror'),
@@ -306,6 +307,12 @@ def arguments(parser, command, tr):
         add('--projects', nargs='*', help=tr('cli_visible_projects'))
     if command == 'workspace-update':
         add('--view', type=Path, help=tr('cli_view_file'))
+    if command == 'workspace-refresh':
+        add('session', type=Path, help=tr('cli_refresh_session'))
+        add('project_id', help=tr('cli_refresh_project'))
+        add('path', type=Path, help=tr('cli_refresh_path'))
+        add('--input-kind', choices=['source', 'graph'], default='source', help=tr('cli_refresh_input_kind'))
+        add('--output', type=Path, required=True, help=tr('cli_refresh_output'))
     if command == 'mirror':
         add('--serial', required=True)
         add('--control', action='store_true', help=tr('cli_control'))

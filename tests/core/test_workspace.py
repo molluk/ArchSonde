@@ -7,6 +7,7 @@ import unittest
 from unittest.mock import patch
 from archsonde.core.workspace import make_session, workspace_graph, save_session, read_json, default_sessions_dir
 from archsonde.core.toolchains import inventory
+from archsonde.core.workspace_refresh import refresh_session, refresh_file
 
 
 def fixture():
@@ -109,3 +110,56 @@ class WorkspaceTests(unittest.TestCase):
         s['interactions'][0]['kind']='calls'
         with self.assertRaises(ValueError):
             workspace_graph(s)
+
+
+class WorkspaceRefreshTests(unittest.TestCase):
+    def initial(self):
+        s=fixture()
+        for p in s['projects']:
+            p['graph']['analysis']='inventory'
+            p['graph']['nodes'][0].update(kind='project',name=p['id'])
+        s['notes']=['manual investigation']
+        return s
+
+    def test_preserves_other_projects_and_view(self):
+        s=self.initial();before=json.dumps(s)
+        g=dict(s['projects'][1]['graph'],nodes=[dict(id='project',kind='project',name='sdk')],edges=[])
+        updated=refresh_session(s,'sdk',g,input_kind='graph')
+        self.assertEqual(json.dumps(s),before)
+        self.assertEqual(updated['projects'][0],s['projects'][0])
+        self.assertEqual(updated['projects'][2],s['projects'][2])
+        self.assertEqual(updated['links'],s['links'])
+        self.assertEqual(updated['notes'],s['notes'])
+        self.assertEqual(updated['view']['search'],'play')
+        self.assertIsNone(updated['view']['focus'])
+        self.assertTrue(updated['analysis_refresh']['focus_reset'])
+        self.assertEqual(len(updated['analysis_refresh']['previous_session_sha256']),64)
+
+    def test_changed_interaction_and_wrong_analysis_rejected(self):
+        s=self.initial()
+        s['interactions']=[dict(**{'from':'app','to':'sdk'},from_node='method:1',to_node='method:1',kind='ipc')]
+        original=s['projects'][0]['graph']
+        for graph in (dict(original,analysis='java_source'),
+                      dict(original,nodes=[dict(id='project',kind='project',name='app'),dict(id='method:1',name='new')])):
+            with self.assertRaises(ValueError):refresh_session(s,'app',graph,input_kind='graph')
+        updated=refresh_session(s,'app',original,input_kind='graph')
+        self.assertEqual(updated['interactions'],s['interactions'])
+
+    def test_refresh_from_source_and_import_without_overwrite(self):
+        from archsonde.core.graph import scan
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);project=root/'app';project.mkdir()
+            s=self.initial();s['projects'][0]['graph']=scan(project)
+            old=root/'old.json';save_session(s,old)
+            old_bytes=old.read_bytes()
+            (project/'Main.kt').write_text('class Main',encoding='utf-8')
+            new=root/'new.json'
+            meta=refresh_file(old,'app',project,new)
+            self.assertTrue(any(n.get('path')=='Main.kt' for n in read_json(new)['projects'][0]['graph']['nodes']))
+            self.assertEqual(old.read_bytes(),old_bytes)
+            self.assertEqual(meta['saved'],str(new))
+            with self.assertRaises(FileExistsError):refresh_file(old,'app',project,new)
+            with self.assertRaises(FileExistsError):refresh_file(old,'app',project,old)
+            graph=root/'graph.json';graph.write_text(json.dumps(scan(project)),encoding='utf-8')
+            imported=root/'imported.json';refresh_file(new,'app',graph,imported,input_kind='graph')
+            self.assertEqual(read_json(imported)['projects'][0]['graph'],read_json(new)['projects'][0]['graph'])

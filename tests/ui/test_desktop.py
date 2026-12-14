@@ -703,3 +703,12 @@ class KotlinPreflightGuiTests(unittest.TestCase):
         op=next(c for c in operations() if c[0]=='commit-file-list')
         args=parse_args(parser,argv_for(op,{'graph':'commit.json','--status':'R','--query':'old.kt'}))
         self.assertEqual((args.status,args.query),('R','old.kt'))
+
+
+    def test_workspace_refresh_form(self):
+        op=next(c for c in operations() if c[0]=='workspace-refresh')
+        values={'session':'old session.json','project_id':'app','path':'project dir',
+                '--input-kind':'source','--output':'new session.json'}
+        args=parse_args(build_parser(str,'test'),argv_for(op,values))
+        self.assertEqual((args.command,args.project_id,args.path,args.output,args.input_kind),
+                         ('workspace-refresh','app',Path('project dir'),Path('new session.json'),'source'))

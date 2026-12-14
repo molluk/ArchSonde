@@ -9,3 +9,6 @@ Planned:
 - S05: dedicated vertical screen map and layer stack, lazy expansion, module/class source jump, separate navigation and composition edges, revision/session comparison, export and agent skill/MCP access.
 
 A class definition, fragment instance, XML declaration, layout resource and captured screen state are separate identities. Activity ownership, containment, back stack, navigation and visual overlap are different relationships. For twenty or more stacked fragments, use collapsed groups, search, focus, breadcrumbs, a layer list, visibility filters and viewport virtualization instead of a full expanded tree. Do not claim exact runtime reconstruction from source.
+
+
+Persistence: use workspace refresh to retain prior XML snapshot and rebuild the selected project's Gradle graph. Screenshot/annotation storage and stable class/instance identity across captures are planned, not yet implemented. Do not silently reattach historical images to changed XML nodes.

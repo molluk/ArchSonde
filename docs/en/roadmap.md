@@ -370,3 +370,11 @@ Levels follow existing traversal edges. Local limits 80/240 remain. A synthetic 
 - S04: local screenshots linked to visible bounds, explicit unavailable/occluded states.
 - S05: dedicated screen map, layer explorer, navigation and agent tools.
 E04 nested Bundle and Parcelable remain next in IPC; the screen map is a separate track.
+
+
+## Persistent project analysis (P-series)
+- P01 (implemented): versioned workspace refresh of a selected project graph. Desktop Repeat analysis action, CLI workspace refresh, no overwrite, parent graph/session hashes and available revision metadata; explicit import for semantic snapshots. Existing sessions remain readable.
+- P02: local project registry and analysis profiles; automatic revision catalog, stable identities and reopen latest snapshot without rerunning.
+- P03: changed-file/module invalidation and transitive dependency impact; selective safe rebuild and full rebuild fallback.
+- P04: durable screen captures, logs, findings, notes and agent research as revision-scoped evidence; stale evidence markers and manual reconciliation.
+- P05: project dashboard, full/selected-module refresh buttons, compare/reopen prior versions, export/import and agent discovery. Static Studio remains read-only for now.
