@@ -2,6 +2,24 @@
 
 No dates or compatibility claims until validated. Keep Russian counterpart in sync.
 
+## Active priorities — 2026-12-14
+
+Implementation and acceptance are separate. The following is the current queue; historical entries below are retained as evidence.
+
+| Stage | State | Remaining |
+|---|---|---|
+| E01 workspace contracts | Implemented, acceptance open | Real mixed-project snapshots |
+| E02 manifest | Implemented, acceptance open | Effective merged variants |
+| E03 Intent | Partial | Constants, receiver provenance, object flow, deep links |
+| E04 providers / services / IPC | In progress | Authority matching first phase; provider handlers, dynamic URIs, services and IPC |
+| E05 HTTP | Planned | Client and server contracts, privacy |
+| E06 cross-project chains | Partial | End-to-end real app acceptance |
+| E07/E08 agents | Partial | 12 read-only MCP tools; install/client acceptance and broader skills |
+| E09 runtime | Planned | Opt-in device evidence |
+| A03–A06 architecture analytics | Planned | Impact, grouping, metrics, violations |
+| UX-R redesign | Planned | Review workflows and agree concept before implementation |
+
+
 ## Current JVM-01 status (2026-12-13)
 
 - [x] Pinned Kotlin K2 2.2.20 semantic acceptance: 14/14 on Linux/JDK 17 at `52ecddc62287b66f6838986720a06935d2a63631`.

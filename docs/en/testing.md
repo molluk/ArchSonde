@@ -328,3 +328,5 @@ Chromium/Playwright checks in /tmp/as-ux03 on standalone HTML reconstructed from
 - Route-scoped Extras review: 12 isolated Python unittest cases passed on exact android_contract_review.py (8414 chars, FNV-1a bf392e3c), including last-write semantics, removal, type mismatch/match/unknown, presence, isolated receiver reachability, ambiguous route, unverified steps, and traversal/output budgets. CLI/MCP/desktop integration fixtures added but not executed; real-project acceptance and Studio table open.
 
 - E04 provider authority candidates: core, Gradle, MCP and desktop regression fixtures added; repository execution and device acceptance remain open.
+
+- E04: 8 isolated Python unittest cases passed against a copied provider module identical by length (6270 characters) and FNV-1a (f8cf65fe) to 1bd8ac7b62e56b77e98b2e0a46f1efcc8ebb55c5, with copied tokenizer and argument helper. Full Gradle/Workspace/CLI/MCP/Studio integration and actual apps remain OPEN.
