@@ -351,3 +351,5 @@ Levels follow existing traversal edges. Local limits 80/240 remain. A synthetic 
 - E04 Kotlin/FIR and mixed Parcel request-shape first layer: token/int/string and explicit empty, exact receiver and bounded block, existing CLI/Desktop/MCP/Studio filter and skills; K2 acceptance OPEN. Next: reply Parcel and extended primitive/array serialization.
 
 - E04 Java reply first layer: independent request/reply evidence, exception header and int/string shape, explicit no reply vs empty/unknown; CLI/Desktop/MCP/Studio and skills. Kotlin reply, broader control flow and types, Messenger and AIDL remain open.
+
+- E04 FIR/K2 and mixed Binder reply first layer: existing reply filter, independent request/response shape with exception header, compiler acceptance and skills. K2 acceptance OPEN. Next: additional primitive/array serialization; Messenger and AIDL remain open.

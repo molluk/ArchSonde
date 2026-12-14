@@ -574,3 +574,7 @@ class K2PreviewAcceptanceTests(unittest.TestCase):
     def test_binder_parcel_shapes(self):
         from tests.jvm.test_kotlin_binder_parcel import check_parcel
         check_parcel(self,kotlin_home=os.environ['ARCHSONDE_K2_HOME'],k2_preview=True)
+
+    def test_binder_reply_shapes(self):
+        from tests.jvm.test_kotlin_binder_reply import check_reply
+        check_reply(self,kotlin_home=os.environ['ARCHSONDE_K2_HOME'],k2_preview=True)
