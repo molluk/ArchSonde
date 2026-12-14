@@ -620,3 +620,10 @@ class KotlinPreflightGuiTests(unittest.TestCase):
         op=next(c for c in operations() if c[0]=='android-provider-requests')
         args=parse_args(parser,argv_for(op,{'graph':'graph.json','--handler-status':'handler_candidates'}))
         self.assertEqual(args.handler_status,'handler_candidates')
+
+
+    def test_service_dispatch_form(self):
+        parser=build_parser(str,'test')
+        op=next(c for c in operations() if c[0]=='android-dispatches')
+        args=parse_args(parser,argv_for(op,{'graph':'graph.json','--operation':'startService','--service-status':'handler_candidates'}))
+        self.assertEqual((args.operation,args.service_status),('startService','handler_candidates'))

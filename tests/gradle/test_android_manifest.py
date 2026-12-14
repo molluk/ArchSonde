@@ -137,3 +137,17 @@ val fake = "getLaunchIntentForPackage(fake)"
             [node]=[n for n in graph['nodes'] if n['kind']=='android_provider_request']
             self.assertEqual(node['android_provider_authority'],'demo.catalog')
             self.assertNotIn('SECRET',str(node))
+
+
+    def test_service_dispatch_inventory(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            entries={'app/src/main/AndroidManifest.xml':'<manifest/>',
+                'app/src/main/java/Main.java':'class Main { void f() { Intent i = new Intent(); i.setClassName("demo.tv","demo.PlaybackService"); startService(i); }}'}
+            for rel,body in entries.items():
+                p=root/rel;p.parent.mkdir(parents=True,exist_ok=True);p.write_text(body,encoding='utf-8')
+            graph=gradle_graph(root)
+            [node]=[n for n in graph['nodes'] if n['kind']=='android_intent_dispatch']
+            self.assertEqual(node['android_dispatch_operation'],'startService')
+            self.assertEqual(node['android_flow_step_status'],'linked_steps')
+            self.assertEqual(node['android_target_component'],'demo.PlaybackService')

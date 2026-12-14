@@ -90,3 +90,19 @@ class McpCliTests(unittest.TestCase):
             result=subprocess.run(cmd,text=True,capture_output=True,timeout=20,env={**os.environ,'ARCHSONDE_CONFIG_DIR':tmp})
             self.assertEqual(result.returncode,0,result.stderr)
             self.assertEqual(json.loads(result.stdout),SnapshotTools(graph).invoke('list_android_provider_requests',{'handler_status':'handler_candidates'}))
+
+
+    def test_service_dispatch_cli_matches_mcp(self):
+        from archsonde.integrations.mcp_server import SnapshotTools
+        from tests.core.test_android_service import fixture as service_fixture
+        from archsonde.core.android_service import attach_service_handlers
+        graph=attach_service_handlers(dict(service_fixture(),schema_version=1,analysis='workspace',complete=False))
+        graph['nodes']=[dict(n,name=n.get('name',n['id'])) for n in graph['nodes']]
+        graph['edges']=[dict(e,evidence=e.get('evidence','inferred')) for e in graph['edges']]
+        with tempfile.TemporaryDirectory() as tmp:
+            g=Path(tmp)/'graph.json'
+            g.write_text(json.dumps(graph),encoding='utf-8')
+            cmd=[sys.executable,'-m','archsonde','graph','android-dispatches',str(g),'--operation','startService','--service-status','handler_candidates']
+            result=subprocess.run(cmd,text=True,capture_output=True,timeout=20,env={**os.environ,'ARCHSONDE_CONFIG_DIR':tmp})
+            self.assertEqual(result.returncode,0,result.stderr)
+            self.assertEqual(json.loads(result.stdout),SnapshotTools(graph).invoke('list_android_dispatches',{'operation':'startService','service_status':'handler_candidates'}))

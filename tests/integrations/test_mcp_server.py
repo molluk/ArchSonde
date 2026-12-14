@@ -250,3 +250,20 @@ class McpTests(unittest.TestCase):
         audit=snap.invoke('audit_call_chain',{'node':'r','section':'nodes'})
         self.assertEqual({n['id'] for n in audit['items']},{'r','p','q0','q1','q2'})
         self.assertEqual(snap.invoke('audit_call_chain',{'node':'r','scope':'calls'})['reachable_nodes'],1)
+
+
+    def test_service_dispatch_query_and_audit(self):
+        from tests.core.test_android_service import fixture as service_fixture
+        from archsonde.core.android_service import attach_service_handlers
+        graph=attach_service_handlers(dict(service_fixture(),schema_version=1,analysis='workspace'))
+        graph['nodes'].append(dict(id='old',kind='android_intent_dispatch'))
+        snap=SnapshotTools(graph)
+        r=snap.invoke('list_android_dispatches',{'operation':'startService','service_status':'handler_candidates'})
+        self.assertEqual(r['total'],1)
+        self.assertEqual(r['items'][0]['android_service_handler_count'],2)
+        self.assertEqual(r['service_counts'],{'handler_candidates':1})
+        self.assertEqual(snap.invoke('list_android_dispatches',{'operation':'startActivity'})['items'][0]['id'],'old')
+        self.assertEqual(snap.invoke('list_android_dispatches',{'service_status':'not_linked'})['total'],0)
+        result=snap.invoke('audit_call_chain',{'node':'d','section':'nodes'})
+        self.assertEqual({n['id'] for n in result['items']},{'d','r','c','onCreate','onStartCommand'})
+        self.assertEqual(snap.invoke('audit_call_chain',{'node':'d','scope':'calls'})['reachable_nodes'],1)
