@@ -626,5 +626,12 @@
     "commit_files_parents": "Direct parents",
     "commit_files_partial": "Partial file list",
     "commit_files_status": "Status",
-    "commit_files_mode": "Git mode"
+    "commit_files_mode": "Git mode",
+    "git_workspace_title": "Git history workspace",
+    "git_workspace_select_repo": "Select a local repository and file",
+    "git_workspace_select_parent": "Merge: choose a direct parent, then load files",
+    "git_workspace_load": "Load history",
+    "git_workspace_commit": "Open commit",
+    "git_workspace_files": "Load files",
+    "git_workspace_diff": "Show diff"
 }

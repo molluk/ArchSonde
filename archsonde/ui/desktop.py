@@ -128,6 +128,15 @@ def launch(tr, language, fallback, locale_dir=None, languages=()):
     ttk.Label(bar, text=tr('fallback')).pack(side='left')
     ttk.Combobox(bar, textvariable=backup, values=codes, state='readonly', width=9).pack(side='left', padx=5)
     ttk.Label(bar, text=tr('gui_language_note')).pack(side='left', padx=5)
+    git_window = None
+    def open_git_workspace():
+        nonlocal git_window
+        if git_window is not None and git_window.winfo_exists():
+            git_window.lift()
+            return
+        from archsonde.ui.git_workspace import launch_git_workspace
+        git_window = launch_git_workspace(root, tr)
+    ttk.Button(bar, text=tr('git_workspace_title'), command=open_git_workspace).pack(side='right', padx=5)
     panes = ttk.Panedwindow(root, orient='horizontal')
     panes.grid(row=1, column=0, sticky='nsew', padx=8, pady=4)
     nav = ttk.Frame(panes, padding=6)
