@@ -79,7 +79,8 @@ def identity(node, owners, nodes, graph):
         parents = owners[node['id']]
         return method_key(node, descriptor(nodes[next(iter(parents))])) if len(parents) == 1 else None
     if kind == 'method_reference':
-        return method_key(node, descriptor(node)) and ('external_method', *method_key(node, descriptor(node))[1:])
+        key = method_key(node, descriptor(node))
+        return ('external_method', *key[1:]) if key else None
     if kind in STRUCTURAL:
         return (kind, node['id'])
     fields = {'gradle_artifact': ('artifact_group', 'artifact_name', 'requested_version'),
@@ -121,7 +122,7 @@ def prepare(graph):
     # Дубликат владельца делает JVM-метод неоднозначным даже при уникальной сигнатуре.
     ambiguous = {k for k, group in groups.items() if len(group) != 1}
     ambiguous.update(k for k in groups if k[0] == 'jvm_method' and ('jvm_class', k[1]) in ambiguous)
-    return groups, ambiguous, unknown
+    return groups, ambiguous, unknown, owners, nodes
 
 
 def scope(graph):
@@ -141,12 +142,20 @@ def compare_revisions(left, right, before, after):
         raise ValueError('Revision comparison requires matching scope and frontend')
     if any(g.get('revision') not in (None, rev) for g, rev in ((left, before), (right, after))):
         raise ValueError('Snapshot revision conflicts with selected commit')
-    a, aa, au = prepare(left)
-    b, ba, bu = prepare(right)
+    a, aa, au, ao, an = prepare(left)
+    b, ba, bu, bo, bn = prepare(right)
     if left['analysis'] == 'gradle_resolution':
         if {k for k in a if k[0] == 'gradle_resolution'} != {k for k in b if k[0] == 'gradle_resolution'}:
             raise ValueError('Resolution module/configuration mismatch')
     ambiguous = aa | ba
+    # Не сопоставляем метод ни с одной стороны, если его объявляющий класс неоднозначен.
+    for groups, owners, nodes, graph in ((a, ao, an, left), (b, bo, bn, right)):
+        for key, entries in groups.items():
+            if key[0] not in {'jvm_method', 'fir_method'}:
+                continue
+            if any(identity(nodes[p], owners, nodes, graph) in ambiguous
+                   for n in entries for p in owners[n['id']]):
+                ambiguous.add(key)
     valid = sorted((a.keys() | b.keys()) - ambiguous)
     maps = [{}, {}]
     records = {}
@@ -163,7 +172,8 @@ def compare_revisions(left, right, before, after):
                 status = 'changed'
         counts[status] += 1
         item = {k: n[k] for k in NODE_KEYS if k in n and type(n[k]) in (str, int, bool)}
-        item.update(id=rid, name=n.get('name', n['id']), delta_identity=canonical(key), delta_status=status)
+        item.update(id=rid, name=n['name'] if valid_text(n.get('name')) else n['id'],
+                    delta_identity=canonical(key), delta_status=status)
         for i, (side, entry) in enumerate((('before', old), ('after', new))):
             if entry is not None:
                 maps[i][entry['id']] = rid

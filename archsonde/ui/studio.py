@@ -18,6 +18,9 @@ def render_studio(graph, text, language='en', *, log_report=None):
     """Проверяем целостность ссылок и экранируем данные отдельно от исполняемого JS."""
     if graph.get('schema_version') != 1:
         raise ValueError('Unsupported graph schema')
+    if graph.get('analysis') == 'revision_delta' and log_report is None:
+        from archsonde.ui.revision_delta import render_delta
+        return render_delta(graph, text, language)
     if graph.get('analysis') == 'git_commit_files' and log_report is None:
         from archsonde.ui.git_commit import render_commit_files
         return render_commit_files(graph,text,language)

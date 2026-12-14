@@ -10,6 +10,8 @@ COMMANDS = (
     ('scan', 'project', 'scan', 'cli_scan'),
     ('file-history', 'project', 'file-history', 'cli_file_history'),
     ('commit-files', 'project', 'commit-files', 'cli_commit_files'),
+    ('revision-diff', 'project', 'revision-diff', 'cli_revision_diff'),
+    ('revision-changes', 'graph', 'revision-changes', 'cli_revision_changes'),
     ('commit-file-list', 'graph', 'commit-file-list', 'cli_commit_file_list'),
     ('file-diff', 'project', 'file-diff', 'cli_file_diff'),
     ('file-blame', 'project', 'file-blame', 'cli_file_blame'),
@@ -94,7 +96,7 @@ class HintParser(argparse.ArgumentParser):
 def arguments(parser, command, tr):
     """Аргументы регистрируются один раз логически и доступны во всех алиасах."""
     add = parser.add_argument
-    if command in {'commit-files', 'commit-file-list', 'file-blame', 'file-blame-ranges', 'file-diff', 'file-diff-hunks', 'file-history', 'file-commits', 'scan', 'gradle', 'java', 'binary', 'jvm', 'build', 'remote-tree', 'compare', 'neighbors', 'hierarchy', 'audit', 'android-requests', 'android-intent-fields', 'android-dispatches', 'android-contract-review', 'android-provider-requests', 'studio', 'workspace-view', 'workspace-studio', 'logs-analyze', 'logs-studio', 'logs-report', 'mapping', 'kotlin', 'merge', 'classpath', 'jni', 'android-jni', 'capture-build-evidence', 'prepare-build-evidence', 'demo', 'explore'}:
+    if command in {'revision-diff', 'revision-changes', 'commit-files', 'commit-file-list', 'file-blame', 'file-blame-ranges', 'file-diff', 'file-diff-hunks', 'file-history', 'file-commits', 'scan', 'gradle', 'java', 'binary', 'jvm', 'build', 'remote-tree', 'compare', 'neighbors', 'hierarchy', 'audit', 'android-requests', 'android-intent-fields', 'android-dispatches', 'android-contract-review', 'android-provider-requests', 'studio', 'workspace-view', 'workspace-studio', 'logs-analyze', 'logs-studio', 'logs-report', 'mapping', 'kotlin', 'merge', 'classpath', 'jni', 'android-jni', 'capture-build-evidence', 'prepare-build-evidence', 'demo', 'explore'}:
         add('--output', type=Path, help=tr('cli_output_file'))
     if command == 'file-commits':
         add('graph',type=Path,help=tr('cli_graph_file'))
@@ -102,6 +104,20 @@ def arguments(parser, command, tr):
         add('--query',help=tr('cli_history_query'))
         add('--limit',type=int,default=10,help=tr('cli_limit'))
         add('--offset',type=int,default=0,help=tr('cli_audit_offset'))
+    if command == 'revision-diff':
+        add('path', type=Path, help=tr('cli_history_repo'))
+        add('before', help=tr('cli_diff_before'))
+        add('after', help=tr('cli_diff_after'))
+        add('left', type=Path, help=tr('cli_delta_left'))
+        add('right', type=Path, help=tr('cli_delta_right'))
+        add('--html', action='store_true', help=tr('cli_html'))
+    if command == 'revision-changes':
+        add('graph', type=Path, help=tr('cli_graph_file'))
+        add('--section', choices=['nodes','edges'], default='nodes', help=tr('cli_delta_section'))
+        add('--status', choices=['all','before_only','after_only','changed','context'], default='all', help=tr('cli_delta_status'))
+        add('--kind', help=tr('cli_delta_kind'))
+        add('--limit', type=int, default=30, help=tr('cli_limit'))
+        add('--offset', type=int, default=0, help=tr('cli_audit_offset'))
     if command == 'commit-files':
         add('path', type=Path, help=tr('cli_history_repo'))
         add('--ref', default='HEAD', help=tr('cli_history_ref'))

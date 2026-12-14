@@ -20,7 +20,7 @@ Choose the smallest relevant skill for the task. Do not load every skill for eve
 | Gradle/JVM dependencies, cycle and path analysis | dependency-audit |
 | Logs, crashes, symbol correlation, authorized device diagnostics | runtime-diagnostics |
 | End-to-end call-chain review and potential defects | architecture-review |
-| Consumers affected by a change, compare snapshots | change-impact |
+| Consumers affected by a change, compare snapshots or architecture across Git revisions | change-impact |
 | File commit history, authors, branches, revision metadata | git-history |
 
 Use `archsonde project scan PATH --output GRAPH` for inventory. Use `archsonde workspace create MANIFEST --output SESSION` and `archsonde workspace view SESSION --link-calls --link-android --output GRAPH` for approved workspace snapshots. For the authorized MCP host use `archsonde mcp serve GRAPH [--report REPORT]`. Start with `graph_summary`, search with `find_nodes`, then inspect exact IDs with `get_neighbors` and `call_hierarchy` or `audit_call_chain`. CLI equivalents: `graph neighbors GRAPH NODE`, `graph hierarchy GRAPH NODE`, `graph audit GRAPH NODE`. Graph inventory is not semantic or runtime evidence.

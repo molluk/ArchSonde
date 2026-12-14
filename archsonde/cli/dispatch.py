@@ -28,6 +28,8 @@ from archsonde.ui.git_diff import render_diff
 from archsonde.integrations.git_blame import file_blame
 from archsonde.ui.git_blame import render_blame
 from archsonde.integrations.git_commit import commit_files
+from archsonde.integrations.git_revision_delta import revision_diff
+from archsonde.ui.revision_delta import render_delta
 from archsonde.ui.git_commit import render_commit_files
 from archsonde.core.compare import compare, load_graph
 from archsonde.core.build_evidence import load_build_evidence
@@ -230,6 +232,16 @@ def main(argv=None) -> int:
                 if getattr(args,key) is not None:
                     params[key]=getattr(args,key)
             result=SnapshotTools(load_graph(args.graph)).invoke("list_file_commits",params)
+        elif args.command == "revision-diff":
+            result = revision_diff(args.path, args.before, args.after, args.left, args.right)
+            if args.html:
+                emit_result(render_delta(result, tr, language), args.output, html=True)
+                return 0
+        elif args.command == "revision-changes":
+            params = dict(section=args.section, status=args.status, limit=args.limit, offset=args.offset)
+            if args.kind is not None:
+                params['kind'] = args.kind
+            result = SnapshotTools(load_graph(args.graph)).invoke("list_revision_changes", params)
         elif args.command == "commit-file-list":
             params=dict(status=args.status,limit=args.limit,offset=args.offset)
             if args.query is not None:params['query']=args.query

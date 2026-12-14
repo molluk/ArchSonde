@@ -78,7 +78,8 @@
         "graph_summary",
         "find_nodes",
         "get_neighbors",
-        "audit_call_chain"
+        "audit_call_chain",
+        "list_revision_changes"
       ]
     },
     {

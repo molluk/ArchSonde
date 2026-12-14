@@ -11,6 +11,17 @@ MAX_MESSAGE = 256 * 1024
 MAX_RESULT = 256 * 1024
 NODE_FIELDS = ('id', 'kind', 'name', 'path', 'line', 'evidence', 'project_id', 'jvm_descriptor', 'jvm_name', 'jvm_signature', 'descriptor', 'signature', 'sha256', 'class_major', 'class_minor', 'original_name', 'original_signature', 'original_descriptor', 'mapping_evidence', 'jvm_identity_evidence', 'external_identity', 'source_set', 'source_root_kind', 'source_root_status', 'module_id', 'artifact_group', 'artifact_name', 'requested_version', 'requested_version_count', 'plugin_id', 'build_type', 'flavor_dimension', 'configuration', 'classpath_entry_kind', 'classpath_index', 'resolved_group', 'resolved_name', 'resolved_version', 'compiler_frontend', 'elf_machine', 'elf_bits', 'native_abi', 'access', 'language', 'source_analysis', 'source_node_id', 'semantic_analysis', 'semantic_node_id', 'semantic_sha256', 'file_match', 'android_manifest_package', 'android_identity_source', 'android_application_id_line', 'android_namespace_line', 'android_namespace', 'android_application_id', 'android_component_type', 'android_component_name', 'android_component_class', 'android_exported', 'android_enabled', 'android_permission', 'android_read_permission', 'android_write_permission', 'android_authorities', 'android_alias_target', 'android_auto_verify', 'android_name', 'android_scheme', 'android_host', 'android_port', 'android_path', 'android_pathPrefix', 'android_pathPattern', 'android_pathAdvancedPattern', 'android_pathSuffix', 'android_mimeType', 'android_schemeSpecificPart', 'android_target_package', 'android_target_component', 'android_api', 'android_link_status', 'android_package_match_count', 'android_sender_status', 'android_class_status', 'android_lifecycle_status', 'android_lifecycle_count', 'android_lifecycle_ambiguous_count', 'android_intent_operation', 'android_intent_key', 'android_intent_type', 'android_intent_status', 'android_constant_reference', 'android_constant_path', 'android_constant_line', 'android_component_constant_reference', 'android_component_constant_path', 'android_component_constant_line', 'android_flow_origin', 'android_flow_origin_line', 'android_flow_action', 'android_flow_flags', 'android_flow_flag_mode', 'android_flow_step_count', 'android_flow_status', 'android_flow_step_status', 'android_dispatch_api_evidence', 'android_provider_authority', 'android_provider_parse_line', 'android_provider_api_status', 'android_provider_link_status', 'android_provider_match_count', 'android_provider_handler_status', 'android_provider_handler_count', 'android_dispatch_operation', 'android_service_status', 'android_service_handler_count', 'git_commit', 'git_author', 'git_author_date', 'git_commit_date', 'git_subject', 'git_body', 'git_refs', 'git_text_truncated', 'git_order', 'git_parent_count', 'git_omitted_parents', 'git_change_status', 'git_previous_path', 'git_diff_order', 'git_diff_old_start', 'git_diff_old_count', 'git_diff_new_start', 'git_diff_new_count', 'git_diff_added', 'git_diff_deleted', 'git_blame_start', 'git_blame_end', 'git_blame_count', 'git_blame_origin_line', 'git_blame_origin_path', 'git_blame_boundary', 'git_file_old_path', 'git_file_new_path', 'git_file_old_mode', 'git_file_new_mode', 'git_file_old_oid', 'git_file_new_oid', 'git_file_diff_candidate')
 EDGE_FIELDS = ('source', 'target', 'kind', 'evidence', 'path', 'line', 'configuration', 'classpath_index', 'variant_scope', 'dependency_bucket', 'catalog_path', 'catalog_alias', 'catalog_key', 'catalog_bundle', 'plugin_apply', 'request_count', 'requested_group', 'requested_name', 'requested_version', 'dependency_origin', 'resolution', 'link_status', 'offset', 'offset_unit', 'dex_offset', 'opcode', 'reference_index', 'source_line', 'source_file', 'line_evidence', 'source_analysis', 'source_edge_index', 'analyzer', 'external_reference', 'original_resolution', 'contract', 'android_flow_order', 'android_flow_role')
+DELTA_NODE_FIELDS = ('delta_identity', 'delta_status', 'delta_before_id', 'delta_after_id',
+                     'delta_before_path', 'delta_after_path', 'delta_before_line', 'delta_after_line')
+DELTA_EDGE_FIELDS = ('delta_status', 'delta_before_count', 'delta_after_count')
+DELTA_META_FIELDS = ('delta_before', 'delta_after', 'delta_analysis', 'delta_before_sha256',
+                     'delta_after_sha256', 'delta_revision_verified', 'delta_before_complete',
+                     'delta_after_complete', 'delta_before_clean', 'delta_after_clean',
+                     'delta_before_unknown', 'delta_after_unknown', 'delta_ambiguous_identities',
+                     'delta_before_skipped_edges', 'delta_after_skipped_edges')
+DELTA_STATUSES = ('before_only', 'after_only', 'changed', 'context')
+NODE_FIELDS += DELTA_NODE_FIELDS
+EDGE_FIELDS += DELTA_EDGE_FIELDS
 CALLS = {'calls', 'candidate_call', 'unresolved_call', 'observed_call'}
 STR = {'type': 'string', 'minLength': 1, 'maxLength': 4096}
 LIMIT = {'type': 'integer', 'minimum': 1, 'maximum': 100, 'default': 30}
@@ -33,6 +44,7 @@ TOOLS = [
     tool('list_android_dispatches', 'List straight-line Activity/Service Intent dispatch candidates and service handler status; follow edges via get_neighbors. Not runtime delivery.', {'package': STR, 'project': STR, 'operation': {'type':'string','enum':['all','startActivity','startService','startForegroundService','stopService'],'default':'all'}, 'service_status': {'type':'string','enum':['all','not_linked','unverified_dispatch','unsupported_route','unresolved_service','wrong_component_type','unmatched_class','ambiguous_class','no_direct_handler','ambiguous_handler','budget_exceeded','handler_candidates'],'default':'all'}, 'status': {'type': 'string', 'enum': ['all','lexical_candidate','dispatch_candidate','ambiguous_dispatch','unmatched_dispatch','unverified_steps','budget_exceeded'], 'default': 'all'}, 'limit': LIMIT, 'offset': OFFSET}),
     tool('review_android_dispatch', 'Compare final recorded extras against reachable receiver getter candidates for one dispatch. Missing observations are not defects. Paginate by offset.', {'dispatch': STR, 'limit': LIMIT, 'offset': OFFSET}, ('dispatch',)),
     tool('list_android_provider_requests', 'List candidate ContentResolver requests and manifest authority matches; no URI paths or payloads, access unverified.', {'authority': STR, 'project': STR, 'handler_status': {'type': 'string', 'enum': ['all','not_linked','unverified_provider','unsupported_operation','unmatched_class','ambiguous_class','no_direct_handler','ambiguous_handler','budget_exceeded','handler_candidates'], 'default': 'all'}, 'status': {'type': 'string', 'enum': ['all','not_linked','provider_candidate','unverified_api','unmatched_authority','ambiguous_authority','same_project','budget_exceeded'], 'default': 'all'}, 'limit': LIMIT, 'offset': OFFSET}),
+    tool('list_revision_changes', 'Read changes in an explicitly selected revision delta snapshot. Only snapshot evidence; before/after-only does not prove deletion/addition. Follow next_offset. No Git or source access.', {'section': {'type':'string','enum':['nodes','edges'],'default':'nodes'}, 'status': {'type':'string','enum':['all','before_only','after_only','changed','context'],'default':'all'}, 'kind': STR, 'limit': LIMIT, 'offset': OFFSET}),
     tool('list_commit_files', 'List changed file metadata from a selected commit snapshot relative to a real parent. Filter by status or path; at most 10 per page. No source or live Git access.', {'status': {'type':'string','enum':['all','A','M','D','R','T'],'default':'all'}, 'query': STR, 'limit': LIMIT, 'offset': OFFSET}),
     tool('list_file_blame_ranges', 'List line attribution ranges from an explicitly selected Git blame snapshot. Optional exact author and line filter; at most 10 ranges per page, source text never exposed.', {'line': {'type':'integer','minimum':1,'maximum':20000}, 'author': STR, 'limit': LIMIT, 'offset': OFFSET}),
     tool('list_file_diff_hunks', 'List changed line ranges and added/deleted counts from an explicitly selected file diff snapshot. Source line text is never returned. No live Git access.', {'limit': LIMIT, 'offset': OFFSET}),
@@ -70,6 +82,16 @@ class SnapshotTools:
         self.meta['android_provider_handlers'] = dict(Counter(n.get('android_provider_handler_status','not_linked') for n in self.nodes.values() if n.get('kind') == 'android_provider_request'))
         self.meta['android_provider_requests'] = dict(Counter(n.get('android_provider_link_status','not_linked') for n in self.nodes.values() if n.get('kind') == 'android_provider_request'))
         self.meta['android_service_handlers'] = dict(Counter(n.get('android_service_status','not_linked') for n in self.nodes.values() if n.get('kind')=='android_intent_dispatch' and n.get('android_dispatch_operation') in {'startService','startForegroundService','stopService'}))
+        if graph.get('analysis') == 'revision_delta':
+            self.meta.update(fields(graph, DELTA_META_FIELDS))
+            for key in ('delta_node_counts', 'delta_edge_counts'):
+                counts = graph.get(key, {})
+                if not isinstance(counts, dict):
+                    raise ValueError('Invalid revision delta counts')
+                self.meta[key] = {s: counts[s] for s in DELTA_STATUSES if s in counts
+                                  and type(counts[s]) is int and counts[s] >= 0}
+            self.meta['delta_revision_verified'] = False
+            self.meta['delta_scope'] = fields(graph.get('delta_scope') or {}, ('module', 'variant'))
         if graph.get('analysis')=='git_commit_files':
             self.meta.update(fields(graph,('revision','git_commit_parent','git_commit_parent_index','git_author','git_author_date','git_commit_date','git_subject','git_text_truncated','git_commit_file_count','git_commit_files_truncated')))
             parents=graph.get('git_commit_parents',[])
@@ -144,6 +166,25 @@ class SnapshotTools:
             items = [n for n in rows if (status == 'all' or n['android_provider_link_status'] == status)
                      and (handler == 'all' or n.get('android_provider_handler_status','not_linked') == handler)]
             return dict(graph_sha256=self.hash,status_counts=counts,handler_counts=dict(Counter(n.get('android_provider_handler_status','not_linked') for n in rows)),**page(items,offset,limit))
+        if name == 'list_revision_changes':
+            if self.meta['analysis'] != 'revision_delta':
+                raise ValueError('Select a revision delta snapshot')
+            section, status, kind = args.get('section','nodes'), args.get('status','all'), args.get('kind')
+            source = self.nodes.values() if section == 'nodes' else self.edges
+            rows = [dict(n) for n in source if n.get('delta_status') in DELTA_STATUSES
+                    and (status == 'all' or status == n.get('delta_status'))
+                    and (kind is None or kind == n.get('kind'))]
+            if section == 'edges':
+                for row in rows:
+                    row['source_identity'] = self.nodes[row['source']].get('delta_identity')
+                    row['target_identity'] = self.nodes[row['target']].get('delta_identity')
+            size = min(limit, 30)
+            while size > 1 and len(json.dumps(rows[offset:offset+size],ensure_ascii=True)) > 100000:
+                size -= 1
+            if len(json.dumps(rows[offset:offset+size],ensure_ascii=True)) > 100000:
+                raise ValueError('Revision delta row exceeds result budget')
+            meta = {k: v for k,v in self.meta.items() if k.startswith('delta_')}
+            return dict(graph_sha256=self.hash, section=section, **meta, **page(rows,offset,size))
         if name == 'list_commit_files':
             if self.meta['analysis']!='git_commit_files':
                 raise ValueError('Select a Git commit files snapshot')
