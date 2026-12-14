@@ -268,3 +268,6 @@ Levels follow existing traversal edges. Local limits 80/240 remain. A synthetic 
 
 ### E03/E06 — straight-line Intent dispatch inventory
 - Consecutive local Intent origin/mutations/startActivity candidates; ordered atomic links to request and field nodes; symbolic flag metadata; same-method JVM/FIR dispatch attribution, CLI/MCP/Studio and skill. No runtime or general CFG/alias proof. Unknown operations invalidate a sequence, no payload values. Next: scoped receiver-side read/write compatibility, constant/flow coverage and real-project acceptance. UX-R remains planned and requires user approval.
+
+### E03/E06 — route-scoped Extras review
+- On-demand `graph android-contract-review` / MCP `review_android_dispatch` for one dispatch. Ordered last write/removal, unique receiver component and direct lifecycle entries, bounded same-project method reachability and type review signals with exact source-node IDs. No runtime proof, mandatory-key inference or receiver object binding. CLI/desktop and skill parity; dedicated Studio review panel pending. 12 isolated core tests passed, integration acceptance open. Next: expand supported flow and receiver provenance, add Studio review navigation and test real applications.

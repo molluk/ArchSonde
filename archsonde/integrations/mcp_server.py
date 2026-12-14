@@ -4,6 +4,7 @@ import hashlib
 import json
 from collections import Counter, defaultdict, deque
 from archsonde.core.callgraph import audit_chain, INTERACTIONS, cyclic_membership
+from archsonde.core.android_contract_review import review_dispatch
 
 PROTOCOL = '2025-06-18'
 MAX_MESSAGE = 256 * 1024
@@ -30,6 +31,7 @@ TOOLS = [
     tool('list_android_requests', 'List lexical Android package requests with link status, sender attribution and exact target package filter. Candidates are not verified dispatch.', {'package': STR, 'sender_status': {'type': 'string', 'enum': ['all', 'not_linked', 'sender_candidate', 'ambiguous_sender', 'unmatched_sender', 'budget_exceeded'], 'default': 'all'}, 'status': {'type': 'string', 'enum': ['all', 'not_linked', 'package_candidate', 'component_candidate', 'unsupported', 'unmatched_package', 'ambiguous_package', 'same_project', 'unmatched_component', 'ambiguous_component', 'blocked_declaration', 'access_unverified', 'budget_exceeded'], 'default': 'all'}, 'limit': LIMIT, 'offset': OFFSET}),
     tool('list_android_intent_fields', 'List literal Intent action, category, extra key and URI scheme candidates without payload values.', {'operation': {'type': 'string', 'enum': ['all', 'read', 'write', 'remove', 'action', 'category', 'uri'], 'default': 'all'}, 'key': STR, 'project': STR, 'status': {'type': 'string', 'enum': ['all', 'not_linked', 'api_candidate', 'ambiguous_api', 'unmatched_api', 'budget_exceeded'], 'default': 'all'}, 'limit': LIMIT, 'offset': OFFSET}),
     tool('list_android_dispatches', 'List straight-line Intent dispatch candidates; follow ordered step edges via get_neighbors. Not runtime delivery.', {'package': STR, 'project': STR, 'status': {'type': 'string', 'enum': ['all','lexical_candidate','dispatch_candidate','ambiguous_dispatch','unmatched_dispatch','unverified_steps','budget_exceeded'], 'default': 'all'}, 'limit': LIMIT, 'offset': OFFSET}),
+    tool('review_android_dispatch', 'Compare final recorded extras against reachable receiver getter candidates for one dispatch. Missing observations are not defects. Paginate by offset.', {'dispatch': STR, 'limit': LIMIT, 'offset': OFFSET}, ('dispatch',)),
     tool('list_errors', 'List saved error summaries without raw messages. Matches are not causal proof.', {'category': {'type': 'string', 'enum': ['system', 'player', 'network', 'other']}, 'limit': LIMIT, 'offset': OFFSET}),
     tool('get_error', 'Read matched symbols and existing edges for one error; no raw log messages.', {'error': STR}, ('error',)),
 ]
@@ -105,6 +107,10 @@ class SnapshotTools:
         limit, offset = args.get('limit', 30), args.get('offset', 0)
         if name == 'graph_summary':
             return dict(self.meta, report_loaded=self.errors is not None)
+        if name == 'review_android_dispatch':
+            result = review_dispatch(self.nodes, self.out, self.inc, args['dispatch'])
+            items = result.pop('items')
+            return dict(result, graph_sha256=self.hash, **page(items, offset, limit))
         if name == 'list_android_dispatches':
             status = args.get('status','all')
             rows = [n for n in self.nodes.values() if n.get('kind') == 'android_intent_dispatch'
