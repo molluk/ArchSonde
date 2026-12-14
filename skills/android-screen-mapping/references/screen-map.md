@@ -12,3 +12,5 @@ A class definition, fragment instance, XML declaration, layout resource and capt
 
 
 Persistence: use workspace refresh to retain prior XML snapshot and rebuild the selected project's Gradle graph. Screenshot/annotation storage and stable class/instance identity across captures are planned, not yet implemented. Do not silently reattach historical images to changed XML nodes.
+
+S02 first layer: Activity and named fragment XML declarations to class candidates on clean merged source graphs (JVM descriptor or FIR/K2 ClassId); single-line R.layout arguments to setContentView/inflate, candidate resources and unique exact semantic API call attribution (Java/K1). Existing Studio screen relation. No proof of inheritance, selected R namespace, runtime ownership or revision equivalence. Cross-module/custom roots, FIR layout-call proof, navigation XML, FragmentTransaction/childFragmentManager, ViewBinding/DataBinding and Compose remain open.

@@ -16,6 +16,7 @@ from archsonde.gradle.variants import parse_variants, attach_variants
 from archsonde.gradle.root_replacements import parse_root_replacements, attach_root_replacements
 from archsonde.gradle.android_manifest import attach_android_contracts, literal_identity
 from archsonde.gradle.android_screens import attach_android_screens
+from archsonde.gradle.android_screen_uses import attach_layout_uses
 
 MAX_SCRIPT = 1024 * 1024
 PROJECT_PATH = re.compile(r":[A-Za-z0-9_.-]+(?::[A-Za-z0-9_.-]+)*\Z")
@@ -388,4 +389,5 @@ def gradle_graph(root: Path) -> dict:
     graph = attach_custom_roots(attach_source_sets(graph), root_declarations)
     graph = attach_root_replacements(graph, root_replacement_models)
     graph = attach_variants(attach_version_groups(graph), variant_models)
-    return attach_android_screens(attach_android_contracts(graph, root, lambda text: tokens(text, source=True), android_identities), root)
+    graph = attach_android_screens(attach_android_contracts(graph, root, lambda text: tokens(text, source=True), android_identities), root)
+    return attach_layout_uses(graph, root, lambda text: tokens(text, source=True))
