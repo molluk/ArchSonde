@@ -160,3 +160,21 @@ class McpTests(unittest.TestCase):
         self.assertEqual(r['items'][0]['id'],'request')
         self.assertEqual(snap.invoke('list_android_requests',{'status':'not_linked'})['total'],1)
         self.assertEqual(snap.invoke('audit_call_chain',{'node':'request'})['reachable_nodes'],2)
+
+
+    def test_android_sender_filter_and_bridge_audit(self):
+        graph,_=fixture()
+        graph['nodes'] += [
+            dict(id='r',kind='android_package_request',android_sender_status='sender_candidate'),
+            dict(id='u',kind='android_package_request',android_sender_status='unmatched_sender'),
+            dict(id='component',kind='android_component',android_class_status='class_candidate'),
+            dict(id='klass',kind='class'),dict(id='handler',kind='method')]
+        graph['edges'] += [dict(source=a,target=b,kind=k,evidence='inferred') for a,b,k in [
+            ('a','r','interaction_android_request'),('r','component','interaction_android_package'),
+            ('component','klass','interaction_android_component'),('klass','handler','interaction_android_lifecycle')]]
+        snap=SnapshotTools(graph)
+        self.assertEqual(snap.invoke('list_android_requests',{'sender_status':'unmatched_sender'})['items'][0]['id'],'u')
+        r=snap.invoke('audit_call_chain',{'node':'a','section':'nodes'})
+        self.assertIn('handler',[n['id'] for n in r['items']])
+        r=snap.invoke('audit_call_chain',{'node':'a','scope':'calls','section':'nodes'})
+        self.assertNotIn('handler',[n['id'] for n in r['items']])

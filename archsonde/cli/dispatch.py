@@ -174,7 +174,7 @@ def main(argv=None) -> int:
         elif args.command == "java":
             result = java_graph(args.path, args.java_executable, args.class_dir, args.library, **source_cp)
         elif args.command == "android-requests":
-            params = dict(status=args.status, limit=args.limit, offset=args.offset)
+            params = dict(status=args.status, sender_status=args.sender_status, limit=args.limit, offset=args.offset)
             if args.package is not None:
                 params["package"] = args.package
             result = SnapshotTools(load_graph(args.graph)).invoke("list_android_requests", params)

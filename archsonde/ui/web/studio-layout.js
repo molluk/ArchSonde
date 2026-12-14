@@ -61,7 +61,7 @@ function createStudioLayout({canvas, nodes, incoming, outgoing, shown, select, n
     const sceneNode=id=>scene?.overview?overview.lookup(id):nodes.get(id);
     const kind=n=>Object.hasOwn(palette,n.kind)?palette[n.kind]:'other';
     const usable=e=>accept(e)&&nodes.has(e.source)&&nodes.has(e.target)&&shown(nodes.get(e.source))&&shown(nodes.get(e.target));
-    const outgoingTree=e=>relation.value==='contains'?e.kind==='contains': ['calls','candidate_call','candidate_calls'].includes(e.kind);
+    const outgoingTree=e=>relation.value==='contains'?e.kind==='contains': ['calls','candidate_call','candidate_calls','unresolved_call','observed_call'].includes(e.kind)||e.kind.startsWith('interaction_');
     function collect(root,tree,limit=nodeBudget()){
         const edgeLimit=limit*3;
         const levels=new Map([[root.id,0]]), ids=[root.id], links=[], children=new Map();

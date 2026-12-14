@@ -7,6 +7,7 @@ import re
 import tempfile
 from archsonde.core.workspace_links import link_calls
 from archsonde.core.android_links import link_android_requests
+from archsonde.core.android_chain import attach_android_chain
 
 MAX_BYTES = 64 * 1024 * 1024
 MAX_NODES = 50000
@@ -146,7 +147,7 @@ def workspace_graph(session, visible=None, link_jvm=False, link_android=False):
     full = result if len(selected) == len(by_id) else workspace_graph(session, list(by_id))
     linked = link_calls(full) if link_jvm else full
     if link_android:
-        linked = link_android_requests(linked)
+        linked = attach_android_chain(link_android_requests(linked))
     ids = {n['id'] for n in result['nodes']}
     return dict(linked, nodes=[n for n in linked['nodes'] if n['id'] in ids],
                 edges=[e for e in linked['edges'] if e['source'] in ids and e['target'] in ids],

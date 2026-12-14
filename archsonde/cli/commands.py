@@ -163,6 +163,7 @@ def arguments(parser, command, tr):
         add('node', help=tr('cli_node'))
     if command == 'android-requests':
         add('--package', help=tr('cli_android_request_package'))
+        add('--sender-status', choices=['all', 'not_linked', 'sender_candidate', 'ambiguous_sender', 'unmatched_sender', 'budget_exceeded'], default='all', help=tr('cli_android_sender_status'))
         add('--status', choices=['all', 'not_linked', 'package_candidate', 'component_candidate', 'unsupported', 'unmatched_package', 'ambiguous_package', 'same_project', 'unmatched_component', 'ambiguous_component', 'blocked_declaration', 'access_unverified', 'budget_exceeded'], default='all', help=tr('cli_android_request_status'))
         add('--limit', type=int, default=30, help=tr('cli_limit'))
         add('--offset', type=int, default=0, help=tr('cli_audit_offset'))

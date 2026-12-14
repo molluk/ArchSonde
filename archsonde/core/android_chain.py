@@ -69,7 +69,7 @@ def attach_android_chain(graph):
         source, target = nodes[e['source']], nodes[e['target']]
         api = android_api(target)
         if (api and source.get('kind') == 'method' and source.get('project_id') == target.get('project_id')
-                and source.get('path') == e.get('path') and type(e.get('line')) is int):
+                and source.get('path') == e.get('path') and type(e.get('line')) is int and e['line'] > 0):
             calls[(source.get('project_id'), e['path'], e['line'], api)].append(e)
     for n in nodes.values():
         if n.get('kind') == 'android_package_request':
@@ -106,6 +106,10 @@ def attach_android_chain(graph):
         if not isinstance(path, str) or not path.endswith('/AndroidManifest.xml'):
             continue
         base = PurePosixPath(path).parent.as_posix()
+        declared_activities = defaultdict(list)
+        for n in children[manifest['id']]:
+            if n.get('android_component_type') == 'activity':
+                declared_activities[n.get('android_component_class')].append(n)
         for component in children[manifest['id']]:
             if component.get('kind') != 'android_component' or component.get('android_component_type') not in {'activity','activity-alias'}:
                 continue
@@ -116,7 +120,7 @@ def attach_android_chain(graph):
                     prefix = component.get('android_namespace') or component.get('android_manifest_package')
                     cls = prefix + '.' + cls.lstrip('.') if prefix else ''
                 # An alias must target a declared activity in this same manifest.
-                declared = [n for n in children[manifest['id']] if n.get('android_component_type') == 'activity' and n.get('android_component_class') == cls]
+                declared = declared_activities.get(cls, [])
                 if len(declared) != 1:
                     cls = ''
             candidates = classes.get((component.get('project_id'), 'L'+cls.replace('.','/')+';'), []) if cls else []
@@ -133,7 +137,7 @@ def attach_android_chain(graph):
                         if method.get('kind') == 'method' and (name := lifecycle_name(method)):
                             signature = method.get('jvm_signature') or method.get('jvm_signature_candidate')
                             handlers[(name,signature)].append(method)
-                    linked, ambiguous = 0, 0
+                    linked, ambiguous, budget_skipped = 0, 0, 0
                     for group in handlers.values():
                         if len(group) != 1:
                             ambiguous += 1
@@ -144,9 +148,11 @@ def attach_android_chain(graph):
                                 path=method.get('path'),line=method.get('line'),resolution='declared_lifecycle_signature_candidate'):
                             class_handlers.add(pair)
                             linked += 1
+                        else:
+                            budget_skipped += 1
                     component['android_lifecycle_count'] = linked
                     component['android_lifecycle_ambiguous_count'] = ambiguous
-                    component['android_lifecycle_status'] = ('partial_ambiguity' if ambiguous else
+                    component['android_lifecycle_status'] = ('budget_exceeded' if budget_skipped else 'partial_ambiguity' if ambiguous else
                         'lifecycle_candidates' if linked else 'no_direct_lifecycle_candidate')
                 else:
                     status = 'budget_exceeded'
