@@ -25,7 +25,7 @@ class McpCliTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             responses = [json.loads(x) for x in result.stdout.splitlines()]
             self.assertEqual([x['id'] for x in responses], [1,2,3])
-            self.assertEqual(len(responses[1]['result']['tools']), 15)
+            self.assertEqual(len(responses[1]['result']['tools']), 16)
             self.assertNotIn('SECRET', result.stdout)
             self.assertFalse(responses[2]['result']['isError'])
 
@@ -157,5 +157,20 @@ class McpCliTests(unittest.TestCase):
             result=subprocess.run([sys.executable,'-m','archsonde','graph','file-blame-ranges',str(g),'--line','3'],text=True,capture_output=True,timeout=20,env={**os.environ,'ARCHSONDE_CONFIG_DIR':case.tmp.name})
             self.assertEqual(result.returncode,0,result.stderr)
             self.assertEqual(json.loads(result.stdout),SnapshotTools(graph).invoke('list_file_blame_ranges',{'line':3}))
+        finally:
+            case.doCleanups()
+
+    def test_commit_file_list_cli_matches_mcp(self):
+        from archsonde.integrations.mcp_server import SnapshotTools
+        from tests.integrations.test_git_commit import Tests
+        case=Tests();case.setUp()
+        try:
+            g=Path(case.tmp.name)/'commit.json'
+            result=subprocess.run([sys.executable,'-m','archsonde','project','commit-files',str(case.root),'--output',str(g)],text=True,capture_output=True,timeout=30,env={**os.environ,'ARCHSONDE_CONFIG_DIR':case.tmp.name})
+            self.assertEqual(result.returncode,0,result.stderr)
+            graph=json.loads(g.read_text(encoding='utf-8'))
+            result=subprocess.run([sys.executable,'-m','archsonde','graph','commit-file-list',str(g),'--status','R'],text=True,capture_output=True,timeout=20,env={**os.environ,'ARCHSONDE_CONFIG_DIR':case.tmp.name})
+            self.assertEqual(result.returncode,0,result.stderr)
+            self.assertEqual(json.loads(result.stdout),SnapshotTools(graph).invoke('list_commit_files',{'status':'R','limit':10}))
         finally:
             case.doCleanups()

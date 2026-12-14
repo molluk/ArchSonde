@@ -104,7 +104,7 @@ class McpTests(unittest.TestCase):
         self.assertEqual([x['id'] for x in r],list(range(6)))
         self.assertEqual(r[0]['error']['code'],-32002)
         self.assertEqual(r[1]['result']['protocolVersion'],PROTOCOL)
-        self.assertEqual(len(r[2]['result']['tools']),15)
+        self.assertEqual(len(r[2]['result']['tools']),16)
         self.assertEqual(json.loads(r[3]['result']['content'][0]['text'])['nodes'],2)
         self.assertTrue(r[4]['result']['isError'])
 
@@ -321,3 +321,13 @@ class McpTests(unittest.TestCase):
         self.assertEqual(p['items'][0]['id'],'blame:1')
         self.assertEqual(p['next_offset'],1)
         self.assertEqual(snap.invoke('list_file_blame_ranges',{'offset':1})['items'][0]['id'],'blame:3')
+
+    def test_commit_files_query(self):
+        graph=dict(schema_version=1,analysis='git_commit_files',complete=True,revision='b'*40,git_commit_parent='a'*40,git_commit_parent_index=1,git_commit_parents=['a'*40],git_commit_file_count=2,nodes=[dict(id='change:1',kind='git_commit_file',git_order=1,git_change_status='R100',git_file_old_path='old.kt',git_file_new_path='new.kt',git_file_diff_candidate=True),dict(id='change:2',kind='git_commit_file',git_order=2,git_change_status='A',git_file_new_path='add.kt')],edges=[])
+        snap=SnapshotTools(graph)
+        r=snap.invoke('list_commit_files',{'status':'R','query':'OLD'})
+        self.assertEqual(r['total'],1)
+        self.assertEqual(r['items'][0]['git_file_new_path'],'new.kt')
+        self.assertEqual(r['git_commit_parent'],'a'*40)
+        self.assertEqual(snap.invoke('list_commit_files',{'limit':1})['next_offset'],1)
+        self.assertEqual(snap.invoke('graph_summary',{})['git_commit_parents'],['a'*40])

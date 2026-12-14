@@ -673,3 +673,15 @@ class KotlinPreflightGuiTests(unittest.TestCase):
         op=next(c for c in operations() if c[0]=='file-blame-ranges')
         args=parse_args(parser,argv_for(op,{'graph':'blame.json','--line':'42','--author':'First'}))
         self.assertEqual((args.line,args.author),(42,'First'))
+
+    def test_commit_files_forms(self):
+        from archsonde.ui.desktop import is_html_operation
+        parser=build_parser(str,'test')
+        op=next(c for c in operations() if c[0]=='commit-files')
+        values={'path':'repo','--ref':'main','--parent':'2','--html':True}
+        args=parse_args(parser,argv_for(op,values))
+        self.assertEqual((args.ref,args.parent),('main',2))
+        self.assertTrue(is_html_operation('commit-files',values))
+        op=next(c for c in operations() if c[0]=='commit-file-list')
+        args=parse_args(parser,argv_for(op,{'graph':'commit.json','--status':'R','--query':'old.kt'}))
+        self.assertEqual((args.status,args.query),('R','old.kt'))
