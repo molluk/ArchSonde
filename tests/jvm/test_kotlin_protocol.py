@@ -296,6 +296,16 @@ class KotlinProtocolTests(unittest.TestCase):
         for bad in ((*case[:6],max_seq+',int','',seq),(*api[:-1],max_seq+',int'),(*api[:-1],'parcelable'),(*case[:6],'object_array','',seq)):
             with self.subTest(bad=bad),self.assertRaises(ValueError):self.parse(CLEAN,bad)
 
+    def test_flat_bundle_protocol(self):
+        case=('binder_case','kt:A.kt:0','A.kt','3','50','3','bundle[id:long]','','bundle[count:int;extra:string]')
+        api=('binder_client','kt:A.kt:10','','A.kt','4','80','parameter_api','','3','bundle[id:long;name:string]','','bundle[count:int]')
+        self.assertEqual(self.parse(CLEAN,case,api)[-2:],[list(case),list(api)])
+        for bad in ((*case[:6],'bundle[id:int;id:long]','',case[-1]),
+                    (*api[:-1],'bundle[z:int;a:string]'),(*api[:-1],'bundle[id:bundle]')):
+            with self.subTest(bad=bad),self.assertRaises(ValueError):self.parse(CLEAN,bad)
+        for row in (case,api):
+            with self.assertRaises(ValueError):self.parse(PARTIAL,row)
+
     def test_binder_reply_protocol(self):
         case=('binder_case','kt:A.kt:0','A.kt','3','50','3','token,int','demo.I','exception,int,string')
         api=('binder_client','kt:A.kt:10','','A.kt','4','80','parameter_api','','3','token,int','demo.I','exception,int,string')

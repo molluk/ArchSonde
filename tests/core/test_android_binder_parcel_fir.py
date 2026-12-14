@@ -33,6 +33,16 @@ class MixedParcelTests(unittest.TestCase):
                     self.assertEqual(n['android_binder_parcel_status'],'match_candidates')
                     self.assertEqual(inspect(shaped(c,s,seq,seq+',int'))[1][0]['android_binder_parcel_status'],'sequence_mismatch')
 
+    def test_flat_bundle_every_pair(self):
+        for c in ('javac',*FIR):
+            for s in ('javac',*FIR):
+                for left,right,status in [('bundle[id:long;name:string]','bundle[id:long]','matching_sequence'),
+                    ('bundle[id:long]','bundle[id:int]','sequence_mismatch'),
+                    ('bundle[id:long]','bundle','partial_evidence')]:
+                    with self.subTest(c=c,s=s,left=left,right=right):
+                        _,es=inspect(shaped(c,s,left,right,'',''))
+                        self.assertEqual(es[0]['android_binder_parcel_status'],status)
+
     def test_mixed_mismatch(self):
         for c,s in [('javac',FIR[0]),(FIR[1],'javac'),(FIR[0],FIR[1])]:
             for args,status in [(dict(ss='token,string,int'),'sequence_mismatch'),(dict(st='demo.Other'),'token_mismatch')]:

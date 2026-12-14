@@ -27,6 +27,16 @@ class MixedReplyTests(unittest.TestCase):
                     self.assertEqual(n['android_binder_reply_status'],'match_candidates')
                     self.assertEqual(inspect(exchange(seq,seq+',int',mixed(c,s)))[1][0]['android_binder_reply_status'],'sequence_mismatch')
 
+    def test_flat_bundle_every_pair(self):
+        for c in ('javac',*FIR):
+            for s in ('javac',*FIR):
+                for left,right,status in [('bundle[id:long]','bundle[id:long;name:string]','matching_sequence'),
+                    ('bundle[id:int]','bundle[id:long]','sequence_mismatch'),
+                    ('bundle[id:long]','bundle','partial_evidence')]:
+                    with self.subTest(c=c,s=s,left=left,right=right):
+                        _,es=inspect(exchange(left,right,mixed(c,s)))
+                        self.assertEqual(es[0]['android_binder_reply_status'],status)
+
     def test_mixed_mismatch(self):
         for c,s in [('javac',FIR[0]),(FIR[1],'javac'),(FIR[0],FIR[1])]:
             for left,right in [('int,string','string,int'),('exception,int','int')]:

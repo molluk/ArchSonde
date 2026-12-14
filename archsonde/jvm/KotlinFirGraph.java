@@ -510,6 +510,103 @@ class KotlinFirGraph {
             default -> false;
         };
     }
+    // Same canonical flat Bundle operation as javac; no inferred key from rendered types.
+    record BundleGroup(int end,String operation) {}
+    static String bundleOperation(Map<String,String> fields) {
+        var parts=new ArrayList<String>();
+        for(var field:fields.entrySet())parts.add(field.getKey()+":"+field.getValue());
+        return "bundle["+String.join(";",parts)+"]";
+    }
+    static FirProperty bundleLocal(FirStatement stmt) {
+        if(!(stmt instanceof FirProperty p) || !p.isLocal() || !p.isVal()
+                || p.getDelegate()!=null || !real(p)
+                || !connectionType(p.getSymbol().getResolvedReturnType()).equals("android/os/Bundle"))return null;
+        return p;
+    }
+    static String bundleKey(FirExpression expr) {
+        if(binderReference(expr) instanceof FirVariableSymbol<?> v) {
+            if(!(v.getFir() instanceof FirProperty p) || !real(p) || !p.getStatus().isConst()
+                    || p.getSymbol().getCallableId().getClassId()!=null || p.getInitializer()==null)return "";
+            expr=p.getInitializer();
+        }
+        return expr instanceof FirConstExpression<?> literal && real(literal) && literal.getValue() instanceof String s
+                && s.matches("[A-Za-z0-9_.$-]{1,64}")?s:"";
+    }
+    static boolean bundleField(FirExpression expr,FirBasedSymbol<?> slot,boolean write,Map<String,String> fields) {
+        if(!(expr instanceof FirFunctionCall call) || !real(call) || call.getOrigin()!=FirFunctionCallOrigin.Regular
+                || binderReference(call.getDispatchReceiver())!=slot
+                || !(call.getCalleeReference() instanceof FirResolvedNamedReference ref)
+                || !(ref.getResolvedSymbol() instanceof FirFunctionSymbol<?> api)
+                || api.getCallableId().getClassId()==null
+                || !Set.of("android/os/Bundle","android/os/BaseBundle").contains(api.getCallableId().getClassId().asString())
+                || api.getFir().getReceiverParameter()!=null || !api.getFir().getTypeParameters().isEmpty()
+                || api.getFir().getStatus().isStatic())return false;
+        var args=call.getArgumentList().getArguments();
+        var params=api.getValueParameterSymbols();
+        if(args.size()!=(write?2:1) || params.size()!=args.size()
+                || !connectionType(params.get(0).getResolvedReturnType()).equals("kotlin/String"))return false;
+        String name=api.getName().asString();
+        if(!name.startsWith(write?"put":"get"))return false;
+        ConeKotlinType valueType=write?params.get(1).getResolvedReturnType():api.getResolvedReturnType();
+        if(write && (!connectionType(api.getResolvedReturnType()).equals("kotlin/Unit") || !parcelValue(args.get(1))))return false;
+        String kind=switch(name.substring(3)){
+            case "String" -> connectionType(valueType).equals("kotlin/String")?"string":"";
+            case "Int" -> connectionType(valueType).equals("kotlin/Int")?"int":"";
+            case "Long" -> connectionType(valueType).equals("kotlin/Long")?"long":"";
+            case "Float" -> connectionType(valueType).equals("kotlin/Float")?"float":"";
+            case "Double" -> connectionType(valueType).equals("kotlin/Double")?"double":"";
+            case "Boolean" -> connectionType(valueType).equals("kotlin/Boolean")?"boolean":"";
+            case "Byte" -> connectionType(valueType).equals("kotlin/Byte")?"byte":"";
+            case "Short" -> connectionType(valueType).equals("kotlin/Short")?"short":"";
+            case "Char" -> connectionType(valueType).equals("kotlin/Char")?"char":"";
+            case "StringArray" -> parcelStringArray(valueType)?"string_array":"";
+            case "IntArray" -> connectionType(valueType).equals("kotlin/IntArray")?"int_array":"";
+            case "LongArray" -> connectionType(valueType).equals("kotlin/LongArray")?"long_array":"";
+            case "FloatArray" -> connectionType(valueType).equals("kotlin/FloatArray")?"float_array":"";
+            case "DoubleArray" -> connectionType(valueType).equals("kotlin/DoubleArray")?"double_array":"";
+            case "BooleanArray" -> connectionType(valueType).equals("kotlin/BooleanArray")?"boolean_array":"";
+            case "ByteArray" -> connectionType(valueType).equals("kotlin/ByteArray")?"byte_array":"";
+            case "ShortArray" -> connectionType(valueType).equals("kotlin/ShortArray")?"short_array":"";
+            case "CharArray" -> connectionType(valueType).equals("kotlin/CharArray")?"char_array":"";
+            default -> "";
+        };
+        String key=bundleKey(args.get(0));
+        if(kind.isEmpty() || key.isEmpty() || fields.size()>=8 || fields.containsKey(key))return false;
+        fields.put(key,kind);return true;
+    }
+    static BundleGroup bundleWriteGroup(List<FirStatement> statements,int start,int limit,FirBasedSymbol<?> parcel) {
+        var local=bundleLocal(statements.get(start));
+        if(local==null || !(local.getInitializer() instanceof FirFunctionCall fresh) || !real(fresh)
+                || fresh.getOrigin()!=FirFunctionCallOrigin.Regular
+                || !(fresh.getCalleeReference() instanceof FirResolvedNamedReference ref)
+                || !(ref.getResolvedSymbol() instanceof FirConstructorSymbol ctor)
+                || ctor.getCallableId().getClassId()==null
+                || !ctor.getCallableId().getClassId().asString().equals("android/os/Bundle")
+                || !ctor.getValueParameterSymbols().isEmpty()
+                || !fresh.getArgumentList().getArguments().isEmpty())return null;
+        var fields=new TreeMap<String,String>();
+        for(int i=start+1;i<limit && i<=start+9;i++){
+            if(!(statements.get(i) instanceof FirFunctionCall call))return null;
+            var api=parcelApi(call);var args=call.getArgumentList().getArguments();
+            if(api!=null && binderReference(call.getDispatchReceiver())==parcel
+                    && api.getName().asString().equals("writeBundle")
+                    && connectionParameters(api,"kotlin/Unit","android/os/Bundle") && args.size()==1)
+                return binderReference(args.get(0))==local.getSymbol()?new BundleGroup(i,bundleOperation(fields)):null;
+            if(!bundleField(call,local.getSymbol(),true,fields))return null;
+        }
+        return null;
+    }
+    static BundleGroup bundleReadGroup(List<FirStatement> statements,int start,int limit) {
+        var local=bundleLocal(statements.get(start));
+        if(local==null)return new BundleGroup(start,"bundle");
+        var fields=new TreeMap<String,String>();int end=start;
+        for(int i=start+1;i<limit && i<=start+8;i++){
+            var expr=parcelReadExpression(statements.get(i));
+            if(!bundleField(expr,local.getSymbol(),false,fields))break;
+            end=i;
+        }
+        return new BundleGroup(end,fields.isEmpty()?"bundle":bundleOperation(fields));
+    }
     record ParcelExchange(ParcelShape request,String reply) {}
     static FirProperty freshParcel(FirExpression expr) {
         if(!(binderReference(expr) instanceof FirVariableSymbol<?> slot) || !(slot.getFir() instanceof FirProperty p)
@@ -534,7 +631,7 @@ class KotlinFirGraph {
         return null;
     }
     static String clientReply(List<FirStatement> statements,int end,FirBasedSymbol<?> data,FirBasedSymbol<?> reply) {
-        if(statements.size()-end>35)return "";
+        if(statements.size()-end>323)return "";
         var ops=new ArrayList<String>();boolean cleanup=false;
         Set<FirBasedSymbol<?>> recycled=Collections.newSetFromMap(new IdentityHashMap<>());
         for(int i=end+1;i<statements.size();i++) {
@@ -567,6 +664,10 @@ class KotlinFirGraph {
                 case "readException" -> stmt==call && connectionParameters(api,"kotlin/Unit")?"exception":"";
                 default -> "";
             };
+            if(op.equals("bundle")){
+                var group=bundleReadGroup(statements,i,statements.size());
+                i=group.end();op=group.operation();
+            }
             if(!addReply(ops,op))return "";
         }
         return replySequence(ops);
@@ -587,14 +688,21 @@ class KotlinFirGraph {
         int begin=statements.indexOf(data),replyBegin=noReply?-1:statements.indexOf(reply);
         if(begin<0 || begin>=end || (!noReply && (replyBegin<0 || replyBegin>=end || Math.abs(begin-replyBegin)!=1)))return null;
         int first=noReply?begin:Math.max(begin,replyBegin);
-        if(end-first>33)return null;
+        if(end-first>321)return null;
         var shape=new ParcelShape();
-        for(int i=first+1;i<end;i++)if(!parcelWrite(statements.get(i),data.getSymbol(),shape))return null;
+        for(int i=first+1;i<end;i++){
+            var group=bundleWriteGroup(statements,i,end,data.getSymbol());
+            if(group!=null){
+                if(!shape.add(group.operation(),""))return null;
+                i=group.end();continue;
+            }
+            if(!parcelWrite(statements.get(i),data.getSymbol(),shape))return null;
+        }
         return new ParcelExchange(shape,noReply?"none":clientReply(statements,end,data.getSymbol(),reply.getSymbol()));
     }
     static ParcelExchange serverParcel(FirWhenBranch branch,Body body,boolean returnedWhen) {
         var statements=branch.getResult().getStatements();
-        if(statements.isEmpty() || statements.size()>65)return null;
+        if(statements.isEmpty() || statements.size()>641)return null;
         var last=statements.get(statements.size()-1);
         if(last instanceof FirReturnExpression ret && ret.getTarget().getLabeledElement()==body.function())last=ret.getResult();
         else if(!returnedWhen)return null;
@@ -603,6 +711,12 @@ class KotlinFirGraph {
         var reply=body.function().getValueParameters().get(2).getSymbol();
         var shape=new ParcelShape();var ops=new ArrayList<String>();boolean writing=false;
         for(int i=0;i<statements.size()-1;i++) {
+            var group=bundleWriteGroup(statements,i,statements.size()-1,reply);
+            if(group!=null){
+                writing=true;
+                if(!addReply(ops,group.operation()))return null;
+                i=group.end();continue;
+            }
             var stmt=statements.get(i);var expr=parcelReadExpression(stmt);
             if(!(expr instanceof FirFunctionCall call))return null;
             var api=parcelApi(call);if(api==null)return null;
@@ -624,7 +738,12 @@ class KotlinFirGraph {
                     case "createByteArray" -> args.isEmpty() && connectionParameters(api,"kotlin/ByteArray") && shape.add("byte_array","");
                     case "createCharArray" -> args.isEmpty() && connectionParameters(api,"kotlin/CharArray") && shape.add("char_array","");
                     case "createStringArray" -> args.isEmpty() && parcelStringArraySignature(api,false) && shape.add("string_array","");
-                    case "readBundle" -> args.isEmpty() && connectionParameters(api,"android/os/Bundle") && shape.add("bundle","");
+                    case "readBundle" -> {
+                        if(!args.isEmpty() || !connectionParameters(api,"android/os/Bundle"))yield false;
+                        var read=bundleReadGroup(statements,i,statements.size()-1);
+                        i=read.end();
+                        yield shape.add(read.operation(),"");
+                    }
                     default -> false;
                 };
                 if(!valid)return null;
