@@ -189,8 +189,8 @@ def intent_dispatches(tokens,resolver=None):
         state=origin(ts,resolver)
 
 
-def dispatch_step_edges(dispatch_id, steps, file_nodes, path):
-    """Return atomic ordered links to uniquely identified lexical request/field nodes."""
+def index_dispatch_steps(file_nodes):
+    """Build one index per source file, not per dispatch."""
     index=defaultdict(list)
     for n in file_nodes:
         if n.get('kind')=='android_package_request':
@@ -200,6 +200,13 @@ def dispatch_step_edges(dispatch_id, steps, file_nodes, path):
         else:
             continue
         index[key].append(n['id'])
+    return index
+
+
+def dispatch_step_edges(dispatch_id, steps, file_nodes, path, *, index=None):
+    """Return atomic ordered links to uniquely identified lexical request/field nodes."""
+    if index is None:
+        index=index_dispatch_steps(file_nodes)
     result=[]
     for i, step in enumerate(steps):
         matches=index.get(step,[])

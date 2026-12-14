@@ -5,7 +5,7 @@ import re
 import xml.etree.ElementTree as ET
 from archsonde.core.android_intent import APIS as INTENT_APIS, intent_fields
 from archsonde.core.android_constants import ConstantIndex, argument
-from archsonde.core.android_flow import intent_dispatches, dispatch_step_edges
+from archsonde.core.android_flow import intent_dispatches, dispatch_step_edges, index_dispatch_steps
 
 ANDROID = '{http://schemas.android.com/apk/res/android}'
 MAX_FILE = 1024 * 1024
@@ -264,12 +264,13 @@ def attach_android_contracts(graph, root, tokenize, identities):
             counts['intent_fields'] += 1
             counts['constant_requests'] += 'android_constant_reference' in field
         file_nodes = nodes[file_start:]
+        step_index = index_dispatch_steps(file_nodes)
         for i,(flow,steps) in enumerate(intent_dispatches(ts,resolver)):
             key = 'android_intent_dispatch:'+rel+':'+str(i)
             if len(nodes) >= MAX_NODES or len(edges) >= MAX_EDGES:
                 counts['skipped'] += 1
                 break
-            status, links = dispatch_step_edges(key, steps, file_nodes, rel)
+            status, links = dispatch_step_edges(key, steps, file_nodes, rel, index=step_index)
             if len(edges)+1+len(links)>MAX_EDGES:
                 status, links = 'budget_exceeded', []
             label = 'startActivity · '+(flow['android_target_package'] or flow['android_flow_action'] or 'Intent')
