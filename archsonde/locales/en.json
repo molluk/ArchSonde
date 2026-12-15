@@ -854,6 +854,16 @@
     "qt_git_repo_required": "Select the Git repository root",
     "qt_git_ready": "Git report ready; architecture map retained in memory",
     "qt_git_export_source": "This report may contain private source lines. Save a local file?",
-    "qt_stage_git": "Reading local Git…"
+    "qt_stage_git": "Reading local Git…",
+    "qt_tab_screens": "Screens",
+    "qt_screens_hint": "Static map of the current architecture: Activity, XML, fragments, transactions, navigation and source links. Candidates do not prove actual nesting or execution. Screenshots and runtime are not available yet.",
+    "qt_screens_run": "Build screen map",
+    "qt_screens_empty": "Analyze an Android project on the Architecture tab first.",
+    "qt_screens_no_nodes": "No screen data in the current graph. Use Gradle/XML or unified analysis.",
+    "qt_screens_summary": "Screen nodes: {screens} · total nodes: {nodes} · edges: {edges}",
+    "qt_screens_ready": "Screen map ready; original architecture unchanged",
+    "qt_screens_refresh": "Architecture updated. Rebuild the screen map.",
+    "qt_stage_screens": "Selecting static screen relations…",
+    "cli_studio_screens": "Show a static screen map from the selected graph"
   }
 }

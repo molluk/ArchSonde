@@ -11,7 +11,7 @@ HOST = 'session'
 
 
 def session_url(revision, host=HOST):
-    if not isinstance(revision, int) or revision < 1 or host not in {HOST, 'git'}:
+    if not isinstance(revision, int) or revision < 1 or host not in {HOST, 'git', 'screens'}:
         raise ValueError('Invalid Studio session revision or host')
     return f'{SCHEME.decode()}://{host}/{revision}/index.html'
 
@@ -26,7 +26,7 @@ class MemoryReport:
 
     @property
     def url(self):
-        return session_url(self.revision, self.host) if self.revision else ''
+        return session_url(self.revision, self.host) if self.revision and self.data else ''
 
     def replace(self, data):
         if not isinstance(data, bytes) or not data or len(data) > MAX_PAGE:
@@ -37,6 +37,10 @@ class MemoryReport:
 
     def get(self, url):
         return self.data if self.url and url == self.url else None
+
+    def clear(self):
+        # Never reuse old URLs after invalidation.
+        self.data = b''
 
     def export(self, path):
         if not self.data:

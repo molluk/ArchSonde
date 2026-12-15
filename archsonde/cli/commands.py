@@ -247,6 +247,8 @@ def arguments(parser, command, tr):
         add('mapping', type=Path, help=tr('cli_mapping_file'))
     if command in {'neighbors', 'hierarchy', 'audit', 'android-requests', 'android-intent-fields', 'android-dispatches', 'android-contract-review', 'android-provider-requests', 'studio'}:
         add('graph', type=Path, help=tr('cli_graph_file'))
+    if command == 'studio':
+        add('--screens', action='store_true', help=tr('cli_studio_screens'))
     if command in {'neighbors', 'hierarchy', 'audit'}:
         add('node', help=tr('cli_node'))
     if command == 'android-provider-requests':

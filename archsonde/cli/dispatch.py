@@ -226,7 +226,11 @@ def main(argv=None) -> int:
             emit_result(render_studio(graph, tr, language), args.output, html=True)
             return 0
         elif args.command == "studio":
-            page = render_studio(load_graph(args.graph), tr, language)
+            graph = load_graph(args.graph)
+            if args.screens:
+                from archsonde.core.screen_map import screen_projection
+                graph = screen_projection(graph)
+            page = render_studio(graph, tr, language)
             # Записываем UTF-8 без преобразований: CSP проверяет точные байты JS.
             emit_result(page, args.output, html=True)
             return 0

@@ -48,7 +48,7 @@ def attach_attributed_screens(graph):
     for original in calls:
         n=nodes[original['id']];ctx=context(n);ps=parents[n['id']]
         status='unmatched_owner'
-        evidence=({'fir_direct_transaction_chain'} if n.get('source_analysis')=='kotlin_source' else {'javac_exact_transaction_chain','javac_local_transaction_chain'}) if n['kind']=='android_fragment_transaction' else (
+        evidence=({'fir_direct_transaction_chain','fir_local_transaction_chain'} if n.get('source_analysis')=='kotlin_source' else {'javac_exact_transaction_chain','javac_local_transaction_chain'}) if n['kind']=='android_fragment_transaction' else (
             {'fir_android_api_shape'} if n.get('source_analysis')=='kotlin_source' else {'javac_exact_screen_call'})
         if n.get('source_analysis') not in clean or n.get('android_screen_symbol_evidence') not in evidence:
             status='unverified_call';ctx=None

@@ -89,7 +89,11 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
                     path, _, name, graph = self.request
                     self.ready.emit(('catalog-save', save_catalog_graph(path, name, graph), None))
                     return
-                if self.request[1] == 'git':
+                if self.request[1] == 'screens':
+                    from archsonde.core.screen_map import screen_projection
+                    self.stage.emit('screens')
+                    graph = screen_projection(self.request[2])
+                elif self.request[1] == 'git':
                     self.stage.emit('git')
                     graph = analyze_git(self.request[0], self.request[2], self.request[3])
                 else:
@@ -108,6 +112,7 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
             self.setMinimumSize(820, 540)
             self.report = MemoryReport()
             self.git_report = MemoryReport('git')
+            self.screen_report = MemoryReport('screens')
             self.git_graph = None
             self.git_last_request = None
             self.worker = None
@@ -119,7 +124,7 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
             self.profile = QWebEngineProfile(app)  # outlives the window/page; off-the-record
             self.profile.setHttpCacheType(QWebEngineProfile.HttpCacheType.MemoryHttpCache)
             self.profile.setPersistentCookiesPolicy(QWebEngineProfile.PersistentCookiesPolicy.NoPersistentCookies)
-            self.handler = Handler({'session': self.report, 'git': self.git_report}, self.profile)
+            self.handler = Handler({'session': self.report, 'git': self.git_report, 'screens': self.screen_report}, self.profile)
             self.profile.installUrlSchemeHandler(SCHEME, self.handler)
             self.interceptor = Offline(self.profile)
             self.profile.setUrlRequestInterceptor(self.interceptor)
@@ -142,9 +147,11 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
             self.architecture_tab = QWidget()
             self.projects_tab = QWidget()
             self.git_tab = QWidget()
+            self.screens_tab = QWidget()
             self.tabs.addTab(self.architecture_tab, tr('qt_tab_architecture'))
             self.tabs.addTab(self.projects_tab, tr('qt_tab_projects'))
             self.tabs.addTab(self.git_tab, tr('qt_tab_git'))
+            self.tabs.addTab(self.screens_tab, tr('qt_tab_screens'))
             outer = QVBoxLayout(self.architecture_tab)
             outer.setContentsMargins(10, 10, 10, 8)
             row = QHBoxLayout()
@@ -229,7 +236,83 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
             status.addWidget(self.progress)
             self.build_projects_tab()
             self.build_git_tab()
+            self.build_screens_tab()
             self.reload_profiles()
+
+        def build_screens_tab(self):
+            layout = QVBoxLayout(self.screens_tab)
+            hint = QLabel(tr('qt_screens_hint'))
+            hint.setWordWrap(True)
+            layout.addWidget(hint)
+            row = QHBoxLayout()
+            layout.addLayout(row)
+            self.screens_run = QPushButton(tr('qt_screens_run'))
+            self.screens_run.setEnabled(False)
+            self.screens_run.clicked.connect(self.start_screens)
+            row.addWidget(self.screens_run)
+            self.screens_export = QPushButton(tr('qt_export'))
+            self.screens_export.setEnabled(False)
+            self.screens_export.clicked.connect(self.export_screens)
+            row.addWidget(self.screens_export)
+            row.addStretch(1)
+            self.screens_status = QLabel(tr('qt_screens_empty'))
+            self.screens_status.setTextFormat(Qt.TextFormat.PlainText)
+            self.screens_status.setWordWrap(True)
+            layout.addWidget(self.screens_status)
+            self.screens_stack = QStackedWidget()
+            self.screens_empty = QLabel(tr('qt_screens_empty'))
+            self.screens_empty.setWordWrap(True)
+            self.screens_stack.addWidget(self.screens_empty)
+            self.screens_view = QWebEngineView()
+            self.screens_page = LocalPage(self.profile, self.screens_view, 'screens')
+            self.screens_view.setPage(self.screens_page)
+            attr = QWebEngineSettings.WebAttribute
+            for option in (attr.LocalContentCanAccessRemoteUrls, attr.LocalContentCanAccessFileUrls,
+                           attr.JavascriptCanOpenWindows, attr.JavascriptCanAccessClipboard, attr.PluginsEnabled):
+                self.screens_page.settings().setAttribute(option, False)
+            self.screens_view.loadFinished.connect(self.screens_loaded)
+            self.screens_stack.addWidget(self.screens_view)
+            layout.addWidget(self.screens_stack, 1)
+
+        def start_screens(self):
+            if self.graph is not None and self.worker is None:
+                self.start_request((None, 'screens', self.graph))
+
+        def accept_screens(self, graph, result):
+            data, nodes, edges, _ = result
+            if not graph['screen_map_count']:
+                self.screens_status.setText(tr('qt_screens_no_nodes'))
+                self.state.setText(tr('qt_screens_no_nodes'))
+                self.invalidate_screens(tr('qt_screens_no_nodes'))
+                return
+            url = self.screen_report.replace(data)
+            self.screens_status.setText(tr('qt_screens_summary').format(
+                screens=graph['screen_map_count'], nodes=nodes, edges=edges))
+            self.screens_stack.setCurrentWidget(self.screens_view)
+            self.tabs.setCurrentWidget(self.screens_tab)
+            self.screens_view.load(QUrl(url))
+            self.state.setText(tr('qt_screens_ready'))
+
+        def invalidate_screens(self, message):
+            self.screens_view.stop()
+            self.screen_report.clear()
+            self.screens_stack.setCurrentWidget(self.screens_empty)
+            self.screens_empty.setText(message)
+            self.screens_status.setText(message)
+            self.screens_export.setEnabled(False)
+
+        def screens_loaded(self, ok):
+            if not ok and self.screen_report.data:
+                self.screens_status.setText(tr('qt_load_failed'))
+
+        def export_screens(self):
+            path, _ = QFileDialog.getSaveFileName(self, tr('qt_export'), 'screens.html', 'HTML (*.html)')
+            if path:
+                try:
+                    self.screen_report.export(path)
+                    self.state.setText(tr('qt_exported') + ': ' + path)
+                except (OSError, ValueError) as exc:
+                    self.failure(str(exc))
 
         def build_git_tab(self):
             layout = QVBoxLayout(self.git_tab)
@@ -651,6 +734,8 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
             self.git_repeat.setEnabled(not value and self.git_last_request is not None)
             self.git_json.setEnabled(not value and self.git_graph is not None)
             self.git_html.setEnabled(not value and bool(self.git_report.data))
+            self.screens_run.setEnabled(not value and self.graph is not None)
+            self.screens_export.setEnabled(not value and bool(self.screen_report.data))
             self.catalog_save_button.setEnabled(not value and self.can_save_catalog())
             self.profile_selected()
             self.catalog_selected()
@@ -723,11 +808,15 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
                 self.clear_catalog_list()
                 self.state.setText(tr('qt_catalog_saved') + ': ' + report['snapshot'][:12])
                 return
+            if request[1] == 'screens':
+                self.accept_screens(graph, report)
+                return
             if request[1] == 'git':
                 self.accept_git(graph, report, request)
                 return
             self.show_report(report)
             self.graph = graph
+            self.invalidate_screens(tr('qt_screens_refresh'))
             self.last_request = request
             self.tabs.setCurrentWidget(self.architecture_tab)
             # The displayed map may be from an earlier request than the current form.
@@ -785,6 +874,7 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
                 # Destroy the page before its nonpersistent profile.
                 self.view.stop()
                 self.git_view.stop()
+                self.screens_view.stop()
                 event.accept()
 
     window = Window()
