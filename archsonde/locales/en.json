@@ -261,6 +261,8 @@
     "cli_mcp_serve": "Serve the selected snapshot through local MCP",
     "cli_group_gui": "Desktop interface",
     "cli_gui_launch": "Open the operations panel",
+    "cli_gui_install_shortcut": "Install desktop and application menu shortcuts (Linux)",
+    "cli_gui_menu_only": "Install only the application menu entry",
     "gui_title": "Operations panel",
     "gui_operations": "Operations",
     "gui_language_note": "Result language; restart to change window language",

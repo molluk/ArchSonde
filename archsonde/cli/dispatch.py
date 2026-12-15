@@ -353,6 +353,9 @@ def main(argv=None) -> int:
             snapshot = SnapshotTools(load_graph(args.graph), read_json(args.report) if args.report else None)
             serve(snapshot, sys.stdin.buffer, sys.stdout.buffer, __version__)
             return 0
+        elif args.command == "gui-install-shortcut":
+            from archsonde.ui.linux_shortcut import install_shortcut
+            result = install_shortcut(language, fallback, preliminary.locale_dir, menu_only=args.menu_only)
         elif args.command == "gui-launch":
             from archsonde.ui.desktop import launch
             launch(tr, language, fallback, preliminary.locale_dir, catalog.languages())

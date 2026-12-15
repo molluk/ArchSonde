@@ -70,6 +70,7 @@ COMMANDS = (
     ('logs-report', 'logs', 'report', 'cli_logs_report'),
     ('mcp-serve', 'mcp', 'serve', 'cli_mcp_serve'),
     ('gui-launch', 'gui', 'launch', 'cli_gui_launch'),
+    ('gui-install-shortcut', 'gui', 'install-shortcut', 'cli_gui_install_shortcut'),
 )
 ALIASES = {'tree': {'build': 'build', 'show': 'neighbors', 'hierarchy': 'hierarchy', 'studio': 'studio'}}
 
@@ -373,6 +374,8 @@ def arguments(parser, command, tr):
     if command == 'mcp-serve':
         add('graph', type=Path, help=tr('cli_graph_file'))
         add('--report', type=Path, help=tr('cli_log_report_file'))
+    if command == 'gui-install-shortcut':
+        add('--menu-only', action='store_true', help=tr('cli_gui_menu_only'))
     if command == 'locales':
         add('--save', action='store_true', help=tr('cli_save'))
 

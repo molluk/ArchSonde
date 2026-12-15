@@ -409,3 +409,5 @@ Near-term queue: S02 semantic resource identity/navigation → E04 nested Bundle
 - S02 — bounded Kotlin local FragmentTransaction flow in FIR/K2: exact local val/var symbol, consecutive known standalone operations and commit within one block, separate graph/Studio/skill evidence. Aliases, reassignment, mixed fluent/local, branch crossings, unknown statements and runtime excluded. New integration acceptance OPEN; next E04 nested Bundle, Parcelable and P03 module invalidation.
 
 - S02 verification: reduced real FIR 1.9.0 probe passed three expected local chains, eight excluded cases, ordered source ranges and metadata; full K2/Studio gate OPEN.
+
+- GUI-01 / INSTALL-01: explicit Linux/XDG user launcher installation (desktop + menu, current Python and language), shared CLI/Desktop registry, no sudo/network/autostart. Theme icon, reject unrelated entries. KDE acceptance and Windows/macOS remain OPEN. E04 nested Bundle and P03 stay next.

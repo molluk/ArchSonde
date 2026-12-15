@@ -486,3 +486,7 @@ Switch to Network or 3D network. Wheel zooms at the pointer, background drag pan
 ### Multi-level 3D (UX-03)
 
 3D Tree follows contains or outgoing call edges; 3D Network uses bidirectional traversal depth and keeps cross edges. Every depth has its own world-coordinate height, dense levels use concentric rings in XZ with staggered heights. Node size subtly reflects camera depth. Branch only switches the current network focus to its corresponding structural tree. UX-02 gestures remain available. Levels represent traversal depth, not invented semantic hierarchy: inventory does not create classes/methods. Orthographic SVG projection can overlap in certain orientations; rotate or zoom. Limits remain 80/240. Regenerate existing HTML.
+
+## Linux/KDE shortcut
+
+From the checkout: `python3 -m archsonde gui install-shortcut`. Or select the install-shortcut operation in the desktop panel. Creates `io.archsonde.ArchSonde.desktop` in XDG applications and the localized Desktop folder with current Python, working directory and language settings. No sudo, network or automatic launch; reruns update managed entries only. Use `--menu-only` if desktop is disabled. If xdg-user-dir is missing, an existing ~/Desktop is required (or install xdg-user-dirs). KDE may prompt for trust on first launch; trust only the file you generated. Reinstall after moving checkout/venv. To remove, delete the two generated files listed in JSON. Windows/macOS and real KDE acceptance remain open.

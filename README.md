@@ -19,6 +19,8 @@ python -m archsonde graph explore /path/to/project --analyzer gradle --output pr
 
 Open the HTML files in your browser. The GUI (Tk required) starts on the demo form; click Run, save the HTML and open the report. Demo data is illustrative, not analyzed or observed execution. Explore reads real local file inventory or static Gradle declarations; neither quickstart mode runs Gradle, downloads dependencies or requires JDK/SDK. Full Kotlin/Java analysis is available separately through existing forms. Pre-alpha developer preview, not a production-ready release.
 
+Linux/KDE: `python3 -m archsonde gui install-shortcut` installs user-local desktop and menu shortcuts, no sudo. Use `--menu-only` for the menu alone. Reinstall after moving the checkout.
+
 ## Status
 Early development on `dev` (pre-alpha developer preview). Desktop operations and offline Studio now provide project inventory, static Gradle declarations, scoped Java/Kotlin analysis, JVM/DEX inspection, comparison and candidate correlation, log inspection and workspace views. ADB and scrcpy are external integrations. [Getting started](docs/en/getting-started.md). Planned features are not claims of implemented support.
 
