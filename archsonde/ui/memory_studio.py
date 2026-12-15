@@ -10,21 +10,23 @@ SCHEME = b'archsonde-studio'
 HOST = 'session'
 
 
-def session_url(revision):
-    if not isinstance(revision, int) or revision < 1:
-        raise ValueError('Invalid Studio session revision')
-    return f'{SCHEME.decode()}://{HOST}/{revision}/index.html'
+def session_url(revision, host=HOST):
+    if not isinstance(revision, int) or revision < 1 or host not in {HOST, 'git'}:
+        raise ValueError('Invalid Studio session revision or host')
+    return f'{SCHEME.decode()}://{host}/{revision}/index.html'
 
 
 class MemoryReport:
     """Only the current report is served; export is an explicit action."""
-    def __init__(self):
+    def __init__(self, host=HOST):
+        session_url(1, host)
+        self.host = host
         self.revision = 0
         self.data = b''
 
     @property
     def url(self):
-        return session_url(self.revision) if self.revision else ''
+        return session_url(self.revision, self.host) if self.revision else ''
 
     def replace(self, data):
         if not isinstance(data, bytes) or not data or len(data) > MAX_PAGE:

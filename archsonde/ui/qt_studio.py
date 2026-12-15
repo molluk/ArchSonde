@@ -6,6 +6,7 @@ import sqlite3
 
 from archsonde.core.i18n import config_dir
 from archsonde.core import studio_profiles, project_catalog
+from archsonde.ui.git_studio import FIELDS, analyze_git
 
 from archsonde.ui.memory_studio import MemoryReport, SCHEME, analyze_graph, render_snapshot, export_graph, save_catalog_graph
 
@@ -15,7 +16,8 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
         from PySide6.QtCore import QByteArray, QBuffer, QIODevice, QThread, QUrl, Signal, Qt, QTimer
         from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
                                        QLabel, QLineEdit, QComboBox, QPushButton, QFileDialog,
-                                       QMessageBox, QStackedWidget, QProgressBar, QTabWidget, QGroupBox)
+                                       QMessageBox, QStackedWidget, QProgressBar, QTabWidget, QGroupBox,
+                                       QFormLayout, QSpinBox)
         from PySide6.QtWebEngineCore import (QWebEngineUrlScheme, QWebEngineUrlSchemeHandler,
                                            QWebEngineUrlRequestJob, QWebEngineUrlRequestInterceptor,
                                            QWebEngineProfile, QWebEnginePage, QWebEngineSettings)
@@ -32,13 +34,14 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
     app.setApplicationName('ArchSonde')
 
     class Handler(QWebEngineUrlSchemeHandler):
-        def __init__(self, report, parent):
+        def __init__(self, reports, parent):
             super().__init__(parent)
-            self.report = report
+            self.reports = reports
 
         def requestStarted(self, job):
             url = job.requestUrl().toString()
-            data = self.report.get(url)
+            report = self.reports.get(job.requestUrl().host())
+            data = report.get(url) if report else None
             if data is None or bytes(job.requestMethod()) != b'GET':
                 job.fail(QWebEngineUrlRequestJob.Error.UrlNotFound)
                 return
@@ -54,9 +57,13 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
                 info.block(True)
 
     class LocalPage(QWebEnginePage):
+        def __init__(self, profile, parent, host='session'):
+            super().__init__(profile, parent)
+            self.host = host
+
         def acceptNavigationRequest(self, url, kind, main_frame):
             return (main_frame and url.scheme() == SCHEME.decode()
-                    and url.host() == 'session')
+                    and url.host() == self.host)
 
         def createWindow(self, kind):
             return None
@@ -82,7 +89,11 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
                     path, _, name, graph = self.request
                     self.ready.emit(('catalog-save', save_catalog_graph(path, name, graph), None))
                     return
-                graph = analyze_graph(*self.request, progress=self.stage.emit)
+                if self.request[1] == 'git':
+                    self.stage.emit('git')
+                    graph = analyze_git(self.request[0], self.request[2], self.request[3])
+                else:
+                    graph = analyze_graph(*self.request, progress=self.stage.emit)
                 self.stage.emit('render')
                 self.ready.emit((graph, render_snapshot(graph, tr, language), self.request))
             except Exception as exc:
@@ -96,6 +107,9 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
             self.resize(1500, 950)
             self.setMinimumSize(820, 540)
             self.report = MemoryReport()
+            self.git_report = MemoryReport('git')
+            self.git_graph = None
+            self.git_last_request = None
             self.worker = None
             self.graph = None
             self.last_request = None
@@ -105,7 +119,7 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
             self.profile = QWebEngineProfile(app)  # outlives the window/page; off-the-record
             self.profile.setHttpCacheType(QWebEngineProfile.HttpCacheType.MemoryHttpCache)
             self.profile.setPersistentCookiesPolicy(QWebEngineProfile.PersistentCookiesPolicy.NoPersistentCookies)
-            self.handler = Handler(self.report, self.profile)
+            self.handler = Handler({'session': self.report, 'git': self.git_report}, self.profile)
             self.profile.installUrlSchemeHandler(SCHEME, self.handler)
             self.interceptor = Offline(self.profile)
             self.profile.setUrlRequestInterceptor(self.interceptor)
@@ -127,8 +141,10 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
             shell.addWidget(self.tabs, 1)
             self.architecture_tab = QWidget()
             self.projects_tab = QWidget()
+            self.git_tab = QWidget()
             self.tabs.addTab(self.architecture_tab, tr('qt_tab_architecture'))
             self.tabs.addTab(self.projects_tab, tr('qt_tab_projects'))
+            self.tabs.addTab(self.git_tab, tr('qt_tab_git'))
             outer = QVBoxLayout(self.architecture_tab)
             outer.setContentsMargins(10, 10, 10, 8)
             row = QHBoxLayout()
@@ -212,7 +228,207 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
             self.progress.hide()
             status.addWidget(self.progress)
             self.build_projects_tab()
+            self.build_git_tab()
             self.reload_profiles()
+
+        def build_git_tab(self):
+            layout = QVBoxLayout(self.git_tab)
+            self.git_form = QWidget()
+            layout.addWidget(self.git_form)
+            form = QFormLayout(self.git_form)
+            row = QHBoxLayout()
+            self.git_repo = QLineEdit()
+            row.addWidget(self.git_repo, 1)
+            browse = QPushButton(tr('gui_browse'))
+            browse.clicked.connect(lambda: self.choose(self.git_repo))
+            row.addWidget(browse)
+            use_project = QPushButton(tr('qt_git_use_project'))
+            use_project.clicked.connect(lambda: self.git_repo.setText(self.path.text()))
+            row.addWidget(use_project)
+            form.addRow(tr('cli_history_repo'), row)
+            self.git_mode = QComboBox()
+            for mode in FIELDS:
+                self.git_mode.addItem(tr('qt_git_' + mode), mode)
+            form.addRow(tr('qt_git_operation'), self.git_mode)
+            self.git_fields = {}
+            self.git_rows = {}
+            for key, label, default in (
+                    ('file', 'cli_history_file', ''), ('ref', 'cli_history_ref', 'HEAD'),
+                    ('before', 'cli_diff_before', 'HEAD~1'), ('after', 'cli_diff_after', 'HEAD'),
+                    ('old_path', 'cli_diff_old_path', ''), ('left', 'cli_delta_left', ''),
+                    ('right', 'cli_delta_right', '')):
+                edit = QLineEdit(default)
+                self.git_fields[key] = edit
+                if key in {'file', 'old_path', 'left', 'right'}:
+                    container = QWidget()
+                    line = QHBoxLayout(container)
+                    line.setContentsMargins(0, 0, 0, 0)
+                    line.addWidget(edit, 1)
+                    button = QPushButton(tr('gui_browse'))
+                    button.clicked.connect(lambda checked=False, key=key: self.choose_git_file(key))
+                    line.addWidget(button)
+                    widget = container
+                else:
+                    widget = edit
+                form.addRow(tr(label), widget)
+                self.git_rows[key] = widget
+            scope = QComboBox()
+            for value in ('revision', 'branches', 'renames'):
+                scope.addItem(tr('qt_git_scope_' + value), value)
+            self.git_fields['scope'] = self.git_rows['scope'] = scope
+            form.addRow(tr('qt_git_scope'), scope)
+            for key, label, minimum, maximum, default in (
+                    ('limit', 'cli_limit', 1, 2000, 200),
+                    ('parent', 'qt_git_parent', 0, 128, 0),
+                    ('context', 'cli_diff_context', 0, 20, 3)):
+                spin = QSpinBox()
+                spin.setRange(minimum, maximum)
+                spin.setValue(default)
+                if key == 'parent':
+                    spin.setSpecialValueText(tr('qt_git_parent_auto'))
+                self.git_fields[key] = self.git_rows[key] = spin
+                form.addRow(tr(label), spin)
+            self.git_layout = form
+            self.git_mode.currentIndexChanged.connect(self.git_mode_changed)
+            scope.currentIndexChanged.connect(self.git_scope_changed)
+            self.git_mode_changed()
+            row = QHBoxLayout()
+            layout.addLayout(row)
+            self.git_run = QPushButton(tr('qt_git_run'))
+            self.git_run.clicked.connect(self.start_git)
+            row.addWidget(self.git_run)
+            self.git_repeat = QPushButton(tr('qt_repeat'))
+            self.git_repeat.setEnabled(False)
+            self.git_repeat.clicked.connect(self.repeat_git)
+            row.addWidget(self.git_repeat)
+            self.git_json = QPushButton(tr('qt_export_graph'))
+            self.git_json.setEnabled(False)
+            self.git_json.clicked.connect(lambda: self.export_git(False))
+            row.addWidget(self.git_json)
+            self.git_html = QPushButton(tr('qt_export'))
+            self.git_html.setEnabled(False)
+            self.git_html.clicked.connect(lambda: self.export_git(True))
+            row.addWidget(self.git_html)
+            row.addStretch(1)
+            hint = QLabel(tr('qt_git_hint'))
+            hint.setWordWrap(True)
+            layout.addWidget(hint)
+            self.git_result = QLabel(tr('qt_git_empty'))
+            self.git_result.setTextFormat(Qt.TextFormat.PlainText)
+            self.git_result.setWordWrap(True)
+            layout.addWidget(self.git_result)
+            self.git_stack = QStackedWidget()
+            self.git_stack.addWidget(QLabel(tr('qt_git_empty')))
+            self.git_view = QWebEngineView()
+            self.git_page = LocalPage(self.profile, self.git_view, 'git')
+            self.git_view.setPage(self.git_page)
+            attr = QWebEngineSettings.WebAttribute
+            for option in (attr.LocalContentCanAccessRemoteUrls, attr.LocalContentCanAccessFileUrls,
+                           attr.JavascriptCanOpenWindows, attr.JavascriptCanAccessClipboard,
+                           attr.PluginsEnabled):
+                self.git_page.settings().setAttribute(option, False)
+            self.git_view.loadFinished.connect(self.git_loaded)
+            self.git_stack.addWidget(self.git_view)
+            layout.addWidget(self.git_stack, 1)
+
+        def git_mode_changed(self, *_):
+            mode = self.git_mode.currentData()
+            for key, widget in self.git_rows.items():
+                self.git_layout.setRowVisible(widget, key in FIELDS[mode])
+            limit = self.git_fields['limit']
+            limit.setMaximum(500 if mode == 'history' else 2000)
+            limit.setValue(200 if mode == 'history' else 500)
+            self.git_scope_changed()
+
+        def git_scope_changed(self, *_):
+            self.git_fields['ref'].setEnabled(not (self.git_mode.currentData() == 'history'
+                                                 and self.git_fields['scope'].currentData() == 'branches'))
+
+        def choose_git_file(self, key):
+            root = self.git_repo.text().strip()
+            if key in {'file', 'old_path'} and not root:
+                self.state.setText(tr('qt_git_repo_required'))
+                return
+            path, _ = QFileDialog.getOpenFileName(self, tr('gui_browse'), root,
+                                                  'JSON (*.json)' if key in {'left', 'right'} else 'All files (*)')
+            if not path:
+                return
+            try:
+                if key in {'file', 'old_path'}:
+                    path = Path(path).absolute().relative_to(Path(root).expanduser().absolute()).as_posix()
+                self.git_fields[key].setText(str(path))
+            except (ValueError, OSError, RuntimeError) as exc:
+                self.failure(str(exc))
+
+        def start_git(self):
+            if self.worker is not None:
+                return
+            mode = self.git_mode.currentData()
+            raw = self.git_repo.text().strip()
+            if not raw:
+                self.state.setText(tr('qt_git_repo_required'))
+                return
+            try:
+                options = {}
+                for key in FIELDS[mode]:
+                    widget = self.git_fields[key]
+                    if key == 'scope':
+                        options[key] = widget.currentData()
+                    elif key in {'limit', 'parent', 'context'}:
+                        options[key] = widget.value()
+                    else:
+                        value = widget.text()
+                        # File names are literal: preserve spaces including leading/trailing ones.
+                        if key not in {'file', 'old_path'}:
+                            value = value.strip()
+                        if key in {'left', 'right'} and value:
+                            value = str(Path(value).expanduser().absolute())
+                        if not value and key != 'old_path':
+                            raise ValueError(tr('qt_git_required'))
+                        options[key] = value
+                self.start_request((str(Path(raw).expanduser().absolute()), 'git', mode, options))
+            except (ValueError, OSError, RuntimeError) as exc:
+                self.failure(str(exc))
+
+        def repeat_git(self):
+            if self.git_last_request is not None:
+                self.start_request(self.git_last_request)
+
+        def accept_git(self, graph, result, request):
+            data, nodes, edges, complete = result
+            url = self.git_report.replace(data)
+            self.git_graph = graph
+            self.git_last_request = request
+            label = Path(request[0]).name + ' · ' + tr('qt_git_' + request[2])
+            self.git_result.setText(label + ' · ' + tr('qt_summary').format(nodes=nodes, edges=edges)
+                                    + ' · ' + tr('qt_complete' if complete else 'qt_partial'))
+            self.git_stack.setCurrentWidget(self.git_view)
+            self.tabs.setCurrentWidget(self.git_tab)
+            self.state.setText(tr('qt_git_ready'))
+            self.git_view.load(QUrl(url))
+
+        def git_loaded(self, ok):
+            if not ok and self.git_report.data:
+                self.git_result.setText(self.git_result.text() + ' · ' + tr('qt_load_failed'))
+
+        def export_git(self, html):
+            if self.git_graph is None:
+                return
+            if self.git_graph.get('analysis') in {'git_file_diff', 'git_file_blame'}:
+                if QMessageBox.question(self, 'ArchSonde', tr('qt_git_export_source')) != QMessageBox.StandardButton.Yes:
+                    return
+            path, _ = QFileDialog.getSaveFileName(self, tr('qt_export' if html else 'qt_export_graph'),
+                                                 'git-report.html' if html else 'git-report.json',
+                                                 'HTML (*.html)' if html else 'JSON (*.json)')
+            if path:
+                try:
+                    if html:
+                        self.git_report.export(path)
+                    else:
+                        export_graph(self.git_graph, path)
+                    self.state.setText(tr('qt_exported') + ': ' + path)
+                except (OSError, ValueError) as exc:
+                    self.failure(str(exc))
 
         def build_projects_tab(self):
             layout = QVBoxLayout(self.projects_tab)
@@ -428,6 +644,11 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
             self.export_button.setEnabled(not value and bool(self.report.data))
             self.progress.setVisible(value)
             self.projects_tab.setEnabled(not value)
+            self.git_form.setEnabled(not value)
+            self.git_run.setEnabled(not value)
+            self.git_repeat.setEnabled(not value and self.git_last_request is not None)
+            self.git_json.setEnabled(not value and self.git_graph is not None)
+            self.git_html.setEnabled(not value and bool(self.git_report.data))
             self.catalog_save_button.setEnabled(not value and self.can_save_catalog())
             self.profile_selected()
             self.catalog_selected()
@@ -500,6 +721,9 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
                 self.clear_catalog_list()
                 self.state.setText(tr('qt_catalog_saved') + ': ' + report['snapshot'][:12])
                 return
+            if request[1] == 'git':
+                self.accept_git(graph, report, request)
+                return
             self.show_report(report)
             self.graph = graph
             self.last_request = request
@@ -558,6 +782,7 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
             else:
                 # Destroy the page before its nonpersistent profile.
                 self.view.stop()
+                self.git_view.stop()
                 event.accept()
 
     window = Window()
