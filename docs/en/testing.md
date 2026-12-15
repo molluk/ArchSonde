@@ -437,3 +437,6 @@ Isolated Python 3.13.5 / real SQLite probe: 4/4 test methods passed on exact blo
 
 ### S02 — screen class/layout candidate links (integration OPEN)
 4/4 isolated unittest methods passed on exact blobs android_screen_links.py 6506f4a823e99544e68b9a1a073823f264cca6b2, android_screen_uses.py f47faaa107dda44ca4edb8d5e6cbd01df8f7daee, test_android_screen_links.py 4a220e04a28c3894d41fc4e9584627fa4cea74e2, using existing tokenizer excerpt. Separate real temporary-file fixture with S01 XML analyzer and synthetic inventory passed 5 assertions for main/debug/layout-land variants and module isolation. No full checkout (DNS), actual compiler/Gradle merge or Studio browser acceptance run. Same-line links and resource owner remain candidates.
+
+### S02 — Navigation XML (integration OPEN)
+4/4 isolated unittest methods on real temporary XML files and a synthetic inventory passed. Exact tested blobs: android_navigation.py 2efabe1d84a62bece1db239bc70847267b53cef1, test_android_navigation.py 98315610eb87bee9a9f0c1ca03a0848f92ec33b4. Covers nested/direct start, actions, host candidate, source-set/module isolation, include variants, duplicate IDs, partial depth and DTD rejection. Full checkout DNS unavailable; actual Gradle pipeline, merged semantic class link and Studio browser tests not run.

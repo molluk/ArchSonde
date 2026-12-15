@@ -6,7 +6,7 @@ function parseStudioState(raw,fingerprint,visibility){
     if(typeof raw!=='string'||raw.length>STUDIO_STATE_LIMIT)return null;
     let s;try{s=JSON.parse(raw);}catch{return null;}
     if(!s||s.version!==1||s.fingerprint!==fingerprint||s.visibility!==visibility||typeof s.focus!=='string')return null;
-    if(!['tree','network','space-tree','space','overview','neighbors'].includes(s.mode)||!['1','2','3','4','8','16','32'].includes(s.depth)||!['contains','calls','screens'].includes(s.relation)||typeof s.inline!=='boolean')return null;
+    if(!['tree','network','space-tree','space','overview','neighbors'].includes(s.mode)||!['1','2','3','4','8','16','32'].includes(s.depth)||!['contains','calls','screens','navigation'].includes(s.relation)||typeof s.inline!=='boolean')return null;
     const number=x=>typeof x==='number'&&Number.isFinite(x)&&Math.abs(x)<=1e8;
     const rect=r=>Array.isArray(r)&&r.length===4&&r.every(number)&&r[2]>=.001&&r[3]>=.001;
     if(!rect(s.base)||!rect(s.view)||!number(s.yaw)||!number(s.pitch)||Math.abs(s.pitch)>1.45)return null;

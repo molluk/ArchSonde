@@ -6,6 +6,7 @@ import re
 import xml.etree.ElementTree as ET
 
 ANDROID='{http://schemas.android.com/apk/res/android}'
+APP='{http://schemas.android.com/apk/res-auto}'
 ANALYZER='android_screen_xml'
 MAX_FILE=1024*1024
 MAX_READ=16*1024*1024
@@ -107,6 +108,10 @@ def attach_android_screens(graph,root):
             kind='android_fragment_slot' if is_fragment else 'android_layout_element'
             if is_fragment and CLASS.fullmatch(name):
                 meta['android_fragment_class']=name
+                if name=='androidx.navigation.fragment.NavHostFragment':
+                    nav=element.get(APP+'navGraph','')
+                    if nav.startswith('@navigation/') and RESOURCE.fullmatch(nav[12:]):
+                        meta['android_nav_graph_resource']=nav[12:]
             if tag=='include':
                 kind='android_layout_include'
                 reference=element.get('layout','')

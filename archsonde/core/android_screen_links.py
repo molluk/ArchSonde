@@ -50,7 +50,7 @@ def attach_screen_links(graph):
         return graph
     nodes={n['id']:dict(n) for n in graph['nodes']}
     edges=list(graph['edges'])
-    declarations=[n for n in nodes.values() if n.get('kind')=='android_fragment_slot' or
+    declarations=[n for n in nodes.values() if n.get('kind') in {'android_fragment_slot','android_navigation_destination'} or
                   (n.get('kind')=='android_component' and n.get('android_component_type')=='activity')]
     uses=[n for n in nodes.values() if n.get('kind')=='android_layout_use']
     if not declarations and not uses:
@@ -101,7 +101,7 @@ def attach_screen_links(graph):
         edges.append(e)
         return True
     for n in declarations:
-        name=n.get('android_fragment_class') if n['kind']=='android_fragment_slot' else n.get('android_component_class')
+        name=n.get({'android_fragment_slot':'android_fragment_class','android_navigation_destination':'android_nav_class'}.get(n['kind'],'android_component_class'))
         module,ss=n.get('module_id'),n.get('source_set')
         status='unresolved_name'
         if isinstance(name,str) and FQ.fullmatch(name) and module and ss:

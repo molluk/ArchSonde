@@ -61,7 +61,11 @@ function createStudioLayout({canvas, nodes, incoming, outgoing, shown, select, n
     const sceneNode=id=>scene?.overview?overview.lookup(id):nodes.get(id);
     const kind=n=>Object.hasOwn(palette,n.kind)?palette[n.kind]:'other';
     const usable=e=>accept(e)&&nodes.has(e.source)&&nodes.has(e.target)&&shown(nodes.get(e.source))&&shown(nodes.get(e.target));
-    const outgoingTree=e=>relation.value==='screens'?
+    const outgoingTree=e=>relation.value==='navigation'?
+        (['candidate_nav_start','candidate_nav_destination','candidate_nav_include','candidate_nav_host'].includes(e.kind)||
+         (e.kind==='candidate_screen_class'&&nodes.get(e.source)?.kind==='android_navigation_destination')||
+         (e.kind==='contains'&&['android_navigation_graph','android_navigation_destination','android_navigation_action','android_navigation_include'].includes(nodes.get(e.target)?.kind))):
+        relation.value==='screens'?
         (['candidate_screen_class','candidate_screen_use_owner','candidate_screen_layout_resource','candidate_layout_include'].includes(e.kind)||
          (e.kind==='contains'&&['android_component','android_layout','android_layout_element','android_fragment_slot','android_layout_include','android_layout_use'].includes(nodes.get(e.target)?.kind))):
         relation.value==='contains'?e.kind==='contains': ['calls','candidate_call','candidate_calls','unresolved_call','observed_call'].includes(e.kind)||e.kind.startsWith('interaction_');
