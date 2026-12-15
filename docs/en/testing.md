@@ -467,3 +467,5 @@ User local run 2026-12-15 at `d553600f9ba60c7ad445608dbdb3e89b8fb798de`: Linux/J
 
 ### S02 — bounded Kotlin local transaction flow (OPEN)
 Extended existing FIR/K2 fixture: val/var, nested block, ordered operations and negative alias/reassignment/interruption/branch/custom/fluent/empty/unfinished cases. New helpers and full integration not executed here; direct checkout blocked by DNS. Rerun the 25-test no-skip gate. No runtime proof.
+
+Reduced actual FIR 1.9.0 / JDK 21.0.12.1 with synthetic AndroidX APIs compiled --release 17: 3/3 expected records, eight negative cases excluded; Python assertions verified receiver, commit, back-stack and step ranges. Probe uses the new algorithm with reduced emit/descriptor/main; Probe.java SHA-256 `74e9aaa9195dcb3aadd504edcd5adaa6a7e331337645d51c2786ec7f46e3ee35`. Not full helper/decoder or K2 acceptance.
