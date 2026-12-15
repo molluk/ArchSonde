@@ -330,6 +330,85 @@ class KotlinK2Graph {
         if (offset<0 || end<=offset) return;
         emit("screen_call",body.id(),body.path(),line(body.file(),offset),Integer.toString(offset),Integer.toString(end),d,op,sig,kind,rOwner,resource,fragment,evidence);
     }
+    // Direct receiver chain; no alias, Kotlin DSL or branch/assignment analysis.
+    static FirFunctionSymbol<?> screenJavaApi(FirFunctionCall call) {
+        if (!real(call) || call.getOrigin()!=FirFunctionCallOrigin.Regular || !real(call.getCalleeReference())
+                || !(call.getCalleeReference() instanceof FirResolvedNamedReference ref)
+                || !(ref.getResolvedSymbol() instanceof FirFunctionSymbol<?> api)
+                || !(api.getFir().getOrigin() instanceof FirDeclarationOrigin.Java || api.getFir().getOrigin()==FirDeclarationOrigin.Enhancement.INSTANCE)
+                || api.getFir().getReceiverParameter()!=null || !api.getFir().getTypeParameters().isEmpty()
+                || api.getFir().getStatus().isStatic() || api.getCallableId().getClassId()==null
+                || call.getArgumentList().getArguments().size()!=api.getValueParameterSymbols().size()) return null;
+        return api;
+    }
+    static String screenManagerOrigin(FirExpression expr,String prefix,Body body,String[] out) {
+        String manager=prefix+"FragmentManager";
+        FirExpression receiver;
+        String owner,name;
+        if (expr instanceof FirFunctionCall c) {
+            var api=screenJavaApi(c);
+            if (api==null || !connectionParameters(api,manager)) return "unknown";
+            owner=api.getCallableId().getClassId().asString();name=api.getName().asString();
+            receiver=c.getDispatchReceiver();
+        } else if (expr instanceof FirPropertyAccessExpression p && real(p)
+                && p.getCalleeReference() instanceof FirResolvedNamedReference ref
+                && ref.getResolvedSymbol() instanceof org.jetbrains.kotlin.fir.symbols.impl.FirSyntheticPropertySymbol prop
+                && connectionType(prop.getResolvedReturnType()).equals(manager)) {
+            var id=prop.getGetterId();
+            if (id.getClassId()==null) return "unknown";
+            owner=id.getClassId().asString();name=id.getCallableName().asString();receiver=p.getDispatchReceiver();
+        } else return "unknown";
+        boolean platform=prefix.equals("android/app/");
+        if (!(owner.equals(prefix+"Fragment") && (Set.of("getChildFragmentManager","getFragmentManager").contains(name)
+                   || !platform && Set.of("getParentFragmentManager","requireFragmentManager").contains(name))
+                || platform && owner.equals("android/app/Activity") && name.equals("getFragmentManager")
+                || !platform && owner.equals("androidx/fragment/app/FragmentActivity") && name.equals("getSupportFragmentManager"))) return "unknown";
+        out[0]=screenDescriptor(owner);out[1]=name;
+        var current=thisSymbol(receiver);
+        return current instanceof FirRegularClassSymbol cls && !cls.getClassId().isLocal()
+                && cls.getClassId().equals(body.function().getSymbol().getCallableId().getClassId())?"this":"other_or_implicit";
+    }
+    static void screenTransaction(FirFunctionCall terminal,Body body,int offset) {
+        var commit=screenJavaApi(terminal);
+        if (commit==null) return;
+        String tx=commit.getCallableId().getClassId().asString(), op=commit.getName().asString();
+        if (!Set.of("android/app/FragmentTransaction","androidx/fragment/app/FragmentTransaction").contains(tx)) return;
+        if (!(Set.of("commit","commitAllowingStateLoss").contains(op) && connectionParameters(commit,"kotlin/Int")
+                || Set.of("commitNow","commitNowAllowingStateLoss").contains(op) && connectionParameters(commit,"kotlin/Unit"))) return;
+        String prefix=tx.substring(0,tx.lastIndexOf('/')+1), fd=prefix+"Fragment", fm=prefix+"FragmentManager";
+        int start=terminal.getSource().getStartOffset(), end=terminal.getSource().getEndOffset(), beginEnd=-1;
+        if (start<0 || end<=offset || start>=offset) return;
+        var steps=new ArrayList<String>();boolean back=false;
+        String[] origin={"",""};String receiver="unknown";
+        FirExpression p=terminal.getDispatchReceiver();
+        for (int i=0;i<33;i++) {
+            if (!(p instanceof FirFunctionCall call)) return;
+            var api=screenJavaApi(call);
+            if (api==null) return;
+            String owner=api.getCallableId().getClassId().asString(), name=api.getName().asString();
+            if (owner.equals(fm) && name.equals("beginTransaction") && connectionParameters(api,tx)) {
+                beginEnd=call.getSource().getEndOffset();
+                receiver=screenManagerOrigin(call.getDispatchReceiver(),prefix,body,origin);
+                break;
+            }
+            if (!owner.equals(tx)) return;
+            if (name.equals("addToBackStack") && connectionParameters(api,tx,"kotlin/String") && !back) back=true;
+            else if (Set.of("add","replace").contains(name) && (connectionParameters(api,tx,"kotlin/Int",fd)
+                            || connectionParameters(api,tx,"kotlin/Int",fd,"kotlin/String"))
+                     || name.equals("add") && connectionParameters(api,tx,fd,"kotlin/String")
+                     || Set.of("remove","show","hide","attach","detach").contains(name) && connectionParameters(api,tx,fd)) {
+                int a=call.getCalleeReference().getSource().getStartOffset(), b=call.getSource().getEndOffset();
+                if (a<start || b<=a || b>=end) return;
+                steps.add(a+":"+b);
+            } else return;
+            p=call.getDispatchReceiver();
+        }
+        if (beginEnd<=start || beginEnd>=end || steps.isEmpty() || steps.size()>32) return;
+        Collections.reverse(steps);
+        emit("screen_transaction",body.id(),body.path(),line(body.file(),offset),Integer.toString(start),Integer.toString(end),
+             Integer.toString(beginEnd),screenDescriptor(tx),origin[0],origin[1],receiver,op,
+             back?"requested":"not_in_chain",String.join(",",steps));
+    }
     static void connection(FirFunctionCall call, Body body, int offset,
                            Map<FirBasedSymbol<?>,String> ids, String label) {
         if (!(call.getCalleeReference() instanceof FirResolvedNamedReference ref)
@@ -1066,7 +1145,7 @@ class KotlinK2Graph {
                                 emit("call",body.id(),target,body.path(),line(body.file(),offset),Integer.toString(offset),status,label,"","","");
                                 if (clean && status.equals("unindexed_target")) connection(call,body,offset,ids,label);
                                 if (binderCallback) binderClient(call,body,offset,ids);
-                                if (clean) screenCall(call,body,offset);
+                                if (clean) { screenCall(call,body,offset); screenTransaction(call,body,offset); }
                             }
                         }
                         call.acceptChildren(this,null); return null;

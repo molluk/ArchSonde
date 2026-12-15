@@ -7,7 +7,7 @@ from archsonde.core.android_binder_reply import reply_fields
 from archsonde.core.android_screen_protocol import screen_fields
 from archsonde.jvm.kotlin_generic import parse_type_parameter_tag, class_parameter_bounds
 
-FIELDS = {'diagnostic': 4, 'coverage': 3, 'class': 7, 'method': 10, 'call': 11, 'connection': 7, 'connection_class': 7, 'connection_scope': 8, 'binder_handler': 4, 'binder_return': 7, 'binder_client': 8, 'binder_transaction_handler': 4, 'binder_case': 6, 'screen_call': 14}
+FIELDS = {'diagnostic': 4, 'coverage': 3, 'class': 7, 'method': 10, 'call': 11, 'connection': 7, 'connection_class': 7, 'connection_scope': 8, 'binder_handler': 4, 'binder_return': 7, 'binder_client': 8, 'binder_transaction_handler': 4, 'binder_case': 6, 'screen_call': 14, 'screen_transaction': 14}
 CALL_STATES = {'resolved', 'inferred', 'unresolved', 'unindexed_target',
                'resolved_external', 'inferred_external'}
 
@@ -125,6 +125,12 @@ def helper_records(stream, version, *, fir=False):
                     raise ValueError('Resolved Kotlin call in partial compiler output')
                 if fir and (status.endswith('_external') or any(values[8:])):
                     raise ValueError('Unexpected FIR JVM identity')
+            elif kind=='screen_transaction':
+                if (not fir or coverage!='clean' or any(not _valid_type(v) for v in values[1:3])
+                        or any(not v.isascii() or not v.isdecimal() or len(v)>9 for v in values[3:7])
+                        or int(values[3])<=0 or not int(values[4])<int(values[6])<int(values[5])
+                        or len(values[13])>640):
+                    raise ValueError('Invalid FIR transaction record')
             elif kind=='screen_call':
                 if (not fir or coverage!='clean' or any(not _valid_type(v) for v in values[1:3])
                         or any(not v.isascii() or not v.isdecimal() or len(v)>9 or str(int(v))!=v for v in values[3:6])

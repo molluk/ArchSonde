@@ -16,6 +16,7 @@ from archsonde.jvm.kotlin_binder import apply_binder_record
 from archsonde.core.android_binder_parcel import parcel_fields
 from archsonde.core.android_binder_reply import reply_fields
 from archsonde.core.android_screen_protocol import screen_fields
+from archsonde.core.android_transaction_chain import transaction_record
 from archsonde.jvm.kotlin_type_mapper import signature_candidate, source_class_index
 from archsonde.jvm.kotlin_generic import generic_class_index, class_parameter_bounds, scoped_methods
 from archsonde.jvm.kotlin_runner import run_k2_helper
@@ -61,6 +62,7 @@ def kotlin_graph(root, kotlin_home=None, java_executable=None, class_dirs=(), *,
     java_roots_skipped = 0
     seen = {'project'}
     by_id = {'project':nodes[0]}
+    screen_transactions, screen_operations = [], {}
     total = visited = 0
     clean = False
     version = '2.2.20' if k2_preview else '1.9.0'
@@ -186,6 +188,8 @@ def kotlin_graph(root, kotlin_home=None, java_executable=None, class_dirs=(), *,
                         if log_owner_candidate: extra['log_owner_candidate'] = log_owner_candidate
                         add(key,kind,name,path,**extra)
                         edge(parent,key,'contains',path,line=int(line))
+                    elif kind=='screen_transaction':
+                        screen_transactions.append(values)
                     elif kind=='screen_call':
                         _,source,path,line,offset,end_offset,*fields=values
                         method=by_id.get(source,{})
@@ -201,6 +205,8 @@ def kotlin_graph(root, kotlin_home=None, java_executable=None, class_dirs=(), *,
                                 line=int(line),offset=int(offset),end_offset=int(end_offset),offset_unit='utf16_source',**extra)
                             edge(source,key,'contains',path,'inferred',line=int(line),offset=int(offset),
                                  resolution='fir_android_api_shape')
+                            if node_kind=='android_fragment_operation':
+                                screen_operations[(source,path,int(offset),int(end_offset))]=by_id[key]
                     elif kind in {'binder_transaction_handler','binder_case'}:
                         _,source,path,line=values[:4]
                         method=by_id.get(source,{})
@@ -281,6 +287,18 @@ def kotlin_graph(root, kotlin_home=None, java_executable=None, class_dirs=(), *,
                         edge(source,target,'calls' if evidence=='resolved' else 'candidate_call' if evidence=='inferred' else 'unresolved_call',path,evidence,line=int(line),offset=int(offset),offset_unit='utf16_source',resolution=status)
                     else:
                         raise ValueError('Unknown Kotlin helper record')
+    if clean and not diagnostics:
+        for record in screen_transactions:
+            source,path=record[1:3]
+            if path not in allowed:
+                raise ValueError('Unknown FIR transaction source')
+            key,extra,targets=transaction_record(record,by_id.get(source,{}),screen_operations,fir=True)
+            if key in by_id:
+                raise ValueError('Duplicate FIR transaction chain')
+            add(key,'android_fragment_transaction','FragmentTransaction · '+extra['android_tx_commit'],path,'inferred',**extra)
+            edge(source,key,'contains',path,'inferred',resolution='fir_direct_transaction_chain',line=extra['line'])
+            for order,target in enumerate(targets,1):
+                edge(key,target,'screen_transaction_step',path,'inferred',resolution='fir_direct_receiver_chain',android_tx_order=order)
     if clean and not diagnostics and (experimental_fir or k2_preview):
         classes = source_class_index(nodes)
         generics = generic_class_index(nodes)

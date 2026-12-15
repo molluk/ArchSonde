@@ -578,3 +578,11 @@ class K2PreviewAcceptanceTests(unittest.TestCase):
     def test_binder_reply_shapes(self):
         from tests.jvm.test_kotlin_binder_reply import check_reply
         check_reply(self,kotlin_home=os.environ['ARCHSONDE_K2_HOME'],k2_preview=True)
+
+    def test_android_screen_calls(self):
+        from tests.jvm.test_kotlin_screens import KotlinScreenTests
+        KotlinScreenTests.check_frontend(self,True,kotlin_home=os.environ['ARCHSONDE_K2_HOME'])
+
+    def test_android_transaction_chains(self):
+        from tests.jvm.test_kotlin_transaction_chains import check_chains
+        check_chains(self,kotlin_home=os.environ['ARCHSONDE_K2_HOME'],k2=True)

@@ -27,3 +27,17 @@ class TransactionProtocolTests(unittest.TestCase):
             with self.subTest(index=index,value=value),self.assertRaises(ValueError):
                 transaction_record(row,self.method,self.operations)
         with self.assertRaises(ValueError):transaction_record(self.row,self.method,{})
+
+
+    def test_fir_ranges_and_order(self):
+        row=self.row.copy();row[13]='30:40,60:70'
+        ops={('m','Main.java',a,b):self.operations[('m','Main.java',10,b)]
+             for a,b in [(30,40),(60,70)]}
+        key,meta,targets=transaction_record(row,self.method,ops,fir=True)
+        self.assertEqual(key,'kt-screen-transaction:Main.java:10:90')
+        self.assertEqual(targets,['40','70'])
+        self.assertEqual(meta['android_screen_symbol_evidence'],'fir_direct_transaction_chain')
+        for ranges in ['30:40,39:70','60:70,30:40','20:40,60:70','30:40,60:90','30:40,30:40','40,70','30:41,60:70']:
+            row[13]=ranges
+            with self.subTest(ranges=ranges),self.assertRaises(ValueError):
+                transaction_record(row,self.method,ops,fir=True)

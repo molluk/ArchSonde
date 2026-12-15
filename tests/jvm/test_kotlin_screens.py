@@ -11,12 +11,14 @@ from archsonde.core.unified import merge_snapshots
 
 
 class KotlinScreenTests(unittest.TestCase):
-    def check_frontend(self,k2):
+    def check_frontend(self,k2,kotlin_home=None):
         if not shutil.which('java') or not shutil.which('javac'):
             self.skipTest('JDK required')
         try:
-            require_k2() if k2 else compiler_jars()
+            require_k2(kotlin_home) if k2 else compiler_jars(kotlin_home)
         except (OSError,ValueError):
+            if kotlin_home is not None:
+                raise
             self.skipTest('Pinned Kotlin compiler unavailable')
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp);project=root/'project';project.mkdir();stubs=root/'stubs';classes=root/'classes';classes.mkdir()
@@ -60,7 +62,7 @@ class Fake { fun setContentView(x: Int) {} }
             (project/'app/build.gradle').write_text("android { namespace 'demo' }",encoding='utf-8')
             layout=project/'app/src/main/res/layout/main.xml';layout.parent.mkdir(parents=True)
             layout.write_text('<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/host"/>',encoding='utf-8')
-            g=kotlin_graph(project,class_dirs=[classes],experimental_fir=not k2,k2_preview=k2)
+            g=kotlin_graph(project,kotlin_home=kotlin_home,class_dirs=[classes],experimental_fir=not k2,k2_preview=k2)
             self.assertTrue(g['compiler_clean'],g['diagnostics'])
             calls=[n for n in g['nodes'] if n['kind'] in {'android_semantic_layout_use','android_fragment_operation'}]
             self.assertEqual(len(calls),15)
