@@ -164,3 +164,19 @@ class MemoryStudioTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 save_catalog_graph(db, 'demo', analyze_graph('', 'demo'))
             self.assertFalse(db.exists())
+
+
+    def test_architecture_and_git_report_slots_are_independent(self):
+        architecture = MemoryReport()
+        git = MemoryReport('git')
+        a = architecture.replace(b'architecture')
+        g = git.replace(b'git history')
+        self.assertNotEqual(a, g)
+        self.assertIsNone(architecture.get(g))
+        self.assertIsNone(git.get(a))
+        second = git.replace(b'git diff')
+        self.assertIsNone(git.get(g))
+        self.assertEqual(git.get(second), b'git diff')
+        self.assertEqual(architecture.get(a), b'architecture')
+        with self.assertRaises(ValueError):
+            MemoryReport('unexpected')

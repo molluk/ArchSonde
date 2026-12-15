@@ -848,7 +848,7 @@
     "qt_git_parent": "Commit parent (explicit for merges)",
     "qt_git_parent_auto": "Auto (not for merges)",
     "qt_git_run": "Inspect",
-    "qt_git_hint": "Local pinned revisions only, no checkout, fetch or build. File path relative to root; deleted paths can be entered manually. Diff/blame include source; save only explicitly. Architecture comparison needs two compatible JSON snapshots.",
+    "qt_git_hint": "Local pinned revisions only, no checkout, fetch or build. File path relative to root; deleted paths can be entered manually. Diff/blame include source; save only explicitly. Architecture comparison needs two compatible JSON snapshots.Unified snapshots are not yet supported by revision comparison.",
     "qt_git_empty": "Choose a repository and Git operation.",
     "qt_git_required": "Fill required Git fields",
     "qt_git_repo_required": "Select the Git repository root",

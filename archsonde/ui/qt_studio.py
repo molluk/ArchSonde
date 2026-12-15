@@ -383,6 +383,8 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
                             value = value.strip()
                         if key in {'left', 'right'} and value:
                             value = str(Path(value).expanduser().absolute())
+                        if key == 'ref' and mode == 'history' and self.git_fields['scope'].currentData() == 'branches':
+                            value = 'HEAD'  # ignored by the all-local-branches request
                         if not value and key != 'old_path':
                             raise ValueError(tr('qt_git_required'))
                         options[key] = value
