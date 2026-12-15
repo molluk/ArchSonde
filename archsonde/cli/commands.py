@@ -47,6 +47,7 @@ COMMANDS = (
     ('android-provider-requests', 'graph', 'android-provider-requests', 'cli_android_provider_requests'),
     ('studio', 'graph', 'studio', 'cli_studio'),
     ('screens', 'graph', 'screens', 'cli_screens'),
+    ('source-location', 'graph', 'source-location', 'cli_source_location'),
     ('demo', 'graph', 'demo', 'cli_demo'),
     ('explore', 'graph', 'explore', 'cli_explore'),
     ('workspace-create', 'workspace', 'create', 'cli_workspace_create'),
@@ -106,7 +107,7 @@ class HintParser(argparse.ArgumentParser):
 def arguments(parser, command, tr):
     """Аргументы регистрируются один раз логически и доступны во всех алиасах."""
     add = parser.add_argument
-    if command in {'revision-diff', 'revision-changes', 'commit-files', 'commit-file-list', 'file-blame', 'file-blame-ranges', 'file-diff', 'file-diff-hunks', 'file-history', 'file-commits', 'scan', 'gradle', 'java', 'binary', 'jvm', 'build', 'remote-tree', 'compare', 'neighbors', 'hierarchy', 'audit', 'android-requests', 'android-intent-fields', 'android-dispatches', 'android-contract-review', 'android-provider-requests', 'studio', 'screens', 'workspace-view', 'workspace-studio', 'logs-analyze', 'logs-studio', 'logs-report', 'mapping', 'kotlin', 'merge', 'classpath', 'jni', 'android-jni', 'capture-build-evidence', 'prepare-build-evidence', 'demo', 'explore'}:
+    if command in {'revision-diff', 'revision-changes', 'commit-files', 'commit-file-list', 'file-blame', 'file-blame-ranges', 'file-diff', 'file-diff-hunks', 'file-history', 'file-commits', 'scan', 'gradle', 'java', 'binary', 'jvm', 'build', 'remote-tree', 'compare', 'neighbors', 'hierarchy', 'audit', 'android-requests', 'android-intent-fields', 'android-dispatches', 'android-contract-review', 'android-provider-requests', 'studio', 'screens', 'source-location', 'workspace-view', 'workspace-studio', 'logs-analyze', 'logs-studio', 'logs-report', 'mapping', 'kotlin', 'merge', 'classpath', 'jni', 'android-jni', 'capture-build-evidence', 'prepare-build-evidence', 'demo', 'explore'}:
         add('--output', type=Path, help=tr('cli_output_file'))
     if command == 'file-commits':
         add('graph',type=Path,help=tr('cli_graph_file'))
@@ -251,6 +252,10 @@ def arguments(parser, command, tr):
     if command == 'studio':
         add('--screens', action='store_true', help=tr('cli_studio_screens'))
         add('--screen-root', help=tr('cli_screen_root'))
+    if command == 'source-location':
+        add('graph', type=Path, help=tr('cli_graph_file'))
+        add('node', help=tr('cli_node'))
+        add('--project-root', type=Path, help=tr('cli_source_preview_root'))
     if command == 'screens':
         add('graph', type=Path, help=tr('cli_graph_file'))
         add('--root', help=tr('cli_screen_root'))

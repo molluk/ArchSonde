@@ -10,7 +10,8 @@
         "find_nodes",
         "get_neighbors",
         "call_hierarchy",
-        "audit_call_chain"
+        "audit_call_chain",
+        "get_source_location"
       ]
     },
     {
@@ -20,7 +21,8 @@
         "graph_summary",
         "find_nodes",
         "get_neighbors",
-        "call_hierarchy"
+        "call_hierarchy",
+        "get_source_location"
       ]
     },
     {
@@ -102,7 +104,8 @@
         "graph_summary",
         "find_nodes",
         "get_neighbors",
-        "list_screen_nodes"
+        "list_screen_nodes",
+        "get_source_location"
       ]
     }
   ]

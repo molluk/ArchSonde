@@ -225,6 +225,11 @@ def main(argv=None) -> int:
             graph = demo_graph() if args.command == 'demo' else explore_graph(args.path, args.analyzer)
             emit_result(render_studio(graph, tr, language), args.output, html=True)
             return 0
+        elif args.command == "source-location":
+            from archsonde.core.source_location import source_location, read_source
+            graph = load_graph(args.graph)
+            result = (read_source(graph, args.node, args.project_root) if args.project_root
+                      else source_location(graph, args.node))
         elif args.command == "screens":
             from archsonde.core.screen_map import query_screens
             result = query_screens(load_graph(args.graph), root=args.root, section=args.section,

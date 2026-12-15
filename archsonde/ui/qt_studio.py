@@ -17,7 +17,7 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
         from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
                                        QLabel, QLineEdit, QComboBox, QPushButton, QFileDialog,
                                        QMessageBox, QStackedWidget, QProgressBar, QTabWidget, QGroupBox,
-                                       QFormLayout, QSpinBox)
+                                       QFormLayout, QSpinBox, QPlainTextEdit)
         from PySide6.QtWebEngineCore import (QWebEngineUrlScheme, QWebEngineUrlSchemeHandler,
                                            QWebEngineUrlRequestJob, QWebEngineUrlRequestInterceptor,
                                            QWebEngineProfile, QWebEnginePage, QWebEngineSettings)
@@ -79,6 +79,15 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
 
         def run(self):
             try:
+                if self.request[1] == 'source':
+                    from archsonde.core.source_location import source_location, read_source
+                    root, _, graph, node, origin = self.request
+                    self.stage.emit('source')
+                    result = source_location(graph, node)
+                    if root and result['status'] not in {'not_indexed', 'ambiguous'}:
+                        result = read_source(graph, node, root)
+                    self.ready.emit(('source', result, origin))
+                    return
                 if self.request[1] == 'catalog-list':
                     path, _, name, offset = self.request
                     result = (project_catalog.history(path, name or None, limit=30, offset=offset)
@@ -113,6 +122,8 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
             self.report = MemoryReport()
             self.git_report = MemoryReport('git')
             self.screen_report = MemoryReport('screens')
+            self.screen_graph = None
+            self.source_origin = None
             self.git_graph = None
             self.git_last_request = None
             self.worker = None
@@ -148,10 +159,12 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
             self.projects_tab = QWidget()
             self.git_tab = QWidget()
             self.screens_tab = QWidget()
+            self.source_tab = QWidget()
             self.tabs.addTab(self.architecture_tab, tr('qt_tab_architecture'))
             self.tabs.addTab(self.projects_tab, tr('qt_tab_projects'))
             self.tabs.addTab(self.git_tab, tr('qt_tab_git'))
             self.tabs.addTab(self.screens_tab, tr('qt_tab_screens'))
+            self.tabs.addTab(self.source_tab, tr('qt_tab_source'))
             outer = QVBoxLayout(self.architecture_tab)
             outer.setContentsMargins(10, 10, 10, 8)
             row = QHBoxLayout()
@@ -190,6 +203,10 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
             self.export_button.setEnabled(False)
             self.export_button.clicked.connect(self.export)
             graph_actions.addWidget(self.export_button)
+            self.source_button = QPushButton(tr('qt_source_open'))
+            self.source_button.setEnabled(False)
+            self.source_button.clicked.connect(lambda: self.open_source(False))
+            graph_actions.addWidget(self.source_button)
             graph_actions.addStretch(1)
             self.kotlin_row = QWidget()
             kotlin_layout = QHBoxLayout(self.kotlin_row)
@@ -237,7 +254,66 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
             self.build_projects_tab()
             self.build_git_tab()
             self.build_screens_tab()
+            self.build_source_tab()
             self.reload_profiles()
+
+        def build_source_tab(self):
+            layout = QVBoxLayout(self.source_tab)
+            self.source_header = QLabel(tr('qt_source_empty'))
+            self.source_header.setTextFormat(Qt.TextFormat.PlainText)
+            self.source_header.setWordWrap(True)
+            layout.addWidget(self.source_header)
+            back = QPushButton(tr('qt_source_back'))
+            back.clicked.connect(lambda: self.tabs.setCurrentWidget(
+                self.source_origin or self.architecture_tab))
+            layout.addWidget(back)
+            self.source_text = QPlainTextEdit()
+            self.source_text.setReadOnly(True)
+            self.source_text.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
+            layout.addWidget(self.source_text, 1)
+
+        def open_source(self, screens):
+            if self.worker is not None or self.graph is None:
+                return
+            view = self.screens_view if screens else self.view
+            report = self.screen_report if screens else self.report
+            shown_graph = self.screen_graph if screens else self.graph
+            graph = self.graph
+            request = self.last_request
+            origin = self.screens_tab if screens else self.architecture_tab
+            url = report.url
+            if not url or shown_graph is None or view.url().toString() != url:
+                return
+
+            def selected(node):
+                if (self.worker is not None or graph is not self.graph or report.url != url
+                        or view.url().toString() != url):
+                    return
+                if not isinstance(node, str) or not any(n['id'] == node for n in shown_graph['nodes']):
+                    self.state.setText(tr('qt_source_empty'))
+                    return
+                from archsonde.core.source_location import SOURCE_ANALYSES
+                root = request[0] if request and request[1] in {
+                    'gradle', 'inventory', 'java', 'kotlin', 'unified'} and graph.get('analysis') in SOURCE_ANALYSES else None
+                self.start_request((root, 'source', graph, node, origin))
+
+            view.page().runJavaScript("typeof current === 'string' ? current : null", selected)
+
+        def accept_source(self, result, origin):
+            self.source_origin = origin
+            status = result.get('preview_status', result['status'])
+            self.source_header.setText(result['path'] + ':' + str(result['line'] or '—')
+                                       + '\n' + tr('qt_source_status_' + status))
+            excerpt = result.get('text')
+            if excerpt is None:
+                self.source_text.clear()
+            else:
+                first = result['start_line']
+                self.source_text.setPlainText('\n'.join(
+                    ('▶ ' if i == result['selected_line'] else '  ') + f'{i:6d}  {line}'
+                    for i, line in enumerate(excerpt.split('\n'), first)))
+            self.tabs.setCurrentWidget(self.source_tab)
+            self.state.setText(tr('qt_source_status_' + status))
 
         def build_screens_tab(self):
             layout = QVBoxLayout(self.screens_tab)
@@ -263,6 +339,10 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
             self.screens_export.setEnabled(False)
             self.screens_export.clicked.connect(self.export_screens)
             row.addWidget(self.screens_export)
+            self.screens_source = QPushButton(tr('qt_source_open'))
+            self.screens_source.setEnabled(False)
+            self.screens_source.clicked.connect(lambda: self.open_source(True))
+            row.addWidget(self.screens_source)
             row.addStretch(1)
             self.screens_status = QLabel(tr('qt_screens_empty'))
             self.screens_status.setTextFormat(Qt.TextFormat.PlainText)
@@ -313,6 +393,7 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
                 self.invalidate_screens(tr('qt_screens_no_nodes'))
                 return
             url = self.screen_report.replace(data)
+            self.screen_graph = graph
             self.screens_status.setText(tr('qt_screens_summary').format(
                 screens=graph['screen_map_count'], nodes=nodes, edges=edges))
             self.screens_stack.setCurrentWidget(self.screens_view)
@@ -323,6 +404,8 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
         def invalidate_screens(self, message):
             self.screens_view.stop()
             self.screen_report.clear()
+            self.screen_graph = None
+            self.screens_source.setEnabled(False)
             self.screens_stack.setCurrentWidget(self.screens_empty)
             self.screens_empty.setText(message)
             self.screens_status.setText(message)
@@ -765,6 +848,8 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
             self.screens_filter.setEnabled(not value)
             self.screens_choice.setEnabled(not value)
             self.screens_export.setEnabled(not value and bool(self.screen_report.data))
+            self.screens_source.setEnabled(not value and bool(self.screen_report.data))
+            self.source_button.setEnabled(not value and bool(self.report.data))
             self.catalog_save_button.setEnabled(not value and self.can_save_catalog())
             self.profile_selected()
             self.catalog_selected()
@@ -782,7 +867,7 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
                 return
             try:
                 if mode != 'demo':
-                    path = str(Path(path).expanduser().absolute())
+                    path = str(Path(path).expanduser().resolve(strict=True))
                 if kotlin_home:
                     kotlin_home = str(Path(kotlin_home).expanduser().absolute())
                 java = self.java.text().strip()
@@ -823,6 +908,9 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
 
         def accept_graph(self, payload):
             graph, report, request = payload
+            if graph == 'source':
+                self.accept_source(report, request)
+                return
             if graph == 'catalog-list':
                 path, _, name, offset = request
                 self.catalog_items.clear()
@@ -845,6 +933,9 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
                 return
             self.show_report(report)
             self.graph = graph
+            self.source_text.clear()
+            self.source_header.setText(tr('qt_source_empty'))
+            self.source_origin = None
             self.refresh_screen_choices()
             self.invalidate_screens(tr('qt_screens_refresh'))
             self.last_request = request

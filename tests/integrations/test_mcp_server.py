@@ -104,7 +104,8 @@ class McpTests(unittest.TestCase):
         self.assertEqual([x['id'] for x in r],list(range(6)))
         self.assertEqual(r[0]['error']['code'],-32002)
         self.assertEqual(r[1]['result']['protocolVersion'],PROTOCOL)
-        self.assertEqual(len(r[2]['result']['tools']),18)
+        self.assertEqual(len(r[2]['result']['tools']),19)
+        self.assertIn('get_source_location', {t['name'] for t in r[2]['result']['tools']})
         self.assertIn('list_screen_nodes', {t['name'] for t in r[2]['result']['tools']})
         self.assertEqual(json.loads(r[3]['result']['content'][0]['text'])['nodes'],2)
         self.assertTrue(r[4]['result']['isError'])
@@ -392,3 +393,17 @@ class McpTests(unittest.TestCase):
         for args in ({'path':'/tmp/private'}, {'root':'other','section':'nodes'}, {'limit':True}):
             with self.assertRaises(ValueError):
                 snap.invoke('list_screen_nodes',args)
+
+
+    def test_source_location_is_snapshot_only(self):
+        from tests.core.test_source_location import fixture as source_fixture
+        g = source_fixture(b'class Main')
+        g['nodes'][1]['text'] = 'PRIVATE SOURCE'
+        snap = SnapshotTools(g)
+        result = snap.invoke('get_source_location', {'node':'m'})
+        self.assertEqual(result['path'], 'app/Main.kt')
+        self.assertEqual(result['status'], 'hash_available')
+        self.assertEqual(result['graph_sha256'], snap.hash)
+        self.assertNotIn('PRIVATE SOURCE', str(result))
+        with self.assertRaises(ValueError):
+            snap.invoke('get_source_location', {'node':'m','root':'/tmp'})

@@ -870,6 +870,19 @@
     "qt_screens_matches": "Matches: {count}. Up to 200 shown; narrow the search.",
     "cli_screens": "List screens and relations in a selected static branch",
     "cli_screen_root": "Exact screen root node ID",
-    "cli_screen_section": "Section: roots, nodes or edges"
+    "cli_screen_section": "Section: roots, nodes or edges",
+    "qt_tab_source": "Source",
+    "qt_source_open": "Go to source",
+    "qt_source_empty": "Select a node with a source file on the map.",
+    "qt_source_back": "Back to map",
+    "qt_source_status_hash_match": "File content matches the snapshot hash.",
+    "qt_source_status_changed": "File changed. Reanalyze; source text not opened.",
+    "qt_source_status_unverified": "Current file or coordinates without a verified hash; line is a candidate.",
+    "qt_source_status_hash_available": "Snapshot coordinates and recorded hash; file not opened.",
+    "qt_source_status_not_indexed": "File not indexed; coordinates only.",
+    "qt_source_status_ambiguous": "Ambiguous file or hash; coordinates only.",
+    "qt_stage_source": "Resolving source coordinates…",
+    "cli_source_location": "Source coordinates by exact node ID",
+    "cli_source_preview_root": "Explicit local project root for text preview (not MCP)"
   }
 }
