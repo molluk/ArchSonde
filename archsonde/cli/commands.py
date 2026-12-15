@@ -374,6 +374,8 @@ def arguments(parser, command, tr):
     if command == 'mcp-serve':
         add('graph', type=Path, help=tr('cli_graph_file'))
         add('--report', type=Path, help=tr('cli_log_report_file'))
+    if command == 'gui-launch':
+        add('--legacy-tk', action='store_true', help=tr('qt_legacy'))
     if command == 'gui-install-shortcut':
         add('--menu-only', action='store_true', help=tr('cli_gui_menu_only'))
     if command == 'locales':

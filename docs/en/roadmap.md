@@ -415,3 +415,7 @@ Near-term queue: S02 semantic resource identity/navigation → E04 nested Bundle
 - I18N/GUI-01: fix startup regression at `3c4199a` (camelCase Android attributes and 90 Git translations outside strings in each EN/RU), mandatory shipped catalog and CLI startup/help/demo tests. Actual GUI/KDE acceptance open; E04/P03 unchanged.
 
 - I18N acceptance: user 10/10 on `6a9c512`; INSTALL-01 desktop/menu files created successfully. GUI startup blocked on Tk, now reports import vs window initialization cause. KDE launch acceptance remains open.
+
+## UX-R1 — unified Studio window (Qt preview)
+
+`python3 -m archsonde gui launch` now opens Qt Studio (Arch/CachyOS: `sudo pacman -S --needed pyside6 qt6-webengine`; venv: `python -m pip install -e '.[qt]'`). Select project root and mode (Gradle/XML default, inventory, Java or pinned K2) and Analyze. No Gradle build; the existing interactive map appears in the same window, report in memory, explicit HTML export only, no overwrite. Off-the-record WebEngine profile, custom URL scheme and blocked external requests; no HTTP server. Separate Java/Kotlin snapshots, no automatic classpath or merge. All existing operations remain in `gui launch --legacy-tk`; migration, catalog/profiles, Git, partial reanalysis, cancellation and full redesign remain OPEN. Real Qt/KDE acceptance not yet executed.

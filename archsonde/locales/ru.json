@@ -776,6 +776,26 @@
     "git_workspace_diff": "Показать diff",
     "gui_tk_import_failed": "Не удалось загрузить Tkinter (проверьте системные зависимости Python/Tk)",
     "gui_tk_init_failed": "Не удалось создать окно Tk (проверьте графическую сессию и Tcl/Tk)",
-    "gui_tk_probe": "Для диагностики выполните python3 -m tkinter в текущей графической сессии"
+    "gui_tk_probe": "Для диагностики выполните python3 -m tkinter в текущей графической сессии",
+    "qt_missing": "Для единого окна установите PySide6 с Qt WebEngine. Резервный интерфейс: gui launch --legacy-tk",
+    "qt_legacy": "Запустить прежнюю панель Tk",
+    "qt_project": "Проект",
+    "qt_choose_project": "Выберите корневую папку проекта",
+    "qt_mode_gradle": "Gradle / Android XML",
+    "qt_mode_inventory": "Структура файлов",
+    "qt_mode_java": "Java (JDK)",
+    "qt_mode_kotlin": "Kotlin K2 2.2.20",
+    "qt_analyze": "Анализировать",
+    "qt_demo": "Демо",
+    "qt_export": "Экспорт HTML…",
+    "qt_mode_hint": "Gradle / Android XML — статический анализ без сборки. Java и Kotlin — отдельные семантические снимки, полнота зависит от classpath. Результат не сохраняется автоматически.",
+    "qt_empty": "Выберите папку проекта и нажмите «Анализировать». Интерактивная карта появится в этом окне. Экспорт необязателен.",
+    "qt_ready": "Готово к анализу",
+    "qt_kotlin_required": "Укажите каталог Kotlin 2.2.20",
+    "qt_summary": "Узлы: {nodes} · Связи: {edges}",
+    "qt_complete": "Полный снимок в пределах анализатора",
+    "qt_partial": "Ограниченное покрытие",
+    "qt_load_failed": "Не удалось отобразить карту в Qt WebEngine",
+    "qt_exported": "Экспортировано"
   }
 }

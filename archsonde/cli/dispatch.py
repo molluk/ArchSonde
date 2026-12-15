@@ -361,9 +361,11 @@ def main(argv=None) -> int:
             from archsonde.ui.linux_shortcut import install_shortcut
             result = install_shortcut(language, fallback, preliminary.locale_dir, menu_only=args.menu_only)
         elif args.command == "gui-launch":
-            from archsonde.ui.desktop import launch
-            launch(tr, language, fallback, preliminary.locale_dir, catalog.languages())
-            return 0
+            if args.legacy_tk:
+                from archsonde.ui.desktop import launch
+            else:
+                from archsonde.ui.qt_studio import launch
+            return launch(tr, language, fallback, preliminary.locale_dir, catalog.languages()) or 0
         elif args.command == "neighbors":
             result = neighbors(json.loads(args.graph.read_text(encoding="utf-8")), args.node)
         elif args.command == "clone":

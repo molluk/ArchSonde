@@ -68,3 +68,7 @@ Core implementation is organized by subsystem under `archsonde/`; see the [archi
 ### Agent skills
 
 [Skill catalog](skills/README.md): architecture-analysis entry point and seven task-specific skills. Copy the complete selected skill directory, including references, using the agent host's supported installation workflow. No automatic installation or unverified client compatibility.
+
+## UX-R1 — unified Studio window (Qt preview)
+
+`python3 -m archsonde gui launch` now opens Qt Studio (Arch/CachyOS: `sudo pacman -S --needed pyside6 qt6-webengine`; venv: `python -m pip install -e '.[qt]'`). Select project root and mode (Gradle/XML default, inventory, Java or pinned K2) and Analyze. No Gradle build; the existing interactive map appears in the same window, report in memory, explicit HTML export only, no overwrite. Off-the-record WebEngine profile, custom URL scheme and blocked external requests; no HTTP server. Separate Java/Kotlin snapshots, no automatic classpath or merge. All existing operations remain in `gui launch --legacy-tk`; migration, catalog/profiles, Git, partial reanalysis, cancellation and full redesign remain OPEN. Real Qt/KDE acceptance not yet executed.

@@ -776,6 +776,26 @@
     "git_workspace_diff": "Show diff",
     "gui_tk_import_failed": "Could not import Tkinter (check Python/Tk system dependencies)",
     "gui_tk_init_failed": "Could not create a Tk window (check the graphical session and Tcl/Tk)",
-    "gui_tk_probe": "To diagnose, run python3 -m tkinter in the current graphical session"
+    "gui_tk_probe": "To diagnose, run python3 -m tkinter in the current graphical session",
+    "qt_missing": "Install PySide6 with Qt WebEngine for unified Studio. Legacy fallback: gui launch --legacy-tk",
+    "qt_legacy": "Launch the legacy Tk operations panel",
+    "qt_project": "Project",
+    "qt_choose_project": "Choose project root directory",
+    "qt_mode_gradle": "Gradle / Android XML",
+    "qt_mode_inventory": "File inventory",
+    "qt_mode_java": "Java (JDK)",
+    "qt_mode_kotlin": "Kotlin K2 2.2.20",
+    "qt_analyze": "Analyze",
+    "qt_demo": "Demo",
+    "qt_export": "Export HTML…",
+    "qt_mode_hint": "Gradle / Android XML is static analysis without building. Java and Kotlin are separate semantic snapshots; coverage depends on classpath. Results are not saved automatically.",
+    "qt_empty": "Choose the project root and click Analyze. The interactive map appears in this window; export is optional.",
+    "qt_ready": "Ready to analyze",
+    "qt_kotlin_required": "Select Kotlin 2.2.20 home",
+    "qt_summary": "Nodes: {nodes} · Edges: {edges}",
+    "qt_complete": "Complete within analyzer scope",
+    "qt_partial": "Limited coverage",
+    "qt_load_failed": "Could not display map in Qt WebEngine",
+    "qt_exported": "Exported"
   }
 }
