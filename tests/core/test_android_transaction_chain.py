@@ -41,3 +41,19 @@ class TransactionProtocolTests(unittest.TestCase):
             row[13]=ranges
             with self.subTest(ranges=ranges),self.assertRaises(ValueError):
                 transaction_record(row,self.method,ops,fir=True)
+
+
+    def test_local_transaction_ranges(self):
+        row=self.row.copy();row[0]='screen_local_transaction';row[13]='30:40,60:70'
+        ops={('m','Main.java',a,b):self.operations[('m','Main.java',10,b)]
+             for a,b in [(30,40),(60,70)]}
+        key,meta,targets=transaction_record(row,self.method,ops)
+        self.assertEqual(key,'screen-transaction:Main.java:10:90')
+        self.assertEqual(targets,['40','70'])
+        self.assertEqual(meta['android_screen_symbol_evidence'],'javac_local_transaction_chain')
+        with self.assertRaises(ValueError):
+            transaction_record(row,self.method,ops,fir=True)
+        for ranges in ['30:40,39:70','60:70,30:40','20:40,60:70','30:40,60:90','30:40,30:40','40,70','30:41,60:70']:
+            row[13]=ranges
+            with self.subTest(ranges=ranges),self.assertRaises(ValueError):
+                transaction_record(row,self.method,ops)

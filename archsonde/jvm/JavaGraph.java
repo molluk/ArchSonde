@@ -856,6 +856,90 @@ public class JavaGraph {
                     Long.toString(trees.getSourcePositions().getEndPosition(unit,terminal)),Long.toString(beginEnd),tx,
                     getterOwner,getter,receiver,op,back?"requested":"not_in_chain",String.join(",",steps));
         }
+        // A fresh local transaction, followed by consecutive direct calls on the same symbol.
+        // No alias, assignment, escape, conditional or unknown intermediate statement is followed.
+        boolean screenLocalArgument(TreePath path, VariableElement slot, int depth) {
+            if (depth>8 || trees.getElement(path)==slot) return false;
+            Tree arg=path.getLeaf();
+            if (arg instanceof IdentifierTree || arg instanceof LiteralTree) return true;
+            if (arg instanceof MemberSelectTree select)
+                return screenLocalArgument(new TreePath(path,select.getExpression()),slot,depth+1);
+            if (arg instanceof ParenthesizedTree paren)
+                return screenLocalArgument(new TreePath(path,paren.getExpression()),slot,depth+1);
+            if (arg instanceof NewClassTree init && init.getClassBody()==null && init.getEnclosingExpression()==null
+                    && init.getArguments().size()<=16) {
+                for (var a:init.getArguments())
+                    if (!screenLocalArgument(new TreePath(path,a),slot,depth+1)) return false;
+                return true;
+            }
+            return false;
+        }
+        void screenLocalTransactions(BlockTree block) {
+            if (!calls || !clean || method.isEmpty()) return;
+            var stmts=block.getStatements();
+            for (int i=0;i<stmts.size();i++) {
+                if (!(stmts.get(i) instanceof VariableTree var) || !real(var)
+                        || !(var.getInitializer() instanceof MethodInvocationTree begin) || !real(begin)) continue;
+                var decl=new TreePath(getCurrentPath(),var);
+                if (!(trees.getElement(decl) instanceof VariableElement slot) || slot.getKind()!=ElementKind.LOCAL_VARIABLE) continue;
+                var bp=new TreePath(decl,begin);
+                if (!(trees.getElement(bp) instanceof ExecutableElement bm) || !(bm.getEnclosingElement() instanceof TypeElement bc)) continue;
+                String tx=descriptor(slot.asType(),types,elements);
+                boolean platform=tx.equals("Landroid/app/FragmentTransaction;");
+                if (!platform && !tx.equals("Landroidx/fragment/app/FragmentTransaction;")) continue;
+                String prefix=platform?"Landroid/app/":"Landroidx/fragment/app/";
+                String fm=prefix+"FragmentManager;", fd=prefix+"Fragment;", str="Ljava/lang/String;";
+                if (!descriptor(bc.asType(),types,elements).equals(fm) || !bm.getSimpleName().contentEquals("beginTransaction")
+                        || !signature(bm,types,elements).equals("()"+tx) || !begin.getArguments().isEmpty()) continue;
+                String getterOwner="",getter="",receiver="unknown";
+                TreePath manager=screenReceiver(bp);
+                if (manager!=null && manager.getLeaf() instanceof MethodInvocationTree access
+                        && access.getArguments().isEmpty() && trees.getElement(manager) instanceof ExecutableElement g
+                        && g.getEnclosingElement() instanceof TypeElement gc && signature(g,types,elements).equals("()"+fm)) {
+                    String gd=descriptor(gc.asType(),types,elements),gn=g.getSimpleName().toString();
+                    if (gd.equals(fd) && (Set.of("getChildFragmentManager","getFragmentManager").contains(gn)
+                            || !platform && Set.of("getParentFragmentManager","requireFragmentManager").contains(gn))
+                            || platform && gd.equals("Landroid/app/Activity;") && gn.equals("getFragmentManager")
+                            || !platform && gd.equals("Landroidx/fragment/app/FragmentActivity;") && gn.equals("getSupportFragmentManager")) {
+                        getterOwner=gd;getter=gn;receiver=screenThis(manager,gc)?"this":"other_or_implicit";
+                    }
+                }
+                var steps=new ArrayList<String>();boolean back=false;
+                long beginEnd=trees.getSourcePositions().getEndPosition(unit,begin);
+                for (int j=i+1;j<stmts.size() && j-i<=34;j++) {
+                    if (!(stmts.get(j) instanceof ExpressionStatementTree stmt)
+                            || !(stmt.getExpression() instanceof MethodInvocationTree call) || !real(call)) break;
+                    var cp=new TreePath(new TreePath(getCurrentPath(),stmt),call);
+                    TreePath recv=screenReceiver(cp);
+                    if (recv==null || !(recv.getLeaf() instanceof IdentifierTree) || trees.getElement(recv)!=slot
+                            || !(trees.getElement(cp) instanceof ExecutableElement m) || !(m.getEnclosingElement() instanceof TypeElement cls)
+                            || !descriptor(cls.asType(),types,elements).equals(tx)) break;
+                    String op=m.getSimpleName().toString(),sig=signature(m,types,elements);
+                    long end=trees.getSourcePositions().getEndPosition(unit,call);
+                    if (call.getArguments().isEmpty() && (Set.of("commit","commitAllowingStateLoss").contains(op) && sig.equals("()I")
+                            || Set.of("commitNow","commitNowAllowingStateLoss").contains(op) && sig.equals("()V"))) {
+                        if (!steps.isEmpty() && steps.size()<=32)
+                            emit("screen_local_transaction",method,file,line(call),Long.toString(start(var)),Long.toString(end),Long.toString(beginEnd),tx,
+                                    getterOwner,getter,receiver,op,back?"requested":"not_in_chain",String.join(",",steps));
+                        break;
+                    }
+                    boolean safe=true;
+                    for (var a:call.getArguments()) if (!screenLocalArgument(new TreePath(cp,a),slot,0)) {safe=false;break;}
+                    if (!safe) break;
+                    if (op.equals("addToBackStack") && sig.equals("("+str+")"+tx) && call.getArguments().size()==1 && !back) back=true;
+                    else if ((Set.of("add","replace").contains(op) && Set.of("(I"+fd+")"+tx,"(I"+fd+str+")"+tx).contains(sig))
+                            || op.equals("add") && sig.equals("("+fd+str+")"+tx)
+                            || Set.of("remove","show","hide","attach","detach").contains(op) && sig.equals("("+fd+")"+tx)) {
+                        if (steps.size()>=32) break;
+                        steps.add(start(call)+":"+end);
+                    } else break;
+                }
+            }
+        }
+        @Override public Void visitBlock(BlockTree node, Void unused) {
+            screenLocalTransactions(node);
+            return super.visitBlock(node,unused);
+        }
         @Override public Void visitMethodInvocation(MethodInvocationTree node, Void unused) {
             call(node, node.getMethodSelect().toString());
             connection(node);

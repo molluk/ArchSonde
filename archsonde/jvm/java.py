@@ -114,7 +114,7 @@ def java_graph(root: Path, java_executable: Path | None = None, class_dirs=(), l
                                 extra.update(jvm_name=name, jvm_signature=signature,jvm_identity_evidence='javac_exact')
                         add(key, kind, name, path, **extra)
                         edge(parent or 'file:' + path, key, 'contains', path, line=int(line))
-                    elif kind == 'screen_transaction':
+                    elif kind in {'screen_transaction','screen_local_transaction'}:
                         if not clean or len(fields)!=14:
                             raise ValueError('Invalid Java transaction record')
                         screen_transactions.append(fields)
@@ -241,9 +241,9 @@ def java_graph(root: Path, java_executable: Path | None = None, class_dirs=(), l
             if key in by_id:
                 raise ValueError('Duplicate Java transaction chain')
             add(key,'android_fragment_transaction','FragmentTransaction · '+extra['android_tx_commit'],path,'resolved',**extra)
-            edge(source,key,'contains',path,'resolved',resolution='javac_exact_transaction_chain',line=extra['line'])
+            edge(source,key,'contains',path,'resolved',resolution=extra['android_screen_symbol_evidence'],line=extra['line'])
             for order,target in enumerate(targets,1):
-                edge(key,target,'screen_transaction_step',path,'resolved',resolution='javac_direct_receiver_chain',android_tx_order=order)
+                edge(key,target,'screen_transaction_step',path,'resolved',resolution='javac_local_receiver_chain' if record[0]=='screen_local_transaction' else 'javac_direct_receiver_chain',android_tx_order=order)
     return dict(schema_version=1, analysis='java_source', nodes=nodes, edges=edges, diagnostics=diagnostics,
                 complete=False, compiler_clean=clean and not diagnostics, explicit_class_dirs=dir_count, libraries=library_records, classpath_snapshot=classpath_meta, source_scope=source_scope,
                 limitations=['Java only; manual or imported compile classpath; optional static variant source selection; no Kotlin analysis',
