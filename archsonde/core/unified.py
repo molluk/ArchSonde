@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 from archsonde.core.workspace_links import link_language_calls
 from archsonde.core.android_screen_links import attach_screen_links
+from archsonde.core.android_screen_attributed import attach_attributed_screens
 
 MAX_BYTES = 64 * 1024 * 1024
 MAX_NODES = 50000
@@ -119,7 +120,7 @@ def merge_snapshots(structure, sources):
             raise ValueError('Merged graph size limit exceeded')
     result = dict(schema_version=1,analysis='unified_source',complete=False,nodes=list(nodes.values()),edges=edges,diagnostics=diagnostics,components=components,merge=counts,snapshot_verified=False,
                   limitations=['User-selected snapshots; identical project name and relative paths are not proof of same revision', 'Cross-language edges are inferred candidates from conservative exact JVM identities only', 'Module ownership follows structural candidates, not evaluated Gradle variants', 'Source-only files retain original containment; full source identity unverified'])
-    result = attach_screen_links(link_language_calls(result))
+    result = attach_attributed_screens(attach_screen_links(link_language_calls(result)))
     if len(json.dumps(result,ensure_ascii=True,separators=(',', ':'))) > MAX_BYTES:
         raise ValueError('Merged graph output limit exceeded')
     return result

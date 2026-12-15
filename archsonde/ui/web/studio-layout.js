@@ -66,8 +66,8 @@ function createStudioLayout({canvas, nodes, incoming, outgoing, shown, select, n
          (e.kind==='candidate_screen_class'&&nodes.get(e.source)?.kind==='android_navigation_destination')||
          (e.kind==='contains'&&['android_navigation_graph','android_navigation_destination','android_navigation_action','android_navigation_include'].includes(nodes.get(e.target)?.kind))):
         relation.value==='screens'?
-        (['candidate_screen_class','candidate_screen_use_owner','candidate_screen_layout_resource','candidate_layout_include'].includes(e.kind)||
-         (e.kind==='contains'&&['android_component','android_layout','android_layout_element','android_fragment_slot','android_layout_include','android_layout_use'].includes(nodes.get(e.target)?.kind))):
+        (['candidate_screen_class','candidate_screen_use_owner','candidate_screen_layout_resource','candidate_layout_include','candidate_screen_container','candidate_screen_fragment_class'].includes(e.kind)||
+         (e.kind==='contains'&&['android_component','android_layout','android_layout_element','android_fragment_slot','android_layout_include','android_layout_use','android_semantic_layout_use','android_fragment_operation'].includes(nodes.get(e.target)?.kind))):
         relation.value==='contains'?e.kind==='contains': ['calls','candidate_call','candidate_calls','unresolved_call','observed_call'].includes(e.kind)||e.kind.startsWith('interaction_');
     function collect(root,tree,limit=nodeBudget()){
         const edgeLimit=limit*3;

@@ -725,10 +725,71 @@ public class JavaGraph {
             }
             return false;
         }
+        // Compiler-selected Android API and direct resource/fragment expressions, not runtime state.
+        void screenCall(MethodInvocationTree node) {
+            if (!calls || !clean || method.isEmpty() || !real(node)
+                    || !(trees.getElement(getCurrentPath()) instanceof ExecutableElement m)
+                    || !(m.getEnclosingElement() instanceof TypeElement api)) return;
+            String d=descriptor(api.asType(),types,elements), op=m.getSimpleName().toString();
+            String sig=signature(m,types,elements), resourceKind="", resourceOwner="", resource="";
+            String fragment="", fragmentEvidence="";
+            int resourceIndex=-1, fragmentIndex=-1;
+            var args=node.getArguments();
+            if (Set.of("Landroid/app/Activity;","Landroidx/appcompat/app/AppCompatActivity;",
+                       "Landroidx/activity/ComponentActivity;").contains(d)
+                    && op.equals("setContentView") && sig.equals("(I)V") && args.size()==1) {
+                resourceKind="layout"; resourceIndex=0;
+            } else if (d.equals("Landroid/view/LayoutInflater;") && op.equals("inflate")
+                    && (sig.equals("(ILandroid/view/ViewGroup;)Landroid/view/View;") && args.size()==2
+                        || sig.equals("(ILandroid/view/ViewGroup;Z)Landroid/view/View;") && args.size()==3)) {
+                resourceKind="layout"; resourceIndex=0;
+            } else if (Set.of("Landroid/app/FragmentTransaction;","Landroidx/fragment/app/FragmentTransaction;").contains(d)) {
+                String fd=d.equals("Landroid/app/FragmentTransaction;")?"Landroid/app/Fragment;":"Landroidx/fragment/app/Fragment;";
+                String str="Ljava/lang/String;";
+                if (Set.of("add","replace").contains(op) &&
+                        (sig.equals("(I"+fd+")"+d) && args.size()==2
+                         || sig.equals("(I"+fd+str+")"+d) && args.size()==3)) {
+                    resourceKind="id";resourceIndex=0;fragmentIndex=1;
+                } else if (op.equals("add") && sig.equals("("+fd+str+")"+d) && args.size()==2) {
+                    fragmentIndex=0;
+                } else if (Set.of("remove","show","hide","attach","detach").contains(op)
+                        && sig.equals("("+fd+")"+d) && args.size()==1) {
+                    fragmentIndex=0;
+                } else return;
+            } else return;
+            if (resourceIndex>=0) {
+                var arg=args.get(resourceIndex);
+                if ((arg instanceof IdentifierTree || arg instanceof MemberSelectTree)
+                        && trees.getElement(new TreePath(getCurrentPath(),arg)) instanceof VariableElement v
+                        && v.getKind()==ElementKind.FIELD && v.getModifiers().contains(Modifier.STATIC)
+                        && v.asType().getKind()==TypeKind.INT
+                        && v.getEnclosingElement() instanceof TypeElement group
+                        && group.getSimpleName().contentEquals(resourceKind)
+                        && group.getEnclosingElement() instanceof TypeElement r
+                        && r.getSimpleName().contentEquals("R") && r.getNestingKind()==NestingKind.TOP_LEVEL
+                        && v.getSimpleName().toString().matches("[A-Za-z_][A-Za-z0-9_]{0,127}")) {
+                    resourceOwner=descriptor(r.asType(),types,elements);resource=v.getSimpleName().toString();
+                    if (!resourceOwner.matches("L(?:[A-Za-z_$][A-Za-z0-9_$]*/)+R;")) { resourceOwner="";resource=""; }
+                }
+            }
+            if (fragmentIndex>=0) {
+                var arg=args.get(fragmentIndex);
+                TypeMirror type=trees.getTypeMirror(new TreePath(getCurrentPath(),arg));
+                if (type instanceof DeclaredType dt && dt.asElement() instanceof TypeElement cls
+                        && Set.of(NestingKind.TOP_LEVEL,NestingKind.MEMBER).contains(cls.getNestingKind())) {
+                    fragment=descriptor(type,types,elements);
+                    fragmentEvidence=arg instanceof NewClassTree init && init.getClassBody()==null?"direct_new":"static_type";
+                }
+            }
+            // Inventory exact API calls even if a resource or fragment expression is opaque.
+            emit("screen_call",method,file,line(node),Long.toString(start(node)),Long.toString(trees.getSourcePositions().getEndPosition(unit,node)),d,op,sig,
+                    resourceKind,resourceOwner,resource,fragment,fragmentEvidence);
+        }
         @Override public Void visitMethodInvocation(MethodInvocationTree node, Void unused) {
             call(node, node.getMethodSelect().toString());
             connection(node);
             binderClient(node);
+            screenCall(node);
             return super.visitMethodInvocation(node, unused);
         }
         @Override public Void visitNewClass(NewClassTree node, Void unused) {

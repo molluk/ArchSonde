@@ -387,6 +387,11 @@ def gradle_graph(root: Path) -> dict:
             key = plugin(identity)
             edge('file:' + rel, key, 'candidate_catalog_plugin', 'inferred', rel, line, **extra)
             edge(source, key, 'candidate_requests_plugin', 'inferred', rel, line, **extra)
+    for parent,info in android_identities.items():
+        candidate=nodes.get('module:'+parent)
+        if candidate and info.get('namespace'):
+            candidate.update(android_namespace=info['namespace'][0],android_namespace_line=info['namespace'][1],
+                             android_identity_source=info['path'])
     graph = attach_custom_roots(attach_source_sets(graph), root_declarations)
     graph = attach_root_replacements(graph, root_replacement_models)
     graph = attach_variants(attach_version_groups(graph), variant_models)

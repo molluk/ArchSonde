@@ -9,6 +9,7 @@ import tempfile
 from archsonde.jvm.classpath import prepare_classpath
 from archsonde.core.android_binder_parcel import parcel_fields
 from archsonde.core.android_binder_reply import reply_fields
+from archsonde.core.android_screen_protocol import screen_fields
 from archsonde.jvm.source_scope import prepare_source_scope, source_walk, check_classpath_scope
 
 MAX_FILES = 1500
@@ -111,6 +112,23 @@ def java_graph(root: Path, java_executable: Path | None = None, class_dirs=(), l
                                 extra.update(jvm_name=name, jvm_signature=signature,jvm_identity_evidence='javac_exact')
                         add(key, kind, name, path, **extra)
                         edge(parent or 'file:' + path, key, 'contains', path, line=int(line))
+                    elif kind == 'screen_call':
+                        if len(fields)!=14:
+                            raise ValueError('Invalid screen call record size')
+                        _,source,path,line,offset,end_offset,*values=fields
+                        method_node=by_id.get(source,{})
+                        if (not clean or method_node.get('kind')!='method' or method_node.get('path')!=path
+                                or int(line)<method_node.get('line',1) or int(offset)<0 or int(end_offset)<=int(offset)):
+                            raise ValueError('Invalid screen call location')
+                        node_kind,extra=screen_fields(*values)
+                        if not diagnostics:
+                            key=f'screen-call:{path}:{offset}:{end_offset}'
+                            if key in by_id:
+                                raise ValueError('Duplicate screen call')
+                            add(key,node_kind,values[1]+(' · '+values[5] if values[5] else ''),path,'resolved',
+                                line=int(line),offset=int(offset),end_offset=int(end_offset),offset_unit='utf16_source',**extra)
+                            edge(source,key,'contains',path,'resolved',line=int(line),offset=int(offset),
+                                 resolution='javac_exact_screen_call')
                     elif kind == 'binder_case':
                         if len(fields) not in {6,8,9}:
                             raise ValueError('Invalid Java Binder case record size')

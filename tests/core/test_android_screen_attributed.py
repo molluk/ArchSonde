@@ -1,0 +1,52 @@
+# SPDX-License-Identifier: GPL-3.0-only
+import copy
+import unittest
+from archsonde.core.android_screen_attributed import attach_attributed_screens
+
+
+def fixture():
+    p='app/src/main/java/demo/Main.java'
+    s=dict(path=p,source_analysis='java_source')
+    common=dict(s,line=7,offset=42,android_screen_symbol_evidence='javac_exact_screen_call')
+    nodes=[dict(id='mod',kind='module_candidate',path='app',android_namespace='demo'),
+           dict(id='file',kind='file',path=p,semantic_analysis='java_source'),
+           dict(id='owner',kind='class',**s),dict(id='method',kind='method',**s),
+           dict(id='fragment',kind='class',jvm_descriptor='Ldemo/Child;',jvm_identity_evidence='javac_exact',**s),
+           dict(id='call',kind='android_fragment_operation',android_screen_resource_kind='id',android_screen_resource_name='host',
+                android_screen_resource_owner='Ldemo/R;',android_screen_fragment_descriptor='Ldemo/Child;',android_screen_fragment_evidence='direct_new',**common),
+           dict(id='static',kind='android_fragment_operation',android_screen_fragment_descriptor='Ldemo/Child;',android_screen_fragment_evidence='static_type',**common),
+           dict(id='layout',kind='android_semantic_layout_use',android_screen_resource_kind='layout',android_screen_resource_name='main',android_screen_resource_owner='Lother/R;',**common)]
+    for i,ss,mod in [('host','main','mod'),('land','main','mod'),('debug','debug','mod'),('other','main','other')]:
+        nodes.append(dict(id=i,kind='android_fragment_slot',module_id=mod,source_set=ss,android_view_id='host'))
+    nodes.append(dict(id='main',kind='android_layout',module_id='mod',source_set='main',android_layout_resource='main'))
+    edges=[dict(source=a,target=b,kind='contains') for a,b in [('mod','file'),('owner','method'),('method','call'),('method','static'),('method','layout')]]
+    return dict(analysis='unified_source',nodes=nodes,edges=edges,components=[dict(analysis='java_source',compiler_clean=True)])
+
+
+class AttributedTests(unittest.TestCase):
+    def test_links_and_variants(self):
+        g=fixture();original=copy.deepcopy(g);r=attach_attributed_screens(g)
+        es=[e for e in r['edges'] if e.get('analyzer')=='android_attributed_screens']
+        self.assertEqual({e['target'] for e in es if e['kind']=='candidate_screen_container'},{'host','land'})
+        self.assertEqual({e['target'] for e in es if e['kind']=='candidate_screen_fragment_class'},{'fragment'})
+        n={n['id']:n for n in r['nodes']}
+        self.assertEqual(n['static']['android_screen_class_status'],'static_type_only')
+        self.assertEqual(n['layout']['android_screen_resource_status'],'namespace_unverified')
+        self.assertEqual(g,original)
+        self.assertEqual(attach_attributed_screens(r),r)
+
+    def test_namespace_and_compiler_guard(self):
+        g=fixture();g['nodes'][7]['android_screen_resource_owner']='Ldemo/R;'
+        r=attach_attributed_screens(g)
+        self.assertTrue(any(e['kind']=='candidate_screen_layout_resource' and e['target']=='main' for e in r['edges']))
+        g['components'][0]['compiler_clean']=False
+        self.assertFalse(any(e.get('analyzer')=='android_attributed_screens' for e in attach_attributed_screens(g)['edges']))
+
+    def test_ambiguity_and_budget(self):
+        g=fixture();g['nodes'].append(dict(g['nodes'][4],id='dup'))
+        r=attach_attributed_screens(g)
+        self.assertFalse(any(e['kind']=='candidate_screen_fragment_class' for e in r['edges']))
+        from unittest.mock import patch
+        with patch('archsonde.core.android_screen_attributed.MAX_TARGETS',1):
+            r=attach_attributed_screens(g)
+        self.assertFalse(any(e['kind']=='candidate_screen_container' for e in r['edges']))

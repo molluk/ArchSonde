@@ -131,10 +131,15 @@ def attach_screen_links(graph):
     use_index=defaultdict(list)
     for n in uses:
         use_index[(n.get('path'),n.get('line'),n.get('android_screen_api'))].append(n)
+    semantic_keys={(n.get('path'),n.get('line'),n.get('android_screen_api')) for n in nodes.values()
+                   if n.get('kind')=='android_semantic_layout_use' and n.get('source_analysis') in clean
+                   and n.get('android_screen_symbol_evidence')=='javac_exact_screen_call'}
     for key,group in use_index.items():
         matches=call_index.get(key,[])
         status='unmatched_call'
-        if len(group)!=1 or len(matches)>1:
+        if key in semantic_keys:
+            status='superseded_semantic'
+        elif len(group)!=1 or len(matches)>1:
             status='ambiguous_call'
         elif len(matches)==1:
             n=group[0]
