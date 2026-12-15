@@ -2,8 +2,12 @@
 """Qt single-window Studio. Qt is an optional desktop dependency."""
 from pathlib import Path
 import sys
+import sqlite3
 
-from archsonde.ui.memory_studio import MemoryReport, SCHEME, analyze_graph, render_snapshot, export_graph
+from archsonde.core.i18n import config_dir
+from archsonde.core import studio_profiles, project_catalog
+
+from archsonde.ui.memory_studio import MemoryReport, SCHEME, analyze_graph, render_snapshot, export_graph, save_catalog_graph
 
 
 def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=None):
@@ -11,7 +15,7 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
         from PySide6.QtCore import QByteArray, QBuffer, QIODevice, QThread, QUrl, Signal, Qt, QTimer
         from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
                                        QLabel, QLineEdit, QComboBox, QPushButton, QFileDialog,
-                                       QMessageBox, QStackedWidget, QProgressBar)
+                                       QMessageBox, QStackedWidget, QProgressBar, QTabWidget, QGroupBox)
         from PySide6.QtWebEngineCore import (QWebEngineUrlScheme, QWebEngineUrlSchemeHandler,
                                            QWebEngineUrlRequestJob, QWebEngineUrlRequestInterceptor,
                                            QWebEngineProfile, QWebEnginePage, QWebEngineSettings)
@@ -68,6 +72,16 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
 
         def run(self):
             try:
+                if self.request[1] == 'catalog-list':
+                    path, _, name, offset = self.request
+                    result = (project_catalog.history(path, name or None, limit=30, offset=offset)
+                              if Path(path).exists() else dict(items=[], next_offset=None))
+                    self.ready.emit(('catalog-list', result, self.request))
+                    return
+                if self.request[1] == 'catalog-save':
+                    path, _, name, graph = self.request
+                    self.ready.emit(('catalog-save', save_catalog_graph(path, name, graph), None))
+                    return
                 graph = analyze_graph(*self.request, progress=self.stage.emit)
                 self.stage.emit('render')
                 self.ready.emit((graph, render_snapshot(graph, tr, language), self.request))
@@ -85,6 +99,9 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
             self.worker = None
             self.graph = None
             self.last_request = None
+            self.profiles_path = config_dir() / 'studio-profiles.sqlite3'
+            self.catalog_query = None
+            self.catalog_next_offset = None
             self.profile = QWebEngineProfile(app)  # outlives the window/page; off-the-record
             self.profile.setHttpCacheType(QWebEngineProfile.HttpCacheType.MemoryHttpCache)
             self.profile.setPersistentCookiesPolicy(QWebEngineProfile.PersistentCookiesPolicy.NoPersistentCookies)
@@ -105,7 +122,14 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
             self.view.loadFinished.connect(self.loaded)
             central = QWidget()
             self.setCentralWidget(central)
-            outer = QVBoxLayout(central)
+            shell = QVBoxLayout(central)
+            self.tabs = QTabWidget()
+            shell.addWidget(self.tabs, 1)
+            self.architecture_tab = QWidget()
+            self.projects_tab = QWidget()
+            self.tabs.addTab(self.architecture_tab, tr('qt_tab_architecture'))
+            self.tabs.addTab(self.projects_tab, tr('qt_tab_projects'))
+            outer = QVBoxLayout(self.architecture_tab)
             outer.setContentsMargins(10, 10, 10, 8)
             row = QHBoxLayout()
             outer.addLayout(row)
@@ -177,7 +201,7 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
             self.stack.addWidget(self.view)
             outer.addWidget(self.stack, 1)
             status = QHBoxLayout()
-            outer.addLayout(status)
+            shell.addLayout(status)
             self.state = QLabel(tr('qt_ready'))
             self.state.setWordWrap(True)
             status.addWidget(self.state, 1)
@@ -186,6 +210,200 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
             self.progress.setMaximumWidth(170)
             self.progress.hide()
             status.addWidget(self.progress)
+            self.build_projects_tab()
+            self.reload_profiles()
+
+        def build_projects_tab(self):
+            layout = QVBoxLayout(self.projects_tab)
+            settings = QGroupBox(tr('qt_profiles'))
+            layout.addWidget(settings)
+            form = QVBoxLayout(settings)
+            hint = QLabel(tr('qt_profiles_hint'))
+            hint.setWordWrap(True)
+            form.addWidget(hint)
+            row = QHBoxLayout()
+            form.addLayout(row)
+            self.profile_list = QComboBox()
+            row.addWidget(self.profile_list, 1)
+            self.apply_profile_button = QPushButton(tr('qt_apply_profile'))
+            self.apply_profile_button.clicked.connect(self.apply_profile)
+            row.addWidget(self.apply_profile_button)
+            self.delete_profile_button = QPushButton(tr('qt_delete_profile'))
+            self.delete_profile_button.clicked.connect(self.delete_profile)
+            row.addWidget(self.delete_profile_button)
+            self.reload_profiles_button = QPushButton(tr('qt_reload'))
+            self.reload_profiles_button.clicked.connect(self.reload_profiles)
+            row.addWidget(self.reload_profiles_button)
+            self.profile_detail = QLabel()
+            self.profile_detail.setTextFormat(Qt.TextFormat.PlainText)
+            self.profile_detail.setWordWrap(True)
+            form.addWidget(self.profile_detail)
+            self.profile_list.currentIndexChanged.connect(self.profile_selected)
+            row = QHBoxLayout()
+            form.addLayout(row)
+            self.profile_name = QLineEdit()
+            self.profile_name.setPlaceholderText(tr('qt_profile_name'))
+            row.addWidget(self.profile_name, 1)
+            self.save_profile_button = QPushButton(tr('qt_save_profile'))
+            self.save_profile_button.clicked.connect(self.save_profile)
+            row.addWidget(self.save_profile_button)
+            group = QGroupBox(tr('qt_catalog'))
+            layout.addWidget(group)
+            form = QVBoxLayout(group)
+            hint = QLabel(tr('qt_catalog_hint'))
+            hint.setWordWrap(True)
+            form.addWidget(hint)
+            row = QHBoxLayout()
+            form.addLayout(row)
+            self.catalog_path = QLineEdit(str(config_dir() / 'catalog.sqlite3'))
+            row.addWidget(self.catalog_path, 1)
+            self.catalog_browse = QPushButton(tr('gui_browse'))
+            self.catalog_browse.clicked.connect(self.choose_catalog)
+            row.addWidget(self.catalog_browse)
+            row = QHBoxLayout()
+            form.addLayout(row)
+            self.catalog_name = QLineEdit()
+            self.catalog_name.setPlaceholderText(tr('qt_catalog_name'))
+            row.addWidget(self.catalog_name, 1)
+            self.catalog_list_button = QPushButton(tr('qt_catalog_list'))
+            self.catalog_list_button.clicked.connect(lambda: self.list_catalog(0))
+            row.addWidget(self.catalog_list_button)
+            self.catalog_save_button = QPushButton(tr('qt_catalog_save'))
+            self.catalog_save_button.setEnabled(False)
+            self.catalog_save_button.clicked.connect(self.save_catalog)
+            row.addWidget(self.catalog_save_button)
+            row = QHBoxLayout()
+            form.addLayout(row)
+            self.catalog_items = QComboBox()
+            row.addWidget(self.catalog_items, 1)
+            self.catalog_open_button = QPushButton(tr('qt_catalog_open'))
+            self.catalog_open_button.setEnabled(False)
+            self.catalog_open_button.clicked.connect(self.open_catalog)
+            row.addWidget(self.catalog_open_button)
+            self.catalog_next_button = QPushButton(tr('qt_catalog_next'))
+            self.catalog_next_button.setEnabled(False)
+            self.catalog_next_button.clicked.connect(self.next_catalog)
+            row.addWidget(self.catalog_next_button)
+            self.catalog_items.currentIndexChanged.connect(self.catalog_selected)
+            self.catalog_path.textChanged.connect(self.clear_catalog_list)
+            self.catalog_name.textChanged.connect(self.clear_catalog_list)
+            layout.addStretch(1)
+
+        def reload_profiles(self):
+            try:
+                previous = self.profile_list.currentText()
+                rows = studio_profiles.list_profiles(self.profiles_path)
+                self.profile_list.clear()
+                for item in rows:
+                    self.profile_list.addItem(item['name'], item)
+                index = self.profile_list.findText(previous)
+                if index >= 0:
+                    self.profile_list.setCurrentIndex(index)
+                self.profile_selected()
+            except (OSError, ValueError, sqlite3.Error) as exc:
+                self.failure(str(exc))
+
+        def profile_selected(self, *_):
+            item = self.profile_list.currentData()
+            self.apply_profile_button.setEnabled(item is not None and self.worker is None)
+            self.delete_profile_button.setEnabled(item is not None and self.worker is None)
+            self.profile_detail.setText((item['root'] + '\n' + tr('qt_mode_' + item['mode']) +
+                                         '\n' + (item['kotlin_home'] or '—') +
+                                         '\n' + (item['java_executable'] or '—')) if item else '')
+
+        def save_profile(self):
+            try:
+                def absolute(value):
+                    return str(Path(value).expanduser().absolute()) if value else ''
+                item = studio_profiles.profile(self.profile_name.text(), absolute(self.path.text().strip()),
+                                                self.mode.currentData(), absolute(self.kotlin.text().strip()),
+                                                absolute(self.java.text().strip()))
+                index = self.profile_list.findText(item['name'])
+                previous = self.profile_list.itemData(index) if index >= 0 else None
+                if previous and QMessageBox.question(self, 'ArchSonde', tr('qt_profile_replace')) != QMessageBox.StandardButton.Yes:
+                    return
+                studio_profiles.save_profile(self.profiles_path, item, expected=previous)
+                self.reload_profiles()
+                self.profile_list.setCurrentText(item['name'])
+                self.state.setText(tr('qt_profile_saved'))
+            except (OSError, RuntimeError, ValueError, sqlite3.Error) as exc:
+                self.failure(str(exc))
+
+        def apply_profile(self):
+            item = self.profile_list.currentData()
+            if item:
+                self.path.setText(item['root'])
+                self.mode.setCurrentIndex(self.mode.findData(item['mode']))
+                self.kotlin.setText(item['kotlin_home'])
+                self.java.setText(item['java_executable'])
+                self.profile_name.setText(item['name'])
+                self.tabs.setCurrentWidget(self.architecture_tab)
+                self.state.setText(tr('qt_profile_applied'))
+
+        def delete_profile(self):
+            item = self.profile_list.currentData()
+            if item and QMessageBox.question(self, 'ArchSonde', tr('qt_profile_remove_confirm')) == QMessageBox.StandardButton.Yes:
+                try:
+                    studio_profiles.delete_profile(self.profiles_path, item)
+                    self.reload_profiles()
+                    self.state.setText(tr('qt_profile_deleted'))
+                except (OSError, ValueError, sqlite3.Error) as exc:
+                    self.failure(str(exc))
+
+        def choose_catalog(self):
+            path, _ = QFileDialog.getOpenFileName(self, tr('qt_catalog'), self.catalog_path.text(),
+                                                  'SQLite (*.sqlite3 *.db);;All files (*)')
+            if path:
+                self.catalog_path.setText(path)
+
+        def clear_catalog_list(self, *_):
+            self.catalog_query = None
+            self.catalog_next_offset = None
+            self.catalog_items.clear()
+            self.catalog_selected()
+
+        def catalog_selected(self, *_):
+            self.catalog_open_button.setEnabled(self.worker is None and self.catalog_items.currentData() is not None)
+            self.catalog_next_button.setEnabled(self.worker is None and self.catalog_next_offset is not None)
+
+        def catalog_file(self):
+            raw = self.catalog_path.text().strip()
+            if not raw:
+                raise ValueError(tr('qt_catalog_path_required'))
+            return str(Path(raw).expanduser().absolute())
+
+        def list_catalog(self, offset):
+            try:
+                self.start_request((self.catalog_file(), 'catalog-list', self.catalog_name.text().strip(), offset))
+            except (OSError, RuntimeError, ValueError) as exc:
+                self.failure(str(exc))
+
+        def next_catalog(self):
+            if self.catalog_query and self.catalog_next_offset is not None:
+                path, name = self.catalog_query
+                self.start_request((path, 'catalog-list', name, self.catalog_next_offset))
+
+        def open_catalog(self):
+            item = self.catalog_items.currentData()
+            if item:
+                path, name, digest = item
+                self.start_request((path, 'catalog', name, digest))
+
+        def save_catalog(self):
+            if not self.can_save_catalog():
+                return
+            try:
+                path = self.catalog_file()
+                name = self.catalog_name.text().strip()
+                if not name:
+                    raise ValueError(tr('qt_catalog_name'))
+                self.start_request((path, 'catalog-save', name, self.graph))
+            except (OSError, RuntimeError, ValueError) as exc:
+                self.failure(str(exc))
+
+        def can_save_catalog(self):
+            return self.graph is not None and self.graph.get('analysis') in {
+                'inventory', 'gradle_literals', 'java_source', 'kotlin_source', 'unified_source'}
 
         def choose(self, target):
             path = QFileDialog.getExistingDirectory(self, tr('qt_choose_project'), target.text())
@@ -205,6 +423,10 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
             self.export_graph_button.setEnabled(not value and self.graph is not None)
             self.export_button.setEnabled(not value and bool(self.report.data))
             self.progress.setVisible(value)
+            self.projects_tab.setEnabled(not value)
+            self.catalog_save_button.setEnabled(not value and self.can_save_catalog())
+            self.profile_selected()
+            self.catalog_selected()
 
         def start(self, mode):
             if self.worker is not None:
@@ -260,11 +482,27 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
 
         def accept_graph(self, payload):
             graph, report, request = payload
+            if graph == 'catalog-list':
+                path, _, name, offset = request
+                self.catalog_items.clear()
+                self.catalog_query = (path, name)
+                self.catalog_next_offset = report['next_offset']
+                for item in report['items']:
+                    label = item['name'] + ' · ' + item['created_at'] + ' · ' + item['snapshot'][:12]
+                    self.catalog_items.addItem(label, (path, item['name'], item['snapshot']))
+                self.state.setText(tr('qt_catalog_count').format(count=len(report['items']), offset=offset))
+                return
+            if graph == 'catalog-save':
+                self.clear_catalog_list()
+                self.state.setText(tr('qt_catalog_saved') + ': ' + report['snapshot'][:12])
+                return
             self.show_report(report)
             self.graph = graph
             self.last_request = request
+            self.tabs.setCurrentWidget(self.architecture_tab)
             # The displayed map may be from an earlier request than the current form.
-            name = Path(request[0]).name if request[1] != 'demo' else tr('qt_demo')
+            name = (request[2] if request[1] == 'catalog' else
+                    Path(request[0]).name if request[1] != 'demo' else tr('qt_demo'))
             self.setWindowTitle('ArchSonde — Studio · ' + name)
             if request[1] == 'snapshot':
                 self.state.setText(self.state.text() + ' · ' + tr('qt_open_graph'))

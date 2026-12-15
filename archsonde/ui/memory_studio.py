@@ -51,6 +51,11 @@ def analyze_graph(path, mode, kotlin_home=None, java_executable=None, progress=N
     if mode == 'snapshot':
         from archsonde.core.compare import load_graph
         return load_graph(Path(path))
+    if mode == 'catalog':
+        from archsonde.core.project_catalog import load
+        from archsonde.core.workspace import workspace_graph
+        session, _ = load(path, kotlin_home, java_executable)
+        return workspace_graph(session)
     if mode not in {'inventory', 'gradle', 'java', 'kotlin', 'unified'}:
         raise ValueError('Unsupported Studio analysis mode')
     root = Path(path).expanduser().resolve(strict=True)
@@ -120,3 +125,21 @@ def export_graph(graph, path):
     # Keep the CLI no-overwrite contract, without a second serialization.
     with Path(path).open('xb') as stream:
         stream.write(data)
+
+
+def save_catalog_graph(path, name, graph):
+    """Explicit single-project snapshot; never nest an already flattened workspace."""
+    from archsonde.core.project_catalog import store
+    from archsonde.core.workspace import ID
+    if not isinstance(name, str) or not ID.fullmatch(name):
+        raise ValueError('Use a catalog name of 1–64 ASCII letters, digits, _ or -')
+    if not isinstance(graph, dict) or graph.get('analysis') not in {
+            'inventory', 'gradle_literals', 'java_source', 'kotlin_source', 'unified_source'}:
+        raise ValueError('Select a source project graph before saving a catalog snapshot')
+    root = next((n for n in graph['nodes'] if n['id'] == 'project'), None)
+    if not root or root.get('kind') != 'project':
+        raise ValueError('Project root missing')
+    session = dict(session_version=1, name=name,
+                   projects=[dict(id='app', name=root['name'], graph=graph)],
+                   links=[], view=dict(projects=['app'], focus=None, search=''))
+    return store(path, session)
