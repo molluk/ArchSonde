@@ -4,7 +4,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from archsonde.ui.memory_studio import MemoryReport, MAX_PAGE, analyze, session_url
+from archsonde.ui.memory_studio import (MemoryReport, MAX_PAGE, analyze, session_url,
+                                       analyze_graph, export_graph)
 from archsonde.core.i18n import Catalog
 
 
@@ -62,3 +63,67 @@ class MemoryStudioTests(unittest.TestCase):
             analyze('.', 'unknown', str, 'en')
         with self.assertRaises(ValueError):
             analyze('.', 'kotlin', str, 'en')
+
+
+    def test_unified_mixed_sources_routes_and_preserves_evidence(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            structure = {'nodes': [{'kind': 'file', 'path': 'A.java'},
+                                   {'kind': 'file', 'path': 'B.kt'}]}
+            java = {'analysis': 'java_source', 'compiler_clean': False}
+            kotlin = {'analysis': 'kotlin_source', 'compiler_clean': True}
+            merged = {'analysis': 'unified_source', 'complete': False}
+            stages = []
+            with patch('archsonde.ui.memory_studio.explore_graph', return_value=structure) as gradle, \
+                 patch('archsonde.jvm.java.java_graph', return_value=java) as j, \
+                 patch('archsonde.jvm.kotlin.kotlin_graph', return_value=kotlin) as k, \
+                 patch('archsonde.core.unified.merge_snapshots', return_value=merged) as merge:
+                result = analyze_graph(root, 'unified', '/opt/kotlin', '/opt/jdk/bin/java', stages.append)
+                self.assertIs(result, merged)
+                gradle.assert_called_once_with(root.resolve(), 'gradle')
+                j.assert_called_once_with(root.resolve(), java_executable=Path('/opt/jdk/bin/java'))
+                k.assert_called_once_with(root.resolve(), Path('/opt/kotlin'),
+                                          java_executable=Path('/opt/jdk/bin/java'), k2_preview=True)
+                merge.assert_called_once_with(structure, [java, kotlin])
+                self.assertEqual(stages, ['structure', 'java', 'kotlin', 'merge'])
+                self.assertFalse(result['complete'])
+
+    def test_unified_skips_absent_languages_and_requires_k2(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            structure = {'nodes': [{'kind': 'file', 'path': 'build.gradle.kts'}]}
+            with patch('archsonde.ui.memory_studio.explore_graph', return_value=structure), \
+                 patch('archsonde.jvm.java.java_graph') as j, \
+                 patch('archsonde.jvm.kotlin.kotlin_graph') as k, \
+                 patch('archsonde.core.unified.merge_snapshots') as merge:
+                self.assertIs(analyze_graph(tmp, 'unified'), structure)
+                structure['nodes'].append({'kind': 'file', 'path': 'A.kt'})
+                with self.assertRaisesRegex(ValueError, 'Kotlin 2.2.20'):
+                    analyze_graph(tmp, 'unified')
+                j.assert_not_called()
+                k.assert_not_called()
+                merge.assert_not_called()
+
+    def test_unified_java_only_does_not_require_kotlin(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            structure = {'nodes': [{'kind': 'file', 'path': 'A.java'}]}
+            with patch('archsonde.ui.memory_studio.explore_graph', return_value=structure), \
+                 patch('archsonde.jvm.java.java_graph') as j, \
+                 patch('archsonde.jvm.kotlin.kotlin_graph') as k, \
+                 patch('archsonde.core.unified.merge_snapshots') as merge:
+                self.assertIs(analyze_graph(tmp, 'unified'), merge.return_value)
+                merge.assert_called_once_with(structure, [j.return_value])
+                k.assert_not_called()
+
+    def test_json_export_and_reload_exact_graph(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'graph.json'
+            graph = analyze_graph('', 'demo')
+            self.assertFalse(path.exists())
+            export_graph(graph, path)
+            self.assertEqual(analyze_graph(path, 'snapshot'), graph)
+            with self.assertRaises(FileExistsError):
+                export_graph({'different': True}, path)
+            self.assertEqual(analyze_graph(path, 'snapshot'), graph)
+            with self.assertRaises(ValueError):
+                export_graph(None, Path(tmp) / 'empty.json')
+            self.assertFalse((Path(tmp) / 'empty.json').exists())

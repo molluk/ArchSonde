@@ -126,21 +126,24 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
             self.demo_button = QPushButton(tr('qt_demo'))
             self.demo_button.clicked.connect(lambda: self.start('demo'))
             row.addWidget(self.demo_button)
+            graph_actions = QHBoxLayout()
+            outer.addLayout(graph_actions)
             self.repeat_button = QPushButton(tr('qt_repeat'))
             self.repeat_button.setEnabled(False)
             self.repeat_button.clicked.connect(self.repeat)
-            row.addWidget(self.repeat_button)
+            graph_actions.addWidget(self.repeat_button)
             self.open_button = QPushButton(tr('qt_open_graph'))
             self.open_button.clicked.connect(self.open_graph)
-            row.addWidget(self.open_button)
+            graph_actions.addWidget(self.open_button)
             self.export_graph_button = QPushButton(tr('qt_export_graph'))
             self.export_graph_button.setEnabled(False)
             self.export_graph_button.clicked.connect(self.save_graph)
-            row.addWidget(self.export_graph_button)
+            graph_actions.addWidget(self.export_graph_button)
             self.export_button = QPushButton(tr('qt_export'))
             self.export_button.setEnabled(False)
             self.export_button.clicked.connect(self.export)
-            row.addWidget(self.export_button)
+            graph_actions.addWidget(self.export_button)
+            graph_actions.addStretch(1)
             self.kotlin_row = QWidget()
             kotlin_layout = QHBoxLayout(self.kotlin_row)
             kotlin_layout.setContentsMargins(0, 0, 0, 0)
@@ -214,14 +217,17 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
             if mode == 'kotlin' and not kotlin_home:
                 self.state.setText(tr('qt_kotlin_required'))
                 return
-            if mode != 'demo':
-                path = str(Path(path).expanduser().resolve())
-            if kotlin_home:
-                kotlin_home = str(Path(kotlin_home).expanduser().resolve())
-            java = self.java.text().strip()
-            if java:
-                java = str(Path(java).expanduser().absolute())
-            self.start_request((path, mode, kotlin_home, java))
+            try:
+                if mode != 'demo':
+                    path = str(Path(path).expanduser().absolute())
+                if kotlin_home:
+                    kotlin_home = str(Path(kotlin_home).expanduser().absolute())
+                java = self.java.text().strip()
+                if java:
+                    java = str(Path(java).expanduser().absolute())
+                self.start_request((path, mode, kotlin_home, java))
+            except (OSError, RuntimeError, ValueError) as exc:
+                self.failure(str(exc))
 
         def choose_java(self):
             path, _ = QFileDialog.getOpenFileName(self, tr('qt_java_executable'), self.java.text())
@@ -243,11 +249,14 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
             self.busy(True)
             self.state.setText(tr('gui_running'))
             self.worker = Worker(request, self)
-            self.worker.stage.connect(lambda stage: self.state.setText(tr('qt_stage_' + stage)))
+            self.worker.stage.connect(self.stage_changed)
             self.worker.ready.connect(self.accept_graph)
             self.worker.failed.connect(self.failure)
             self.worker.finished.connect(self.finished)
             self.worker.start()
+
+        def stage_changed(self, stage):
+            self.state.setText(tr('qt_stage_' + stage))
 
         def accept_graph(self, payload):
             graph, report, request = payload
