@@ -50,3 +50,21 @@ class AttributedTests(unittest.TestCase):
         with patch('archsonde.core.android_screen_attributed.MAX_TARGETS',1):
             r=attach_attributed_screens(g)
         self.assertFalse(any(e['kind']=='candidate_screen_container' for e in r['edges']))
+
+    def test_fir_evidence_and_candidates(self):
+        g=fixture()
+        for n in g['nodes']:
+            if n.get('path')=='app/src/main/java/demo/Main.java':
+                n['path']='app/src/main/kotlin/demo/Main.kt'
+            if n.get('source_analysis')=='java_source':n['source_analysis']='kotlin_source'
+            if n.get('semantic_analysis')=='java_source':n['semantic_analysis']='kotlin_source'
+            if n.get('android_screen_symbol_evidence')=='javac_exact_screen_call':n['android_screen_symbol_evidence']='fir_android_api_shape'
+        fragment=g['nodes'][4];fragment.pop('jvm_descriptor');fragment.pop('jvm_identity_evidence')
+        fragment.update(kotlin_class_id='demo/Child',kotlin_class_shape='reference',kotlin_symbol_evidence='fir_qualified_name')
+        g['components'][0]['analysis']='kotlin_source'
+        r=attach_attributed_screens(g)
+        self.assertTrue(any(e['kind']=='candidate_screen_fragment_class' and e['target']=='fragment' for e in r['edges']))
+        self.assertEqual({e['target'] for e in r['edges'] if e['kind']=='candidate_screen_container'},{'host','land'})
+        g['nodes'][5]['android_screen_symbol_evidence']='javac_exact_screen_call'
+        r=attach_attributed_screens(g)
+        self.assertFalse(any(e['kind']=='candidate_screen_fragment_class' for e in r['edges']))

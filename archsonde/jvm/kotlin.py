@@ -15,6 +15,7 @@ from archsonde.jvm.kotlin_protocol import helper_records, fir_type_metadata
 from archsonde.jvm.kotlin_binder import apply_binder_record
 from archsonde.core.android_binder_parcel import parcel_fields
 from archsonde.core.android_binder_reply import reply_fields
+from archsonde.core.android_screen_protocol import screen_fields
 from archsonde.jvm.kotlin_type_mapper import signature_candidate, source_class_index
 from archsonde.jvm.kotlin_generic import generic_class_index, class_parameter_bounds, scoped_methods
 from archsonde.jvm.kotlin_runner import run_k2_helper
@@ -185,6 +186,21 @@ def kotlin_graph(root, kotlin_home=None, java_executable=None, class_dirs=(), *,
                         if log_owner_candidate: extra['log_owner_candidate'] = log_owner_candidate
                         add(key,kind,name,path,**extra)
                         edge(parent,key,'contains',path,line=int(line))
+                    elif kind=='screen_call':
+                        _,source,path,line,offset,end_offset,*fields=values
+                        method=by_id.get(source,{})
+                        if (path not in allowed or method.get('kind')!='method' or method.get('path')!=path
+                                or method.get('analyzer')!=analyzer or int(line)<method.get('line',1)):
+                            raise ValueError('Invalid FIR screen call method')
+                        node_kind,extra=screen_fields(*fields,fir=True)
+                        key=f'kt-screen-call:{path}:{offset}:{end_offset}'
+                        if key in by_id:
+                            raise ValueError('Duplicate FIR screen call')
+                        if clean and not diagnostics:
+                            add(key,node_kind,fields[1]+(' · '+fields[5] if fields[5] else ''),path,'inferred',
+                                line=int(line),offset=int(offset),end_offset=int(end_offset),offset_unit='utf16_source',**extra)
+                            edge(source,key,'contains',path,'inferred',line=int(line),offset=int(offset),
+                                 resolution='fir_android_api_shape')
                     elif kind in {'binder_transaction_handler','binder_case'}:
                         _,source,path,line=values[:4]
                         method=by_id.get(source,{})

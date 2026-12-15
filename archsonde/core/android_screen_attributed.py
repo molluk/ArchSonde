@@ -48,8 +48,9 @@ def attach_attributed_screens(graph):
     for original in calls:
         n=nodes[original['id']];ctx=context(n);ps=parents[n['id']]
         status='unmatched_owner'
-        evidence='javac_exact_transaction_chain' if n['kind']=='android_fragment_transaction' else 'javac_exact_screen_call'
-        if n.get('source_analysis') not in clean or n.get('android_screen_symbol_evidence')!=evidence:
+        evidence={'javac_exact_transaction_chain'} if n['kind']=='android_fragment_transaction' else (
+            {'fir_android_api_shape'} if n.get('source_analysis')=='kotlin_source' else {'javac_exact_screen_call'})
+        if n.get('source_analysis') not in clean or n.get('android_screen_symbol_evidence') not in evidence:
             status='unverified_call';ctx=None
         if ctx and len(ps)==1:
             m=nodes[next(iter(ps))];cs=owners[m['id']]
@@ -81,4 +82,4 @@ def attach_attributed_screens(graph):
                 if len(group)==1:fs='class_candidate' if add(n,group[0],'candidate_screen_fragment_class','direct_new_source_class_candidate',n) else 'budget_exceeded'
             n['android_screen_class_status']=fs;counts[fs]+=1
     return dict(graph,nodes=list(nodes.values()),edges=edges,android_attributed_screens=dict(counts),
-                limitations=[*graph.get('limitations',[]),'Attributed Java screen calls: exact API and field/type symbols; XML candidates require literal module namespace, not verified AGP resource table. Static fragment types are not instance identities; direct new is only a source class candidate. Manager/transaction/commit flow and runtime hierarchy unverified.'])
+                limitations=[*graph.get('limitations',[]),'Attributed Java/FIR screen calls: API and field/type symbols; FIR shape is not exact JVM identity; XML candidates require literal module namespace, not verified AGP resource table. Static fragment types are not instance identities; direct new is only a source class candidate. Manager/transaction/commit flow and runtime hierarchy unverified.'])

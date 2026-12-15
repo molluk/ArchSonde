@@ -11,7 +11,7 @@ RESOURCE=re.compile(r'[A-Za-z_][A-Za-z0-9_]{0,127}\Z')
 CLASS=re.compile(r'L(?:[A-Za-z_$][A-Za-z0-9_$]*/)*[A-Za-z_$][A-Za-z0-9_$]*;\Z')
 
 
-def screen_fields(owner,op,sig,kind,r_owner,resource,fragment,fragment_evidence):
+def screen_fields(owner,op,sig,kind,r_owner,resource,fragment,fragment_evidence,*,fir=False):
     """Resource field owner is a compiler symbol; AGP resource provenance is separate."""
     expected=None;transaction=False
     if owner in ACTIVITIES and op=='setContentView' and sig=='(I)V':
@@ -35,7 +35,7 @@ def screen_fields(owner,op,sig,kind,r_owner,resource,fragment,fragment_evidence)
             or fragment_evidence not in {'direct_new','static_type'})):
         raise ValueError('Invalid screen fragment type')
     result=dict(android_screen_api=op,android_screen_api_owner=owner,android_screen_api_signature=sig,
-                android_screen_symbol_evidence='javac_exact_screen_call')
+                android_screen_symbol_evidence='fir_android_api_shape' if fir else 'javac_exact_screen_call')
     if kind:
         result['android_screen_resource_kind']=kind
     if resource:

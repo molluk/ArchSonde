@@ -133,7 +133,7 @@ def attach_screen_links(graph):
         use_index[(n.get('path'),n.get('line'),n.get('android_screen_api'))].append(n)
     semantic_keys={(n.get('path'),n.get('line'),n.get('android_screen_api')) for n in nodes.values()
                    if n.get('kind')=='android_semantic_layout_use' and n.get('source_analysis') in clean
-                   and n.get('android_screen_symbol_evidence')=='javac_exact_screen_call'}
+                   and n.get('android_screen_symbol_evidence') in {'javac_exact_screen_call','fir_android_api_shape'}}
     for key,group in use_index.items():
         matches=call_index.get(key,[])
         status='unmatched_call'
@@ -157,4 +157,4 @@ def attach_screen_links(graph):
             counts[status]+=1
     return dict(graph,nodes=list(nodes.values()),edges=edges,android_screen_links=dict(counts),
                 limitations=[*graph.get('limitations',[]),
-                    'Screen links are inferred from unique same-module class identity and same-line exact Android API candidates on clean compiler snapshots. Class subtype, R owner, effective variant, runtime ownership and snapshot equivalence unverified; cross-module/custom roots and FIR layout-call overloads not inferred.'])
+                    'Screen links are inferred from unique same-module class identity and same-line exact Android API candidates on clean compiler snapshots. Class subtype, R owner, effective variant, runtime ownership and snapshot equivalence unverified; cross-module/custom roots not inferred; attributed FIR layout calls are handled separately.'])

@@ -265,6 +265,72 @@ class KotlinFirGraph {
                 .anyMatch(t -> connectionType(t).equals("android/content/ServiceConnection"))) return null;
         return obj;
     }
+    // Only Java Android API symbols and known parameter shapes, not general FIR JVM identities.
+    static String screenDescriptor(String id) {
+        if (!id.matches("(?:[A-Za-z_$][A-Za-z0-9_$]*/)+[A-Za-z_$][A-Za-z0-9_$]*(?:\\.[A-Za-z_$][A-Za-z0-9_$]*)*")) return "";
+        int split=id.lastIndexOf('/');
+        return "L"+id.substring(0,split+1)+id.substring(split+1).replace('.','$')+";";
+    }
+    static void screenCall(FirFunctionCall call, Body body, int offset) {
+        if (!(call.getCalleeReference() instanceof FirResolvedNamedReference ref)
+                || !(ref.getResolvedSymbol() instanceof FirFunctionSymbol<?> api)
+                || !(api.getFir().getOrigin() instanceof FirDeclarationOrigin.Java || api.getFir().getOrigin()==FirDeclarationOrigin.Enhancement.INSTANCE)
+                || api.getFir().getReceiverParameter()!=null || !api.getFir().getTypeParameters().isEmpty()
+                || api.getFir().getStatus().isStatic() || api.getCallableId().getClassId()==null) return;
+        String owner=api.getCallableId().getClassId().asString(), d=screenDescriptor(owner), op=api.getName().asString();
+        String sig="", kind="", rOwner="", resource="", fragment="", evidence="";
+        int ri=-1, fi=-1;
+        var args=call.getArgumentList().getArguments();
+        if (args.size()!=api.getValueParameterSymbols().size()) return;
+        if (Set.of("android/app/Activity","androidx/appcompat/app/AppCompatActivity","androidx/activity/ComponentActivity").contains(owner)
+                && op.equals("setContentView") && connectionParameters(api,"kotlin/Unit","kotlin/Int")) {
+            sig="(I)V";kind="layout";ri=0;
+        } else if (owner.equals("android/view/LayoutInflater") && op.equals("inflate")) {
+            if (connectionParameters(api,"android/view/View","kotlin/Int","android/view/ViewGroup")) sig="(ILandroid/view/ViewGroup;)Landroid/view/View;";
+            else if (connectionParameters(api,"android/view/View","kotlin/Int","android/view/ViewGroup","kotlin/Boolean")) sig="(ILandroid/view/ViewGroup;Z)Landroid/view/View;";
+            else return;
+            kind="layout";ri=0;
+        } else if (Set.of("android/app/FragmentTransaction","androidx/fragment/app/FragmentTransaction").contains(owner)) {
+            String f=owner.substring(0,owner.lastIndexOf('/')+1)+"Fragment", fd=screenDescriptor(f);
+            if (Set.of("add","replace").contains(op) && connectionParameters(api,owner,"kotlin/Int",f)) {
+                sig="(I"+fd+")"+d;kind="id";ri=0;fi=1;
+            } else if (Set.of("add","replace").contains(op) && connectionParameters(api,owner,"kotlin/Int",f,"kotlin/String")) {
+                sig="(I"+fd+"Ljava/lang/String;)"+d;kind="id";ri=0;fi=1;
+            } else if (op.equals("add") && connectionParameters(api,owner,f,"kotlin/String")) {
+                sig="("+fd+"Ljava/lang/String;)"+d;fi=0;
+            } else if (Set.of("remove","show","hide","attach","detach").contains(op) && connectionParameters(api,owner,f)) {
+                sig="("+fd+")"+d;fi=0;
+            } else return;
+        } else return;
+        if (ri>=0 && args.get(ri) instanceof FirPropertyAccessExpression access
+                && access.getCalleeReference() instanceof FirResolvedNamedReference fieldRef
+                && fieldRef.getResolvedSymbol() instanceof org.jetbrains.kotlin.fir.symbols.impl.FirFieldSymbol field
+                && field.getFir().getStatus().isStatic() && connectionType(field.getResolvedReturnType()).equals("kotlin/Int")) {
+            var id=field.getCallableId().getClassId();
+            String name=field.getName().asString();
+            if (id!=null && !id.isLocal() && name.matches("[A-Za-z_][A-Za-z0-9_]{0,127}")
+                    && id.asString().matches("(?:[A-Za-z_$][A-Za-z0-9_$]*/)+R\\."+kind)) {
+                rOwner=screenDescriptor(id.asString().substring(0,id.asString().lastIndexOf('.')));resource=name;
+            }
+        }
+        if (fi>=0) {
+            var arg=args.get(fi);
+            if (arg instanceof FirFunctionCall ctor && real(ctor)
+                    && ctor.getCalleeReference() instanceof FirResolvedNamedReference cr
+                    && cr.getResolvedSymbol() instanceof FirConstructorSymbol cs) {
+                var id=cs.getCallableId().getClassId();
+                if (id!=null && !id.isLocal()) { fragment=screenDescriptor(id.asString());evidence="direct_new"; }
+            } else if (arg instanceof FirPropertyAccessExpression access
+                    && access.getCalleeReference() instanceof FirResolvedNamedReference vr
+                    && vr.getResolvedSymbol() instanceof FirVariableSymbol<?> variable) {
+                fragment=screenDescriptor(connectionType(variable.getResolvedReturnType()));evidence="static_type";
+            }
+            if (fragment.isEmpty()) evidence="";
+        }
+        int end=call.getSource().getEndOffset();
+        if (offset<0 || end<=offset) return;
+        emit("screen_call",body.id(),body.path(),line(body.file(),offset),Integer.toString(offset),Integer.toString(end),d,op,sig,kind,rOwner,resource,fragment,evidence);
+    }
     static void connection(FirFunctionCall call, Body body, int offset,
                            Map<FirBasedSymbol<?>,String> ids, String label) {
         if (!(call.getCalleeReference() instanceof FirResolvedNamedReference ref)
@@ -987,6 +1053,7 @@ class KotlinFirGraph {
                                 emit("call",body.id(),target,body.path(),line(body.file(),offset),Integer.toString(offset),status,label,"","","");
                                 if (clean && status.equals("unindexed_target")) connection(call,body,offset,ids,label);
                                 if (binderCallback) binderClient(call,body,offset,ids);
+                                if (clean) screenCall(call,body,offset);
                             }
                         }
                         call.acceptChildren(this,null); return null;
