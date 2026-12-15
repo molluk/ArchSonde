@@ -14,6 +14,9 @@ MAX_READ = 32 * 1024 * 1024
 MAX_NODES = 50000
 MAX_EDGES = 100000
 IDENTITY = re.compile(r'[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)+\Z')
+# A namespace names a source package, not an Android application ID.
+# Single-segment literal namespaces remain candidates; package routing retains IDENTITY.
+NAMESPACE = re.compile(r'[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*\Z')
 CLASS = re.compile(r'[A-Za-z_$][A-Za-z0-9_$]*(?:\.[A-Za-z_$][A-Za-z0-9_$]*)*\Z')
 COMPONENTS = {'activity', 'activity-alias', 'service', 'receiver', 'provider'}
 PACKAGE_APIS = {'getLaunchIntentForPackage', 'getLeanbackLaunchIntentForPackage',
@@ -47,7 +50,8 @@ def literal_identity(tokens):
             while j < len(ts) and ts[j].kind == 'newline':
                 j += 1
             value = None
-            if j < len(ts) and ts[j].kind == 'string' and IDENTITY.fullmatch(ts[j].value):
+            pattern = NAMESPACE if t.value == 'namespace' else IDENTITY
+            if j < len(ts) and ts[j].kind == 'string' and pattern.fullmatch(ts[j].value):
                 k = j + 1
                 if paren:
                     if k < len(ts) and ts[k].value == ')':

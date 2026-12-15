@@ -41,16 +41,20 @@ class Main : Fragment() {
   manager.beginTransaction().commit()
   manager.beginTransaction().show(this)
  }
+ fun Main.extensionReceiver(other: Main) {
+  // Same static type does not make an extension receiver the enclosing class instance.
+  this.childFragmentManager.beginTransaction().show(other).commit()
+ }
 }
 ''',encoding='utf-8')
         g=kotlin_graph(project,kotlin_home=kotlin_home,class_dirs=[classes],experimental_fir=not k2,k2_preview=k2)
         test.assertTrue(g['compiler_clean'],g['diagnostics'])
         chains=sorted((n for n in g['nodes'] if n['kind']=='android_fragment_transaction'),key=lambda n:n['line'])
-        test.assertEqual(len(chains),6)
-        test.assertEqual([n['android_tx_receiver'] for n in chains],['this','this','other_or_implicit','unknown','this','this'])
-        test.assertEqual([n.get('android_tx_manager_getter') for n in chains],['getChildFragmentManager','getParentFragmentManager','getChildFragmentManager',None,'getChildFragmentManager','getParentFragmentManager'])
-        test.assertEqual([n['android_tx_commit'] for n in chains],['commit','commitNow','commit','commit','commitAllowingStateLoss','commitNowAllowingStateLoss'])
-        test.assertEqual([n['android_tx_step_count'] for n in chains],[2,1,1,1,1,1])
+        test.assertEqual(len(chains),7)
+        test.assertEqual([n['android_tx_receiver'] for n in chains],['this','this','other_or_implicit','unknown','this','this','other_or_implicit'])
+        test.assertEqual([n.get('android_tx_manager_getter') for n in chains],['getChildFragmentManager','getParentFragmentManager','getChildFragmentManager',None,'getChildFragmentManager','getParentFragmentManager','getChildFragmentManager'])
+        test.assertEqual([n['android_tx_commit'] for n in chains],['commit','commitNow','commit','commit','commitAllowingStateLoss','commitNowAllowingStateLoss','commit'])
+        test.assertEqual([n['android_tx_step_count'] for n in chains],[2,1,1,1,1,1,1])
         test.assertEqual(chains[0]['android_tx_back_stack'],'requested')
         test.assertTrue(all(n['android_screen_symbol_evidence']=='fir_direct_transaction_chain' for n in chains))
         idx={n['id']:n for n in g['nodes']}

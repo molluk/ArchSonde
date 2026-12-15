@@ -471,10 +471,13 @@ class KotlinK2Graph {
     }
 
     static FirBasedSymbol<?> thisSymbol(FirExpression expression) {
-        // Kotlin 2.2.20 binds this to a receiver parameter, not directly to a class.
-        // Extension/context receivers must not be mistaken for a class dispatch receiver.
-        if (expression instanceof FirThisReceiverExpression receiver
-                && receiver.getCalleeReference().getBoundSymbol() instanceof org.jetbrains.kotlin.fir.symbols.impl.FirReceiverParameterSymbol parameter
+        // FirThisOwnerSymbol includes classifier symbols and receiver parameters in 2.2.20.
+        // Only a regular class dispatch owner is evidence for the enclosing instance.
+        // Never substitute an extension/context receiver's type for its actual owner.
+        if (!(expression instanceof FirThisReceiverExpression receiver)) return null;
+        var bound=receiver.getCalleeReference().getBoundSymbol();
+        if (bound instanceof FirRegularClassSymbol owner) return owner;
+        if (bound instanceof org.jetbrains.kotlin.fir.symbols.impl.FirReceiverParameterSymbol parameter
                 && parameter.getContainingDeclarationSymbol() instanceof FirRegularClassSymbol owner) return owner;
         return null;
     }

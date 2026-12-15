@@ -70,9 +70,17 @@ class Fake { fun setContentView(x: Int) {} }
             self.assertTrue(all(n['android_screen_symbol_evidence']=='fir_android_api_shape' and 'jvm_signature' not in n for n in calls))
             self.assertEqual(sum(n.get('android_screen_fragment_evidence')=='direct_new' for n in calls),3)
             self.assertEqual(sum(n.get('android_screen_fragment_evidence')=='static_type' for n in calls),6)
-            merged=merge_snapshots(gradle_graph(project),[g])
+            structure=gradle_graph(project)
+            module=next(n for n in structure['nodes'] if n['id']=='module:app')
+            self.assertEqual(module.get('android_namespace'),'demo')
+            self.assertEqual(sum(n.get('android_screen_resource_owner')=='Ldemo/R;' and n.get('android_screen_resource_kind')=='layout' for n in calls),3)
+            self.assertEqual(sum(n.get('android_screen_resource_owner')=='Lother/R;' for n in calls),1)
+            merged=merge_snapshots(structure,[g])
             edges=[e for e in merged['edges'] if e.get('analyzer')=='android_attributed_screens']
-            self.assertEqual(sum(e['kind']=='candidate_screen_layout_resource' for e in edges),3)
+            status=[(n.get('android_screen_api'),n.get('android_screen_resource_owner'),
+                     n.get('android_screen_owner_status'),n.get('android_screen_resource_status'))
+                    for n in merged['nodes'] if n['kind'] in {'android_semantic_layout_use','android_fragment_operation'}]
+            self.assertEqual(sum(e['kind']=='candidate_screen_layout_resource' for e in edges),3,status)
             self.assertEqual(sum(e['kind']=='candidate_screen_container' for e in edges),2)
             self.assertEqual(sum(e['kind']=='candidate_screen_fragment_class' for e in edges),3)
 

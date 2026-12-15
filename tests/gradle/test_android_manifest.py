@@ -14,6 +14,30 @@ class AndroidManifestTests(unittest.TestCase):
         self.assertNotIn('applicationId', literal_identity(tokens('android { defaultConfig { applicationId = "demo.app" + suffix } }')))
         self.assertNotIn('namespace', literal_identity(tokens('android { namespace = "demo.a"; namespace = "demo.b" }')))
 
+    def test_namespace_is_not_application_id(self):
+        for declaration in ['namespace "demo"', 'namespace = "demo"', 'namespace("demo")']:
+            with self.subTest(declaration=declaration):
+                self.assertEqual(literal_identity(tokens('android { '+declaration+' }')),
+                                 {'namespace': ('demo', 1)})
+        self.assertEqual(literal_identity(tokens('android { namespace "demo"; defaultConfig { applicationId "demo" } }')),
+                         {'namespace': ('demo', 1)})
+        for declaration in ['namespace "demo..app"', 'namespace ".demo"', 'namespace "demo-app"',
+                            'namespace "demo" + suffix', 'namespace "demo"; namespace "other"']:
+            with self.subTest(declaration=declaration):
+                self.assertNotIn('namespace',literal_identity(tokens('android { '+declaration+' }')))
+        self.assertEqual(list(package_requests(tokens('intent.setPackage("demo");'))), [])
+
+    def test_module_namespace_without_manifest(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            (root/'app').mkdir()
+            (root/'settings.gradle').write_text("include ':app'",encoding='utf-8')
+            (root/'app/build.gradle').write_text("android { namespace 'demo' }",encoding='utf-8')
+            graph=gradle_graph(root)
+            module=next(n for n in graph['nodes'] if n['id']=='module:app')
+            self.assertEqual(module['android_namespace'],'demo')
+            self.assertEqual(module['android_identity_source'],'app/build.gradle')
+
     def test_explicit_package_calls(self):
         s = '''// pm.getLaunchIntentForPackage("fake.app")
 pm.getLaunchIntentForPackage("demo.peers");
