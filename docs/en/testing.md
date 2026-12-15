@@ -491,3 +491,6 @@ UX-R1 isolated verification: exact `memory_studio.py` blob `803d10568c5f67959179
 
 ### UX-R2 — unified Studio
 Isolated Python probe using exact `memory_studio.py` blob `437f775e47ade59e312581fe3da990cb55954cc5`: 7/7 PASS, analyzers/renderer/loader stubbed; mixed, Java-only, Kotlin-only, absent languages and missing K2, compiler failure short-circuit, actual JSON no-overwrite export, report replacement. EN/RU structural validation and identical key sets; Qt keys present. Added four regression methods to `tests.ui.test_memory_studio`; full suite, actual Android project merge and Qt/KDE not executed (checkout DNS unavailable, PySide6 absent). `python3 -m unittest tests.ui.test_memory_studio -v` and `python3 -m tests.ui.qt_acceptance` acceptance OPEN.
+
+### UX-R3 — Qt profiles and catalog
+4/4 `tests.core.test_studio_profiles` PASS on real Python/SQLite in an isolated package containing exact Git blobs core `bb5283d9419fedd6ba0c170a398d569a08f0c76a` and tests `b54654f6fdfd32120cd6691ceabd97072fb118b8`: no writes before explicit save, independent profiles, update/delete conflicts, foreign DB rejection. Added two `tests.ui.test_memory_studio` integration regressions for snapshot history/exact older version opening and demo rejection. Checkout blocked by DNS; new integration tests and Qt/KDE not executed (PySide6 absent).

@@ -203,6 +203,7 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
             status = QHBoxLayout()
             shell.addLayout(status)
             self.state = QLabel(tr('qt_ready'))
+            self.state.setTextFormat(Qt.TextFormat.PlainText)
             self.state.setWordWrap(True)
             status.addWidget(self.state, 1)
             self.progress = QProgressBar()
@@ -397,6 +398,9 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
                 name = self.catalog_name.text().strip()
                 if not name:
                     raise ValueError(tr('qt_catalog_name'))
+                if QMessageBox.question(self, 'ArchSonde',
+                                        tr('qt_catalog_save_confirm').format(name=name)) != QMessageBox.StandardButton.Yes:
+                    return
                 self.start_request((path, 'catalog-save', name, self.graph))
             except (OSError, RuntimeError, ValueError) as exc:
                 self.failure(str(exc))

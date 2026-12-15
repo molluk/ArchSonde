@@ -5,7 +5,7 @@ import unittest
 from unittest.mock import patch
 
 from archsonde.ui.memory_studio import (MemoryReport, MAX_PAGE, analyze, session_url,
-                                       analyze_graph, export_graph)
+                                       analyze_graph, export_graph, save_catalog_graph)
 from archsonde.core.i18n import Catalog
 
 
@@ -127,3 +127,40 @@ class MemoryStudioTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 export_graph(None, Path(tmp) / 'empty.json')
             self.assertFalse((Path(tmp) / 'empty.json').exists())
+
+
+    def test_catalog_explicit_save_and_exact_history(self):
+        from archsonde.core.project_catalog import history, load
+        from archsonde.core.workspace import workspace_graph
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / 'project'
+            root.mkdir()
+            db = Path(tmp) / 'catalog.sqlite3'
+            (root / 'Main.kt').write_text('class Main', encoding='utf-8')
+            first = analyze_graph(root, 'inventory')
+            self.assertFalse(db.exists())
+            a = save_catalog_graph(db, 'launcher', first)
+            self.assertTrue(a['inserted'])
+            self.assertFalse(save_catalog_graph(db, 'launcher', first)['inserted'])
+            (root / 'Other.java').write_text('class Other {}', encoding='utf-8')
+            second = analyze_graph(root, 'inventory')
+            b = save_catalog_graph(db, 'launcher', second)
+            self.assertNotEqual(a['snapshot'], b['snapshot'])
+            self.assertEqual(len(history(db, 'launcher')['items']), 2)
+            old, _ = load(db, 'launcher', a['snapshot'])
+            self.assertEqual(old['projects'][0]['graph'], first)
+            displayed = analyze_graph(db, 'catalog', 'launcher', a['snapshot'])
+            self.assertEqual(displayed, workspace_graph(old))
+            self.assertEqual(load(db, 'launcher')[1], b['snapshot'])
+            with self.assertRaises(ValueError):
+                save_catalog_graph(db, 'nested', displayed)
+            with self.assertRaises(ValueError):
+                save_catalog_graph(db, 'bad name', first)
+            self.assertEqual(len(history(db)['items']), 1)
+
+    def test_catalog_rejects_demo_before_creating_database(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            db = Path(tmp) / 'not-created.sqlite3'
+            with self.assertRaises(ValueError):
+                save_catalog_graph(db, 'demo', analyze_graph('', 'demo'))
+            self.assertFalse(db.exists())

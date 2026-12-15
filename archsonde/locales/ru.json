@@ -831,6 +831,7 @@
     "qt_catalog_next": "Следующая страница",
     "qt_catalog_count": "Снимков: {count}, смещение: {offset}",
     "qt_catalog_saved": "Снимок сохранён",
-    "qt_catalog_path_required": "Укажите путь к базе снимков"
+    "qt_catalog_path_required": "Укажите путь к базе снимков",
+    "qt_catalog_save_confirm": "Добавить текущий граф в историю «{name}»? Снимки с тем же именем образуют одну историю."
   }
 }

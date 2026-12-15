@@ -831,6 +831,7 @@
     "qt_catalog_next": "Next page",
     "qt_catalog_count": "Snapshots: {count}, offset: {offset}",
     "qt_catalog_saved": "Snapshot saved",
-    "qt_catalog_path_required": "Select a snapshot database path"
+    "qt_catalog_path_required": "Select a snapshot database path",
+    "qt_catalog_save_confirm": "Append the current graph to history '{name}'? Snapshots with the same name share one history."
   }
 }
