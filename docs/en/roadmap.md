@@ -2,28 +2,44 @@
 
 No dates or compatibility claims until validated. Keep Russian counterpart in sync.
 
-## Active priorities — 2026-12-14
+## Current status — 2026-12-15
 
-Implementation and acceptance are separate. The following is the current queue; historical entries below are retained as evidence.
+**Working branch: `dev`.** Developer Preview; implementation is not acceptance. This summary and the queue below are authoritative. Entries after Development history record earlier checkpoints and may contain superseded OPEN/next statements. Keep Russian version in sync.
 
-| Stage | State | Remaining |
+### Checkpoints and acceptance
+
+| Area | Implemented / verified | Outstanding acceptance |
 |---|---|---|
-| E01 workspace contracts | Implemented, acceptance open | Real mixed-project snapshots |
-| E02 manifest | Implemented, acceptance open | Effective merged variants |
-| E03 Intent | Partial | Constants, receiver provenance, object flow, deep links |
-| E04 providers / services / IPC | In progress, acceptance open | Nested Bundle, Parcelable, Messenger, AIDL, dynamic routes |
-| E05 HTTP | Planned | Client and server contracts, privacy |
-| E06 cross-project chains | Partial | End-to-end real app acceptance |
-| E07/E08 agents | Partial | 16 read-only MCP tools, 8 skills; host/client acceptance and expanded capabilities |
-| GIT-H history | In progress | File ancestry implemented; rename, all refs, diff, blame and revision architecture |
-| E09 runtime | Planned | Opt-in device evidence |
-| A03–A06 architecture analytics | Planned | Impact, grouping, metrics, violations |
-| UX-R redesign | Planned | Review workflows and agree concept before implementation |
-| S01–S05 screen map | S01 implemented, acceptance open | Activity/Fragment, runtime, screenshots, layers, Leanback/Compose |
-| P01–P05 persistent knowledge | P01 and first P02 layer implemented | Profiles, incremental analysis, attachments, project dashboard |
+| Kotlin FIR/K2 | Pinned 2.2.20: user 25/25 at `d553600` (JDK 17, 178.896 s); K2→JAR 15/15 at `a9ad8d7` | Repeat gate after local transactions; real classpath, AGP and mixed projects |
+| I18N / startup | 10/10 at `6a9c512`; user created both XDG launchers and opened legacy Tk | Qt/KDE, Windows/macOS; launch Qt via shortcut |
+| Qt Studio UX-R1–R4 | Single window, RAM graph, Gradle/Java/K2 merge, profiles, SQLite snapshots, Git tab; isolated checks | Full UI/integration suite; remaining operation migration and CLI parity |
+| UX-R5 / screens | S01 XML, Navigation and S02 static candidates; dedicated tab and CLI projection; 6/6 isolated projection checks | Real projects, visual acceptance, K2 repeat; runtime and screenshots not implemented |
 
+### Active queue (priority order)
 
-## Current JVM-01 status (2026-12-13)
+| Stage | State | Next work / criterion |
+|---|---|---|
+| QA-01 | Open | Full Python suite, actual Qt/KDE smoke, K2 25+ with no skips; real Android project and coverage report |
+| UX-R5 / S02/S05 | In progress | Screen selection and deep branches, source context actions; S03/S04 runtime tree, screenshots and layers |
+| E04 | In progress | Nested Bundle, Parcelable, Messenger/AIDL; static request/reply types and direction partially implemented |
+| P03 | Planned | Changed file/module/dependency invalidation, selective rebuild with full fallback |
+| UX-R6 / E09 / LOG-01 | Partial | Embedded ADB/scrcpy, log import/filtering, opt-in runtime evidence; static map is not a trace |
+| UX-R7 / E07–E08 | Partial | CLI, read-only MCP and 8 specialist skills plus entry point; integrated skills manager and client acceptance |
+| UX-R8 | Planned | Agreed redesign, accessibility, mouse control, usable project structure; Windows/macOS |
+| UX-R3/P02/P05 | Partial | Profiles and SQLite catalog available; multi-project editing, Qt classpath, repo identity and project cards |
+| UX-R4/GIT-H | Partial | File/branch history, renames, diff/blame, commit files, compatible snapshot comparison; Qt direct navigation, automated revision snapshots, unified diff |
+| JVM-01 / B0–B2 / C1 | Partial | Gradle declarations/variants, classpath import, Java/Kotlin/JVM/DEX, JNI, mapping, comparison; real artifacts, exact links and provenance |
+| E01–E03/E06 | Partial | Workspace, manifests, Intent and end-to-end relations; real mixed projects, effective variants and object flow |
+| E05 / A03–A06 | Planned | HTTP contracts, impact, metrics, grouping and violations |
+| P04 | Planned | Revision-scoped screenshots, logs, notes and agent research |
+| R1–R3/A1 | Partial | HTTPS GitHub/GitLab tree and explicit clone; lazy blobs, SSH/partial cache, auth/CA/VPN, remote worker |
+| P1/P2 / Mobile / languages | Planned / prototypes | Method/Network Playground, Android ADB companion, plugins and other semantic language adapters |
+
+Rules: no automatic graph persistence; separate analysis and export. Each new workflow requires CLI/GUI parity and relevant skill updates. Keep static, candidate and runtime evidence distinct. Legacy Tk stays until migration. No Gradle/device/network execution without explicit permission. Git history is not rewritten.
+
+## Development history (historical checkpoints)
+
+### Earlier JVM-01 checkpoints (2026-12-13)
 
 - [x] Pinned Kotlin K2 2.2.20 semantic acceptance: 14/14 on Linux/JDK 17 at `52ecddc62287b66f6838986720a06935d2a63631`.
 - [x] Stable pinned adapter: 14/14 repeated acceptance after the shadowing fix at `dfc1eb37fdf243ccea647d817a8b3922403d08f5` (Linux/JDK 17, 63.757 s). Explicit selection and legacy identifiers retained.
@@ -428,3 +444,6 @@ Configure path/analyzer/JDK/Kotlin on Architecture, then Projects → name → S
 
 ### UX-R4 — Git tab (preview)
 In the same window select Git → repository root (or Use current project) → operation. History: one revision, all local branches or first-parent renames. Commit files: explicit merge parent number. Diff: BEFORE/AFTER, path and optional old path. Blame: path and ref. Revision comparison: two compatible JSON snapshots and their selected Git revisions; unified not supported yet, provenance not verified. Separate WebEngine view and RAM slot retain the architecture map during Git requests. Repeat Git request and explicit JSON/HTML export; diff/blame contain private text and require export confirmation. No checkout/fetch/build/autosave. Legacy Tk retains three-pane direct navigation; Qt context actions and automated revision snapshot preparation remain OPEN. Qt/KDE and integration acceptance OPEN. Next UX-R5 — screen architecture.
+
+### UX-R5 / S05 — static screen tab
+Screens tab projects the current graph, retaining XML/Activity/Fragment/Navigation/transactions, existing links and class/method/module context. No new graph facts or runtime claims. Independent RAM slot; new architecture invalidates the screen report. CLI `graph studio GRAPH --screens` and legacy Studio form. Fixed `fir_local_transaction_chain` owner attribution in merge. Projection 6/6 on exact blob; integration/Qt and K2 OPEN. Next: screen selection, context actions, E04 and P03.

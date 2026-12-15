@@ -497,3 +497,6 @@ Isolated Python probe using exact `memory_studio.py` blob `437f775e47ade59e31258
 
 ### UX-R4 — Qt Git tab
 Isolated Python 3.13.5 test of exact `git_studio.py` blob `b54820707d65d4abae5f70c236ac23f9df4b24e6`: 6/6 PASS with mocked integrations (3 history scopes, parent, diff/blame content, two JSON paths, invalid requests). Added `python3 -m unittest tests.ui.test_git_studio tests.ui.test_memory_studio -v` covering actual temporary Git, renderers and two report URL isolation. These integration tests not run: checkout DNS unavailable. Actual Qt/KDE also OPEN (PySide6 absent). CLI/MCP unchanged.
+
+### UX-R5 — static screen projection
+Local Python probe on exact Git blob `screen_map.py` `5cf7aedeef0f51f4778dd6edb580280301d11abc`: 6/6 PASS (unchanged input, original edges, 40 nested nodes, include cycle, empty/invalid graph, workspace metadata, initial focus). Added `tests.core.test_screen_map`, local FIR attribution regression and RAM slot invalidation. Checkout DNS unavailable; full suite/Qt/KDE/K2 not run. 40 nodes test projection, not rendering 40 levels; current visual depth limit is 32.

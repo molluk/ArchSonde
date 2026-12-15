@@ -68,3 +68,23 @@ class AttributedTests(unittest.TestCase):
         g['nodes'][5]['android_screen_symbol_evidence']='javac_exact_screen_call'
         r=attach_attributed_screens(g)
         self.assertFalse(any(e['kind']=='candidate_screen_fragment_class' for e in r['edges']))
+
+
+    def test_local_fir_transaction_owner(self):
+        g = fixture()
+        for n in g['nodes']:
+            if n.get('source_analysis') == 'java_source':
+                n['source_analysis'] = 'kotlin_source'
+            if n.get('semantic_analysis') == 'java_source':
+                n['semantic_analysis'] = 'kotlin_source'
+        g['components'][0]['analysis'] = 'kotlin_source'
+        g['nodes'].append(dict(id='tx', kind='android_fragment_transaction',
+                               path=g['nodes'][2]['path'], source_analysis='kotlin_source',
+                               line=7, offset=42, android_screen_symbol_evidence='fir_local_transaction_chain'))
+        g['edges'].append(dict(source='method', target='tx', kind='contains'))
+        r = attach_attributed_screens(g)
+        self.assertTrue(any(e['source']=='owner' and e['target']=='tx'
+                            and e['kind']=='candidate_screen_use_owner' for e in r['edges']))
+        g['components'][0]['compiler_clean'] = False
+        self.assertFalse(any(e['target']=='tx' and e['kind']=='candidate_screen_use_owner'
+                             for e in attach_attributed_screens(g)['edges']))

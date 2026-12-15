@@ -180,3 +180,15 @@ class MemoryStudioTests(unittest.TestCase):
         self.assertEqual(architecture.get(a), b'architecture')
         with self.assertRaises(ValueError):
             MemoryReport('unexpected')
+
+
+    def test_screen_slot_invalidation_never_reuses_url(self):
+        r = MemoryReport('screens')
+        first = r.replace(b'old screens')
+        r.clear()
+        self.assertEqual(r.url, '')
+        self.assertIsNone(r.get(first))
+        second = r.replace(b'new screens')
+        self.assertNotEqual(first, second)
+        self.assertIsNone(r.get(first))
+        self.assertEqual(r.get(second), b'new screens')
