@@ -6,7 +6,7 @@ import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
-from archsonde.jvm.kotlin_runner import run_k2_helper
+from archsonde.jvm.kotlin_runner import compile_k2_helper, run_k2_helper
 
 
 @unittest.skipUnless(shutil.which('java') and shutil.which('javac'), 'JDK required')
@@ -57,3 +57,15 @@ class KotlinRunnerTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'selected JDK'):
                 self.run_helper('class Example {}')
             run.assert_not_called()
+
+    def test_compile_only_does_not_launch(self):
+        self.helper.write_text('class Example { public static void main(String[] args) { throw new AssertionError(); } }', encoding='utf-8')
+        compile_k2_helper(self.java,[self.root],self.helper)
+        self.assertFalse(self.output.exists())
+        self.assertFalse((self.work/'helper-classes').exists())
+        self.assertEqual(list(self.root.glob('*.class')), [])
+
+    def test_compile_only_reports_failure(self):
+        self.helper.write_text('class Example { MissingType field; }', encoding='utf-8')
+        with self.assertRaisesRegex(ValueError,r'(?s)compilation failed.*MissingType'):
+            compile_k2_helper(self.java,[self.root],self.helper)

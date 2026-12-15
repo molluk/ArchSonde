@@ -25,11 +25,13 @@ def run_gate(suite, stream):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('kotlin_home', type=Path)
+    parser.add_argument('--compile-only', action='store_true', help='Only check the shipped K2 helper; not full acceptance')
     args = parser.parse_args(argv)
     from archsonde.jvm.kotlin_toolchain import require_k2
+    from archsonde.jvm.kotlin_runner import compile_k2_helper
     try:
         home = args.kotlin_home.resolve(strict=True)
-        require_k2(home)
+        jars = require_k2(home)
         executable = shutil.which('java')
         if executable is None:
             raise ValueError('JDK 17+ required on PATH')
@@ -40,6 +42,16 @@ def main(argv=None):
         print(f'K2 preflight: FAIL: {exc}', file=sys.stderr)
         return 2
     print(f'K2 preflight: PASS; Kotlin home={home}; Java={java}', file=sys.stderr)
+    helper = Path(__file__).resolve().parents[2] / 'archsonde/jvm/KotlinK2Graph.java'
+    try:
+        compile_k2_helper(java, jars, helper)
+    except (OSError, ValueError, RuntimeError) as exc:
+        print(f'K2 helper compilation: FAIL: {exc}', file=sys.stderr)
+        return 2
+    print('K2 helper compilation: PASS', file=sys.stderr)
+    if args.compile_only:
+        print('K2 acceptance: NOT RUN (--compile-only)', file=sys.stderr)
+        return 0
     # The suite evaluates its opt-in condition at import time.
     os.environ['ARCHSONDE_K2_HOME'] = str(home)
     suite = unittest.defaultTestLoader.loadTestsFromName('tests.jvm.test_k2_preview.K2PreviewAcceptanceTests')

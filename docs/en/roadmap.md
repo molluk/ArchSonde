@@ -400,3 +400,5 @@ Near-term queue: S02 semantic resource identity/navigation → E04 nested Bundle
 - S02 Kotlin direct transaction chains implemented in FIR/K2 adapters; manager Java getter/synthetic property identity, this evidence, begin/ordered operations/commit correlation, shared Studio graph. FIR reduced probe passed; K2/full checkout acceptance OPEN. K2 gate includes screen and chain tests (minimum 25; no skips). Next bounded local transaction flow, E04 nested Bundle, P03.
 
 - S02 bounded Java local transaction flow implemented: fresh beginTransaction, same local symbol (final/var/ordinary declaration), consecutive standalone known operations through commit, separate source ranges and evidence, existing Studio grouping. Reject intervening statements/aliases/reassignment/branches and complex arguments. Reduced javac probe passed; full integration OPEN. K2 gate unchanged (25); next Kotlin locals, E04 nested Bundle, P03.
+
+- K2 regression: user 25/25 errors at helper compilation; v2.2.20 ABI corrections and compile-first gate implemented. Acceptance OPEN until local rerun, minimum 25 tests with no skips. `--compile-only` is compilation smoke check only.

@@ -254,7 +254,7 @@ class KotlinK2Graph {
     // Only source properties with an immutable, nondelegated direct object initializer.
     static FirAnonymousObject anonymousConnection(FirVariableSymbol<?> variable) {
         if (!(variable.getFir() instanceof FirProperty property) || !real(property)
-                || !property.isVal() || property.isLocal() || property.getDelegate()!=null
+                || !property.isVal() || property.getSymbol().isLocal() || property.getDelegate()!=null
                 || property.getReceiverParameter()!=null || property.getStatus().getModality()!=Modality.FINAL
                 || property.getStatus().isExpect() || property.getStatus().isExternal()
                 || property.getGetter()==null || property.getGetter().getBody()!=null || real(property.getGetter())
@@ -471,14 +471,18 @@ class KotlinK2Graph {
     }
 
     static FirBasedSymbol<?> thisSymbol(FirExpression expression) {
-        return expression instanceof FirThisReceiverExpression receiver
-                ? receiver.getCalleeReference().getBoundSymbol() : null;
+        // Kotlin 2.2.20 binds this to a receiver parameter, not directly to a class.
+        // Extension/context receivers must not be mistaken for a class dispatch receiver.
+        if (expression instanceof FirThisReceiverExpression receiver
+                && receiver.getCalleeReference().getBoundSymbol() instanceof org.jetbrains.kotlin.fir.symbols.impl.FirReceiverParameterSymbol parameter
+                && parameter.getContainingDeclarationSymbol() instanceof FirRegularClassSymbol owner) return owner;
+        return null;
     }
     static void connectionScope(FirFunctionCall call,FirPropertyAccessExpression access,
                                 FirVariableSymbol<?> variable,Body body,int offset,String op,
                                 Map<FirBasedSymbol<?>,String> ids) {
         if (!(variable.getFir() instanceof FirProperty property) || !real(property)
-                || !property.isVal() || property.isLocal() || property.getDelegate()!=null
+                || !property.isVal() || property.getSymbol().isLocal() || property.getDelegate()!=null
                 || property.getReceiverParameter()!=null || property.getStatus().getModality()!=Modality.FINAL
                 || property.getStatus().isExpect() || property.getStatus().isExternal()
                 || property.getGetter()==null || property.getGetter().getBody()!=null || real(property.getGetter())
@@ -486,7 +490,7 @@ class KotlinK2Graph {
         var current=thisSymbol(call.getDispatchReceiver());
         if (!(current instanceof FirRegularClassSymbol owner) || current!=thisSymbol(access.getDispatchReceiver())
                 || owner.getClassId().isLocal() || !owner.getClassId().equals(body.function().getSymbol().getCallableId().getClassId())
-                || !owner.getClassId().equals(variable.getCallableId().getClassId())
+                || variable.getCallableId()==null || !owner.getClassId().equals(variable.getCallableId().getClassId())
                 || !owner.getFir().getDeclarations().contains(property) || !ids.containsKey(owner)) return;
         emit("connection_scope",body.id(),ids.get(owner),body.path(),line(body.file(),offset),
                 Integer.toString(offset),op,Integer.toString(property.getSource().getStartOffset()));
@@ -523,7 +527,7 @@ class KotlinK2Graph {
             if (!(access.getCalleeReference() instanceof FirResolvedNamedReference ref)
                     || !(ref.getResolvedSymbol() instanceof FirVariableSymbol<?> variable)
                     || !(variable.getFir() instanceof FirProperty property) || !real(property)
-                    || !property.isVal() || property.isLocal() || property.getDelegate()!=null
+                    || !property.isVal() || property.getSymbol().isLocal() || property.getDelegate()!=null
                     || property.getReceiverParameter()!=null || property.getStatus().getModality()!=Modality.FINAL
                     || property.getStatus().isExpect() || property.getStatus().isExternal()
                     || property.getGetter()==null || property.getGetter().getBody()!=null || real(property.getGetter())
@@ -599,7 +603,7 @@ class KotlinK2Graph {
     static String parcelToken(FirExpression expr) {
         if (binderReference(expr) instanceof FirVariableSymbol<?> v) {
             if (!(v.getFir() instanceof FirProperty p) || !real(p) || !p.getStatus().isConst()
-                    || p.getSymbol().getCallableId().getClassId()!=null || p.getInitializer()==null)return "";
+                    || p.getSymbol().getCallableId()==null || p.getSymbol().getCallableId().getClassId()!=null || p.getInitializer()==null)return "";
             expr=p.getInitializer();
         }
         return expr instanceof FirLiteralExpression literal && real(literal) && literal.getValue() instanceof String s
@@ -610,7 +614,7 @@ class KotlinK2Graph {
         var symbol=binderReference(expr);
         if(symbol instanceof FirValueParameterSymbol)return true;
         return symbol instanceof FirVariableSymbol<?> v && v.getFir() instanceof FirProperty p
-                && p.isLocal() && p.isVal() && p.getDelegate()==null && real(p);
+                && p.getSymbol().isLocal() && p.isVal() && p.getDelegate()==null && real(p);
     }
     // Java String[] maps to flexible Array<String!> .. Array<out String!>? in FIR.
     // Keep this check Parcel-specific; generic connection matching remains unchanged.
@@ -662,7 +666,7 @@ class KotlinK2Graph {
         return "bundle["+String.join(";",parts)+"]";
     }
     static FirProperty bundleLocal(FirStatement stmt) {
-        if(!(stmt instanceof FirProperty p) || !p.isLocal() || !p.isVal()
+        if(!(stmt instanceof FirProperty p) || !p.getSymbol().isLocal() || !p.isVal()
                 || p.getDelegate()!=null || !real(p)
                 || !connectionType(p.getSymbol().getResolvedReturnType()).equals("android/os/Bundle"))return null;
         return p;
@@ -670,7 +674,7 @@ class KotlinK2Graph {
     static String bundleKey(FirExpression expr) {
         if(binderReference(expr) instanceof FirVariableSymbol<?> v) {
             if(!(v.getFir() instanceof FirProperty p) || !real(p) || !p.getStatus().isConst()
-                    || p.getSymbol().getCallableId().getClassId()!=null || p.getInitializer()==null)return "";
+                    || p.getSymbol().getCallableId()==null || p.getSymbol().getCallableId().getClassId()!=null || p.getInitializer()==null)return "";
             expr=p.getInitializer();
         }
         return expr instanceof FirLiteralExpression literal && real(literal) && literal.getValue() instanceof String s
@@ -754,7 +758,7 @@ class KotlinK2Graph {
     record ParcelExchange(ParcelShape request,String reply) {}
     static FirProperty freshParcel(FirExpression expr) {
         if(!(binderReference(expr) instanceof FirVariableSymbol<?> slot) || !(slot.getFir() instanceof FirProperty p)
-                || !p.isLocal() || !p.isVal() || p.getDelegate()!=null || !real(p)
+                || !p.getSymbol().isLocal() || !p.isVal() || p.getDelegate()!=null || !real(p)
                 || !connectionType(slot.getResolvedReturnType()).equals("android/os/Parcel")
                 || !(p.getInitializer() instanceof FirFunctionCall obtain))return null;
         var factory=parcelApi(obtain);
@@ -770,7 +774,7 @@ class KotlinK2Graph {
     }
     static String replySequence(List<String> ops){return ops.isEmpty()?"-":String.join(",",ops);}
     static FirExpression parcelReadExpression(FirStatement stmt) {
-        if(stmt instanceof FirProperty p && p.isLocal() && p.isVal() && p.getDelegate()==null && real(p))return p.getInitializer();
+        if(stmt instanceof FirProperty p && p.getSymbol().isLocal() && p.isVal() && p.getDelegate()==null && real(p))return p.getInitializer();
         if(stmt instanceof FirFunctionCall call)return call;
         return null;
     }
@@ -824,7 +828,7 @@ class KotlinK2Graph {
                 || !real(flags) || !(flags.getValue() instanceof Number n) || (n.longValue()!=0 && n.longValue()!=1))return null;
         var code=args.get(0);
         if(!(code instanceof FirLiteralExpression) && !(binderReference(code) instanceof FirVariableSymbol<?> v
-                && v.getFir() instanceof FirProperty p && p.getStatus().isConst() && v.getCallableId().getClassId()==null))return null;
+                && v.getFir() instanceof FirProperty p && p.getStatus().isConst() && v.getCallableId()!=null && v.getCallableId().getClassId()==null))return null;
         var data=freshParcel(args.get(1));if(data==null)return null;
         boolean noReply=args.get(2) instanceof FirLiteralExpression literal && real(literal) && literal.getValue()==null;
         var reply=noReply?null:freshParcel(args.get(2));
@@ -989,7 +993,7 @@ class KotlinK2Graph {
         } else {
             mode="direct_cast";
             if (binderReference(receiver) instanceof FirVariableSymbol<?> v) {
-                if (!(v.getFir() instanceof FirProperty property) || !property.isLocal() || !property.isVal()
+                if (!(v.getFir() instanceof FirProperty property) || !property.getSymbol().isLocal() || !property.isVal()
                         || property.getDelegate()!=null || property.getInitializer()==null || !real(property)
                         || !body.function().getBody().getStatements().contains(property)) return;
                 receiver=property.getInitializer();mode="final_local_cast";
@@ -998,7 +1002,7 @@ class KotlinK2Graph {
                     || c.getArgumentList().getArguments().size()!=1
                     || binderCastArgument(c.getArgumentList().getArguments().get(0))!=parameter
                     || !(c.getConversionTypeRef() instanceof FirResolvedTypeRef type)
-                    || !connectionType(type.getType()).equals(ownerId.asString())) return;
+                    || !connectionType(type.getConeType()).equals(ownerId.asString())) return;
             var provider=FirSymbolProviderKt.getSymbolProvider(body.function().getModuleData().getSession());
             if (!(provider.getClassLikeSymbolByClassId(ownerId) instanceof FirRegularClassSymbol owner)
                     || owner.getClassKind()!=ClassKind.CLASS || !ids.containsKey(owner)
@@ -1137,7 +1141,7 @@ class KotlinK2Graph {
                                     var symbol = ref.getResolvedSymbol();
                                     target = ids.getOrDefault(symbol,"");
                                     if (!target.isEmpty()) status=clean?"resolved":"inferred";
-                                    else if (symbol instanceof FirCallableSymbol<?> callable) {
+                                    else if (symbol instanceof FirCallableSymbol<?> callable && callable.getCallableId()!=null) {
                                         label=callable.getCallableId().asSingleFqName().asString();
                                         status="unindexed_target";
                                     }
