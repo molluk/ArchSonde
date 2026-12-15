@@ -773,6 +773,9 @@
     "git_workspace_load": "Load history",
     "git_workspace_commit": "Open commit",
     "git_workspace_files": "Load files",
-    "git_workspace_diff": "Show diff"
+    "git_workspace_diff": "Show diff",
+    "gui_tk_import_failed": "Could not import Tkinter (check Python/Tk system dependencies)",
+    "gui_tk_init_failed": "Could not create a Tk window (check the graphical session and Tcl/Tk)",
+    "gui_tk_probe": "To diagnose, run python3 -m tkinter in the current graphical session"
   }
 }

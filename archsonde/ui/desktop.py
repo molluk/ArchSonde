@@ -110,9 +110,14 @@ def launch(tr, language, fallback, locale_dir=None, languages=()):
     try:
         import tkinter as tk
         from tkinter import ttk, filedialog, messagebox
+    except (ImportError, OSError) as exc:
+        raise ValueError(tr('gui_tk_import_failed') + f": {type(exc).__name__}: {exc}. "
+                         + tr('gui_tk_probe')) from exc
+    try:
         root = tk.Tk()
-    except Exception as exc:
-        raise ValueError(tr('gui_unavailable')) from exc
+    except (tk.TclError, OSError, RuntimeError) as exc:
+        raise ValueError(tr('gui_tk_init_failed') + f": {type(exc).__name__}: {exc}. "
+                         + tr('gui_tk_probe')) from exc
     root.title('ArchSonde — ' + tr('gui_title'))
     root.geometry('1080x760')
     root.minsize(720, 540)

@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Проверки соответствия настольных форм реальным аргументам CLI."""
 from pathlib import Path
+import sys
+from types import ModuleType
 import unittest
 from unittest.mock import patch
 from archsonde.cli.commands import COMMANDS, build_parser, parse_args
@@ -724,3 +726,22 @@ class KotlinPreflightGuiTests(unittest.TestCase):
         self.assertEqual(args.class_dir,[Path('class dir')])
         args=parse_args(parser,argv_for(by_id['catalog-run'],{'catalog':'local db.sqlite3','name':'demo','project_id':'app','--trust-profile':True}))
         self.assertTrue(args.trust_profile)
+
+
+    def test_tk_import_failure_preserves_cause(self):
+        with patch.dict(sys.modules, {'tkinter': None}):
+            with self.assertRaisesRegex(ValueError, 'gui_tk_import_failed: ModuleNotFoundError.*tkinter.*gui_tk_probe'):
+                launch(str, 'en', 'en')
+
+    def test_tk_window_failure_preserves_cause(self):
+        fake = ModuleType('tkinter')
+        class TclError(Exception):
+            pass
+        fake.TclError = TclError
+        fake.ttk = fake.filedialog = fake.messagebox = object()
+        def fail():
+            raise TclError('no display name and no $DISPLAY environment variable')
+        fake.Tk = fail
+        with patch.dict(sys.modules, {'tkinter': fake}):
+            with self.assertRaisesRegex(ValueError, r'gui_tk_init_failed: TclError.*DISPLAY.*gui_tk_probe'):
+                launch(str, 'ru', 'en')

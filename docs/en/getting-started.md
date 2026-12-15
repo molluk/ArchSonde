@@ -490,3 +490,5 @@ Switch to Network or 3D network. Wheel zooms at the pointer, background drag pan
 ## Linux/KDE shortcut
 
 From the checkout: `python3 -m archsonde gui install-shortcut`. Or select the install-shortcut operation in the desktop panel. Creates `io.archsonde.ArchSonde.desktop` in XDG applications and the localized Desktop folder with current Python, working directory and language settings. No sudo, network or automatic launch; reruns update managed entries only. Use `--menu-only` if desktop is disabled. If xdg-user-dir is missing, an existing ~/Desktop is required (or install xdg-user-dirs). KDE may prompt for trust on first launch; trust only the file you generated. Reinstall after moving checkout/venv. To remove, delete the two generated files listed in JSON. Windows/macOS and real KDE acceptance remain open.
+
+If desktop launch fails, run `python3 -m tkinter` in the graphical session. On Arch/CachyOS, `tk` is an optional Python dependency (`sudo pacman -S --needed tk` if absent). The CLI now distinguishes a failed Tkinter import from a failed Tk window creation and reports the underlying exception. Offline `graph demo` and `graph explore` do not require Tk.

@@ -773,6 +773,9 @@
     "git_workspace_load": "Загрузить историю",
     "git_workspace_commit": "Открыть коммит",
     "git_workspace_files": "Загрузить файлы",
-    "git_workspace_diff": "Показать diff"
+    "git_workspace_diff": "Показать diff",
+    "gui_tk_import_failed": "Не удалось загрузить Tkinter (проверьте системные зависимости Python/Tk)",
+    "gui_tk_init_failed": "Не удалось создать окно Tk (проверьте графическую сессию и Tcl/Tk)",
+    "gui_tk_probe": "Для диагностики выполните python3 -m tkinter в текущей графической сессии"
   }
 }
