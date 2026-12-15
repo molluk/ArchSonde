@@ -5,3 +5,7 @@ Install the whole selected skill directory (SKILL.md plus references) through th
 ## Русский
 
 `architecture-analysis` — точка входа. Выберите профильную специализацию под задачу и загрузите её каталог целиком, включая `references`. Каталог `catalog.json` сопоставляет скиллы с существующими MCP-инструментами. Не загружайте все скиллы без необходимости. Подключение и проверка на хосте агента выполняются отдельно, без автоматической установки.
+
+The Qt Studio preview keeps quick analysis results only in session memory by default. Agent CLI/MCP still operates on explicitly saved snapshots; do not assume access to an unsaved GUI session. CLI commands and read-only skill contracts are unchanged.
+
+Qt Studio по умолчанию хранит быстрый анализ в памяти сессии. CLI/MCP агентов по-прежнему работает с явно сохранёнными снимками; не предполагайте доступ к несохранённой GUI-сессии.

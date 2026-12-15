@@ -6,9 +6,9 @@ import sys
 from archsonde.ui.memory_studio import MemoryReport, SCHEME, analyze
 
 
-def launch(tr, language, fallback, locale_dir=None, languages=()):
+def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=None):
     try:
-        from PySide6.QtCore import QByteArray, QBuffer, QIODevice, QThread, QUrl, Signal
+        from PySide6.QtCore import QByteArray, QBuffer, QIODevice, QThread, QUrl, Signal, Qt, QTimer
         from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
                                        QLabel, QLineEdit, QComboBox, QPushButton, QFileDialog,
                                        QMessageBox, QStackedWidget, QProgressBar)
@@ -74,12 +74,13 @@ def launch(tr, language, fallback, locale_dir=None, languages=()):
     class Window(QMainWindow):
         def __init__(self):
             super().__init__()
+            self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
             self.setWindowTitle('ArchSonde — Studio')
             self.resize(1500, 950)
             self.setMinimumSize(820, 540)
             self.report = MemoryReport()
             self.worker = None
-            self.profile = QWebEngineProfile(self)  # off-the-record, no persistent browser profile
+            self.profile = QWebEngineProfile(app)  # outlives the window/page; off-the-record
             self.profile.setHttpCacheType(QWebEngineProfile.HttpCacheType.MemoryHttpCache)
             self.profile.setPersistentCookiesPolicy(QWebEngineProfile.PersistentCookiesPolicy.NoPersistentCookies)
             self.handler = Handler(self.report, self.profile)
@@ -231,4 +232,6 @@ def launch(tr, language, fallback, locale_dir=None, languages=()):
 
     window = Window()
     window.show()
+    if _on_ready is not None:
+        QTimer.singleShot(0, lambda: _on_ready(window))
     return app.exec()
