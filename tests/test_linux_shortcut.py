@@ -9,10 +9,13 @@ from archsonde.ui import linux_shortcut as shortcut
 
 class LinuxShortcutTests(unittest.TestCase):
     def test_entry_quotes_and_locale(self):
-        text = shortcut.entry(Path('/a b/p%ython'), Path('/a b'), 'ru', 'en', '/a b/locale')
-        self.assertIn('Exec="/a\\sb/p%%ython"\\s"-m"\\s"archsonde"', text)
+        text = shortcut.entry(Path('/a b/python'), Path('/a b'), 'ru', 'en', '/a b/locale%dir')
+        self.assertIn('Exec="/a\\sb/python"\\s"-m"\\s"archsonde"', text)
         self.assertIn('"--lang"\\s"ru"', text)
         self.assertIn('Path=/a\\sb\n', text)
+        self.assertIn('locale%%dir', text)
+        with self.assertRaises(ValueError):
+            shortcut.entry(Path('/a%/python'), Path('/a'), 'ru', 'en')
         self.assertIn('Terminal=false\n', text)
         self.assertIn('Comment[ru]=', text)
         self.assertEqual(shortcut.exec_arg('a"b$c\\d'), '"a\\"b\\$c\\\\d"')

@@ -24,6 +24,9 @@ def exec_arg(text):
 
 
 def entry(python, cwd, language, fallback, locale_dir=None):
+    # Some desktop implementations resolve the executable before expanding %%.
+    if "%" in str(python):
+        raise ValueError("Python executable path contains unsupported percent character")
     args = [str(python), "-m", "archsonde", "--lang", language, "--fallback-lang", fallback]
     if locale_dir is not None:
         args.extend(["--locale-dir", str(Path(locale_dir).resolve())])
@@ -105,6 +108,7 @@ def install_shortcut(language, fallback, locale_dir=None, *, menu_only=False):
     targets = [menu]
     if not menu_only:
         desktop = desktop_directory(home) / NAME
+        check_target(desktop)
         if desktop.resolve() != menu.resolve():
             targets.append(desktop)
     for target in targets:
