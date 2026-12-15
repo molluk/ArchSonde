@@ -92,7 +92,7 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
                 if self.request[1] == 'screens':
                     from archsonde.core.screen_map import screen_projection
                     self.stage.emit('screens')
-                    graph = screen_projection(self.request[2])
+                    graph = screen_projection(self.request[2], self.request[3])
                 elif self.request[1] == 'git':
                     self.stage.emit('git')
                     graph = analyze_git(self.request[0], self.request[2], self.request[3])
@@ -246,6 +246,15 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
             layout.addWidget(hint)
             row = QHBoxLayout()
             layout.addLayout(row)
+            self.screens_filter = QLineEdit()
+            self.screens_filter.setPlaceholderText(tr('qt_screens_filter'))
+            row.addWidget(self.screens_filter, 1)
+            self.screens_choice = QComboBox()
+            self.screens_choice.setMinimumWidth(220)
+            self.screens_choice.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+            row.addWidget(self.screens_choice, 2)
+            self.screens_choice.addItem(tr('qt_screens_all'), None)
+            self.screens_filter.textChanged.connect(self.refresh_screen_choices)
             self.screens_run = QPushButton(tr('qt_screens_run'))
             self.screens_run.setEnabled(False)
             self.screens_run.clicked.connect(self.start_screens)
@@ -274,13 +283,31 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
             self.screens_stack.addWidget(self.screens_view)
             layout.addWidget(self.screens_stack, 1)
 
+        def refresh_screen_choices(self, *_):
+            from archsonde.core.screen_map import screen_entries
+            old = self.screens_choice.currentData()
+            self.screens_choice.clear()
+            self.screens_choice.addItem(tr('qt_screens_all'), None)
+            if self.graph is not None:
+                query = self.screens_filter.text().casefold()
+                rows = [n for n in screen_entries(self.graph)
+                        if query in ' '.join(str(n.get(k, '')) for k in
+                                            ('id', 'name', 'kind', 'path', 'project_id')).casefold()]
+                for n in rows[:200]:
+                    self.screens_choice.addItem(str(n.get('name', n['id'])) + ' · ' +
+                                                str(n.get('path', n['id'])), n['id'])
+                self.screens_choice.setToolTip(tr('qt_screens_matches').format(count=len(rows)))
+                index = self.screens_choice.findData(old)
+                if index >= 0:
+                    self.screens_choice.setCurrentIndex(index)
+
         def start_screens(self):
             if self.graph is not None and self.worker is None:
-                self.start_request((None, 'screens', self.graph))
+                self.start_request((None, 'screens', self.graph, self.screens_choice.currentData()))
 
         def accept_screens(self, graph, result):
             data, nodes, edges, _ = result
-            if not graph['screen_map_count']:
+            if not graph['nodes']:
                 self.screens_status.setText(tr('qt_screens_no_nodes'))
                 self.state.setText(tr('qt_screens_no_nodes'))
                 self.invalidate_screens(tr('qt_screens_no_nodes'))
@@ -735,6 +762,8 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
             self.git_json.setEnabled(not value and self.git_graph is not None)
             self.git_html.setEnabled(not value and bool(self.git_report.data))
             self.screens_run.setEnabled(not value and self.graph is not None)
+            self.screens_filter.setEnabled(not value)
+            self.screens_choice.setEnabled(not value)
             self.screens_export.setEnabled(not value and bool(self.screen_report.data))
             self.catalog_save_button.setEnabled(not value and self.can_save_catalog())
             self.profile_selected()
@@ -816,6 +845,7 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
                 return
             self.show_report(report)
             self.graph = graph
+            self.refresh_screen_choices()
             self.invalidate_screens(tr('qt_screens_refresh'))
             self.last_request = request
             self.tabs.setCurrentWidget(self.architecture_tab)

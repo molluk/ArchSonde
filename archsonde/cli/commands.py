@@ -46,6 +46,7 @@ COMMANDS = (
     ('android-contract-review', 'graph', 'android-contract-review', 'cli_android_contract_review'),
     ('android-provider-requests', 'graph', 'android-provider-requests', 'cli_android_provider_requests'),
     ('studio', 'graph', 'studio', 'cli_studio'),
+    ('screens', 'graph', 'screens', 'cli_screens'),
     ('demo', 'graph', 'demo', 'cli_demo'),
     ('explore', 'graph', 'explore', 'cli_explore'),
     ('workspace-create', 'workspace', 'create', 'cli_workspace_create'),
@@ -105,7 +106,7 @@ class HintParser(argparse.ArgumentParser):
 def arguments(parser, command, tr):
     """Аргументы регистрируются один раз логически и доступны во всех алиасах."""
     add = parser.add_argument
-    if command in {'revision-diff', 'revision-changes', 'commit-files', 'commit-file-list', 'file-blame', 'file-blame-ranges', 'file-diff', 'file-diff-hunks', 'file-history', 'file-commits', 'scan', 'gradle', 'java', 'binary', 'jvm', 'build', 'remote-tree', 'compare', 'neighbors', 'hierarchy', 'audit', 'android-requests', 'android-intent-fields', 'android-dispatches', 'android-contract-review', 'android-provider-requests', 'studio', 'workspace-view', 'workspace-studio', 'logs-analyze', 'logs-studio', 'logs-report', 'mapping', 'kotlin', 'merge', 'classpath', 'jni', 'android-jni', 'capture-build-evidence', 'prepare-build-evidence', 'demo', 'explore'}:
+    if command in {'revision-diff', 'revision-changes', 'commit-files', 'commit-file-list', 'file-blame', 'file-blame-ranges', 'file-diff', 'file-diff-hunks', 'file-history', 'file-commits', 'scan', 'gradle', 'java', 'binary', 'jvm', 'build', 'remote-tree', 'compare', 'neighbors', 'hierarchy', 'audit', 'android-requests', 'android-intent-fields', 'android-dispatches', 'android-contract-review', 'android-provider-requests', 'studio', 'screens', 'workspace-view', 'workspace-studio', 'logs-analyze', 'logs-studio', 'logs-report', 'mapping', 'kotlin', 'merge', 'classpath', 'jni', 'android-jni', 'capture-build-evidence', 'prepare-build-evidence', 'demo', 'explore'}:
         add('--output', type=Path, help=tr('cli_output_file'))
     if command == 'file-commits':
         add('graph',type=Path,help=tr('cli_graph_file'))
@@ -249,6 +250,13 @@ def arguments(parser, command, tr):
         add('graph', type=Path, help=tr('cli_graph_file'))
     if command == 'studio':
         add('--screens', action='store_true', help=tr('cli_studio_screens'))
+        add('--screen-root', help=tr('cli_screen_root'))
+    if command == 'screens':
+        add('graph', type=Path, help=tr('cli_graph_file'))
+        add('--root', help=tr('cli_screen_root'))
+        add('--section', choices=['roots','nodes','edges'], default='roots', help=tr('cli_screen_section'))
+        add('--limit', type=int, default=30, help=tr('cli_limit'))
+        add('--offset', type=int, default=0, help=tr('cli_audit_offset'))
     if command in {'neighbors', 'hierarchy', 'audit'}:
         add('node', help=tr('cli_node'))
     if command == 'android-provider-requests':

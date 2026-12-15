@@ -225,11 +225,15 @@ def main(argv=None) -> int:
             graph = demo_graph() if args.command == 'demo' else explore_graph(args.path, args.analyzer)
             emit_result(render_studio(graph, tr, language), args.output, html=True)
             return 0
+        elif args.command == "screens":
+            from archsonde.core.screen_map import query_screens
+            result = query_screens(load_graph(args.graph), root=args.root, section=args.section,
+                                   limit=args.limit, offset=args.offset)
         elif args.command == "studio":
             graph = load_graph(args.graph)
-            if args.screens:
+            if args.screens or args.screen_root is not None:
                 from archsonde.core.screen_map import screen_projection
-                graph = screen_projection(graph)
+                graph = screen_projection(graph, args.screen_root)
             page = render_studio(graph, tr, language)
             # Записываем UTF-8 без преобразований: CSP проверяет точные байты JS.
             emit_result(page, args.output, html=True)

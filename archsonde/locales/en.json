@@ -864,6 +864,12 @@
     "qt_screens_ready": "Screen map ready; original architecture unchanged",
     "qt_screens_refresh": "Architecture updated. Rebuild the screen map.",
     "qt_stage_screens": "Selecting static screen relations…",
-    "cli_studio_screens": "Show a static screen map from the selected graph"
+    "cli_studio_screens": "Show a static screen map from the selected graph",
+    "qt_screens_filter": "Find screen, class or XML",
+    "qt_screens_all": "All screens",
+    "qt_screens_matches": "Matches: {count}. Up to 200 shown; narrow the search.",
+    "cli_screens": "List screens and relations in a selected static branch",
+    "cli_screen_root": "Exact screen root node ID",
+    "cli_screen_section": "Section: roots, nodes or edges"
   }
 }

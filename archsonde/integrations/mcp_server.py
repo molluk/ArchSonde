@@ -20,8 +20,19 @@ DELTA_META_FIELDS = ('delta_before', 'delta_after', 'delta_analysis', 'delta_bef
                      'delta_before_unknown', 'delta_after_unknown', 'delta_ambiguous_identities',
                      'delta_before_skipped_edges', 'delta_after_skipped_edges')
 DELTA_STATUSES = ('before_only', 'after_only', 'changed', 'context')
-NODE_FIELDS += DELTA_NODE_FIELDS
-EDGE_FIELDS += DELTA_EDGE_FIELDS
+NODE_FIELDS += DELTA_NODE_FIELDS + (
+    'android_layout_resource', 'android_layout_qualifier', 'android_xml_tag', 'android_xml_depth',
+    'android_xml_order', 'android_view_id', 'android_fragment_class', 'android_include_resource',
+    'android_nav_resource', 'android_nav_qualifier', 'android_nav_tag', 'android_nav_id',
+    'android_nav_class', 'android_nav_target', 'android_nav_status', 'android_nav_graph_resource',
+    'android_screen_api', 'android_screen_api_owner', 'android_screen_api_signature',
+    'android_screen_symbol_evidence', 'android_screen_resource_kind', 'android_screen_resource_owner',
+    'android_screen_resource_name', 'android_screen_resource_status', 'android_screen_class_status',
+    'android_screen_owner_status', 'android_screen_fragment_descriptor', 'android_screen_fragment_evidence',
+    'android_tx_begin_end', 'android_tx_commit', 'android_tx_back_stack', 'android_tx_receiver',
+    'android_tx_step_count', 'android_tx_manager_owner', 'android_tx_manager_getter',
+    'end_offset', 'kotlin_class_id', 'kotlin_symbol_evidence', 'kotlin_class_shape')
+EDGE_FIELDS += DELTA_EDGE_FIELDS + ('android_tx_order',)
 CALLS = {'calls', 'candidate_call', 'unresolved_call', 'observed_call'}
 STR = {'type': 'string', 'minLength': 1, 'maxLength': 4096}
 LIMIT = {'type': 'integer', 'minimum': 1, 'maximum': 100, 'default': 30}
@@ -44,6 +55,7 @@ TOOLS = [
     tool('list_android_dispatches', 'List Activity/Service dispatch and unbind candidates, service handler, binding release, cross-method field pairing, server Binder return, client call, transaction code and Parcel request/reply shape candidates and typed connection/callback status. Follow edges via get_neighbors. Not runtime delivery.', {'package': STR, 'project': STR, 'operation': {'type':'string','enum':['all','startActivity','startService','startForegroundService','stopService','bindService','unbindService'],'default':'all'}, 'binder_reply_status': {'type':'string','enum':['all','not_linked','no_transaction_candidates','no_reply_evidence','partial_evidence','not_requested','match_candidates','mismatch_candidates'],'default':'all'}, 'binder_parcel_status': {'type':'string','enum':['all','not_linked','no_transaction_candidates','no_parcel_evidence','partial_evidence','match_candidates','mismatch_candidates'],'default':'all'}, 'binder_transaction_status': {'type':'string','enum':['all','not_linked','unverified_client','no_transaction_calls','no_constant_code','unverified_server','no_case_evidence','unverified_case','ambiguous_case','unmatched_code','budget_exceeded','partial_candidates','transaction_candidates'],'default':'all'}, 'binder_client_status': {'type':'string','enum':['all','not_linked','unverified_callback','ambiguous_callback','no_client_evidence','unverified_call','ambiguous_call','budget_exceeded','client_call_candidates'],'default':'all'}, 'binder_status': {'type':'string','enum':['all','not_linked','unverified_service','no_return_evidence','ambiguous_return','unverified_return','null_return','budget_exceeded','binder_class_candidate'],'default':'all'}, 'field_binding_status': {'type':'string','enum':['all','not_linked','no_scope','unverified_scope','unmatched_field','ambiguous_field','unverified_pair','same_method','type_mismatch','budget_exceeded','field_release_candidate'],'default':'all'}, 'connection_status': {'type':'string','enum':['all','not_linked','unverified_dispatch','no_typed_connection','ambiguous_connection','unverified_type','no_direct_callback','ambiguous_callback','budget_exceeded','callback_candidates','type_candidate'],'default':'all'}, 'binding_status': {'type':'string','enum':['all','not_linked','unverified_dispatch','no_adjacent_bind','ambiguous_bind','unverified_bind','budget_exceeded','release_candidate'],'default':'all'}, 'service_status': {'type':'string','enum':['all','not_linked','unverified_dispatch','unsupported_route','unresolved_service','wrong_component_type','unmatched_class','ambiguous_class','no_direct_handler','ambiguous_handler','budget_exceeded','handler_candidates'],'default':'all'}, 'status': {'type': 'string', 'enum': ['all','lexical_candidate','dispatch_candidate','ambiguous_dispatch','unmatched_dispatch','unverified_steps','budget_exceeded'], 'default': 'all'}, 'limit': LIMIT, 'offset': OFFSET}),
     tool('review_android_dispatch', 'Compare final recorded extras against reachable receiver getter candidates for one dispatch. Missing observations are not defects. Paginate by offset.', {'dispatch': STR, 'limit': LIMIT, 'offset': OFFSET}, ('dispatch',)),
     tool('list_android_provider_requests', 'List candidate ContentResolver requests and manifest authority matches; no URI paths or payloads, access unverified.', {'authority': STR, 'project': STR, 'handler_status': {'type': 'string', 'enum': ['all','not_linked','unverified_provider','unsupported_operation','unmatched_class','ambiguous_class','no_direct_handler','ambiguous_handler','budget_exceeded','handler_candidates'], 'default': 'all'}, 'status': {'type': 'string', 'enum': ['all','not_linked','provider_candidate','unverified_api','unmatched_authority','ambiguous_authority','same_project','budget_exceeded'], 'default': 'all'}, 'limit': LIMIT, 'offset': OFFSET}),
+    tool('list_screen_nodes', 'List selectable screen roots or nodes/edges of a directed static screen branch. Original evidence only; no runtime or source access.', {'root': STR, 'section': {'type':'string','enum':['roots','nodes','edges'],'default':'roots'}, 'limit': LIMIT, 'offset': OFFSET}),
     tool('list_revision_changes', 'Read changes in an explicitly selected revision delta snapshot. Only snapshot evidence; before/after-only does not prove deletion/addition. Follow next_offset. No Git or source access.', {'section': {'type':'string','enum':['nodes','edges'],'default':'nodes'}, 'status': {'type':'string','enum':['all','before_only','after_only','changed','context'],'default':'all'}, 'kind': STR, 'limit': LIMIT, 'offset': OFFSET}),
     tool('list_commit_files', 'List changed file metadata from a selected commit snapshot relative to a real parent. Filter by status or path; at most 10 per page. No source or live Git access.', {'status': {'type':'string','enum':['all','A','M','D','R','T'],'default':'all'}, 'query': STR, 'limit': LIMIT, 'offset': OFFSET}),
     tool('list_file_blame_ranges', 'List line attribution ranges from an explicitly selected Git blame snapshot. Optional exact author and line filter; at most 10 ranges per page, source text never exposed.', {'line': {'type':'integer','minimum':1,'maximum':20000}, 'author': STR, 'limit': LIMIT, 'offset': OFFSET}),
@@ -77,6 +89,9 @@ class SnapshotTools:
                 raise ValueError('Dangling edge')
             self.inc[e['target']].append(e)
             self.out[e['source']].append(e)
+        # Only the allowlisted snapshot metadata is exposed by screen queries.
+        self.screen_graph = dict(schema_version=1, analysis=graph.get('analysis'), revision=graph.get('revision'),
+                                 nodes=list(self.nodes.values()), edges=self.edges)
         self.hash = hashlib.sha256(json.dumps(graph, sort_keys=True, ensure_ascii=True, separators=(',', ':')).encode('ascii')).hexdigest()
         self.meta = dict(analysis=graph.get('analysis'), complete=graph.get('complete'), graph_sha256=self.hash, nodes=len(self.nodes), edges=len(self.edges), kinds=dict(Counter(n.get('kind', 'unknown') for n in self.nodes.values())), diagnostics_count=len(graph.get('diagnostics', [])), cross_language_links=graph.get('cross_language_links'), cross_project_links=graph.get('cross_project_links'), source_set_count=graph.get('source_set_count'), artifact_version_group_count=graph.get('artifact_version_group_count'), android_variant_candidate_count=graph.get('android_variant_candidate_count'), android_variant_dependency_count=graph.get('android_variant_dependency_count'), source_root_replacement_count=graph.get('source_root_replacement_count'), classpath_entry_count=graph.get('classpath_entry_count'), classpath_match_count=graph.get('classpath_match_count'), classpath_unmatched_request_count=graph.get('classpath_unmatched_request_count'), classpath_unmatched_entry_count=graph.get('classpath_unmatched_entry_count'), native_method_count=graph.get('native_method_count'), native_library_count=graph.get('native_library_count'), native_export_count=graph.get('native_export_count'), jni_candidate_count=graph.get('jni_candidate_count'), jni_ambiguous_count=graph.get('jni_ambiguous_count'), jni_unmatched_count=graph.get('jni_unmatched_count'), symbol_artifact_matches=graph.get('symbol_artifact_matches'), symbol_artifact_ambiguous=graph.get('symbol_artifact_ambiguous'), symbol_artifact_unmatched=graph.get('symbol_artifact_unmatched'), symbol_archive_scan_partial=graph.get('symbol_archive_scan_partial'), resolution_artifact_matches=graph.get('resolution_artifact_matches'), resolution_artifact_ambiguous=graph.get('resolution_artifact_ambiguous'), resolution_artifact_unmatched=graph.get('resolution_artifact_unmatched'), resolved_component_count=graph.get('resolved_component_count'), direct_dependency_count=graph.get('direct_dependency_count'), transitive_dependency_count=graph.get('transitive_dependency_count'), dependency_constraint_count=graph.get('dependency_constraint_count'), unresolved_dependency_count=graph.get('unresolved_dependency_count'), source_scope={k: v for k, v in (graph.get('source_scope') or {}).items() if k in {'module', 'variant', 'source_root_count', 'selected_file_count', 'source_scope_verified'} and type(v) in (str, int, bool)})
         self.meta['android_provider_handlers'] = dict(Counter(n.get('android_provider_handler_status','not_linked') for n in self.nodes.values() if n.get('kind') == 'android_provider_request'))
@@ -159,6 +174,17 @@ class SnapshotTools:
         limit, offset = args.get('limit', 30), args.get('offset', 0)
         if name == 'graph_summary':
             return dict(self.meta, report_loaded=self.errors is not None)
+        if name == 'list_screen_nodes':
+            from archsonde.core.screen_map import query_screens
+            result = query_screens(self.screen_graph, root=args.get('root'),
+                                   section=args.get('section','roots'), limit=min(limit, 30), offset=offset)
+            # Reduce a page rather than returning a partially truncated row.
+            while len(result['items']) > 1 and len(json.dumps(result, ensure_ascii=True)) > 100000:
+                result['items'].pop()
+                result['next_offset'] = offset + len(result['items'])
+            if len(json.dumps(result, ensure_ascii=True)) > 100000:
+                raise ValueError('Screen row exceeds result budget')
+            return dict(result, graph_sha256=self.hash)
         if name == 'review_android_dispatch':
             result = review_dispatch(self.nodes, self.out, self.inc, args['dispatch'])
             items = result.pop('items')

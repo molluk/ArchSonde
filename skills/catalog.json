@@ -101,7 +101,8 @@
       "tools": [
         "graph_summary",
         "find_nodes",
-        "get_neighbors"
+        "get_neighbors",
+        "list_screen_nodes"
       ]
     }
   ]
