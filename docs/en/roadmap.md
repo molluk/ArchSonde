@@ -411,3 +411,5 @@ Near-term queue: S02 semantic resource identity/navigation → E04 nested Bundle
 - S02 verification: reduced real FIR 1.9.0 probe passed three expected local chains, eight excluded cases, ordered source ranges and metadata; full K2/Studio gate OPEN.
 
 - GUI-01 / INSTALL-01: explicit Linux/XDG user launcher installation (desktop + menu, current Python and language), shared CLI/Desktop registry, no sudo/network/autostart. Theme icon, reject unrelated entries. KDE acceptance and Windows/macOS remain OPEN. E04 nested Bundle and P03 stay next.
+
+- I18N/GUI-01: fix startup regression at `3c4199a` (camelCase Android attributes and 90 Git translations outside strings in each EN/RU), mandatory shipped catalog and CLI startup/help/demo tests. Actual GUI/KDE acceptance open; E04/P03 unchanged.

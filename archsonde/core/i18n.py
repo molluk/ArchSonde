@@ -9,7 +9,9 @@ import tempfile
 MAX_BYTES = 512 * 1024
 MAX_KEYS = 5000
 CODE = re.compile(r'[a-z]{2,3}(?:-[a-z0-9]{2,8}){0,3}\Z')
-KEY = re.compile(r'[a-z][a-z0-9_.]{0,127}\Z')
+# Studio also uses exact Android XML attribute names (pathPrefix, mimeType).
+# Keep the initial lowercase letter, ASCII alphabet, and length restriction.
+KEY = re.compile(r'[a-z][A-Za-z0-9_.]{0,127}\Z')
 
 
 def unique(pairs):
@@ -60,8 +62,9 @@ class Catalog:
                     self.catalogs[code] = validate(read_json(path), code)
                 except (OSError, ValueError, RecursionError):
                     self.diagnostics.append({'file': path.name, 'reason': 'invalid_locale'})
-        if 'en' not in self.catalogs or 'ru' not in self.catalogs:
-            raise ValueError('Built-in locale missing or invalid')
+        missing = sorted({'en', 'ru'} - self.catalogs.keys())
+        if missing:
+            raise ValueError('Built-in locale missing or invalid: ' + ', '.join(code + '.json' for code in missing))
 
     def text(self, key, language='en', fallback='en'):
         """Выбранный язык -> резервный -> EN -> неизменяемый ключ."""

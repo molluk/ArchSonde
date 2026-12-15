@@ -1,6 +1,9 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Автоматическая проверка загрузки и приоритетов перевода."""
 import json
+import os
+import subprocess
+import sys
 from pathlib import Path
 import tempfile
 import unittest
@@ -69,3 +72,47 @@ class LocaleTests(unittest.TestCase):
         (self.builtin / 'en.json').unlink()
         with self.assertRaises(ValueError):
             self.catalog()
+
+
+    def test_exact_android_attribute_keys(self):
+        self.write(self.builtin, 'ru', {'studio_android_pathPrefix': 'Префикс пути',
+                                       'studio_android_mimeType': 'Тип MIME'})
+        c = self.catalog()
+        self.assertEqual(c.text('studio_android_pathPrefix', 'ru'), 'Префикс пути')
+        self.assertEqual(c.text('studio_android_mimeType', 'ru'), 'Тип MIME')
+        for invalid in ('Upper', 'a b', 'a/b', 'a:prefix', 'a' * 129, 'aЖ'):
+            with self.subTest(key=invalid):
+                self.write(self.external, 'uk', {invalid: 'invalid'})
+                self.assertNotIn('uk', self.catalog().catalogs)
+
+    def test_shipped_catalogs(self):
+        root = Path(__file__).resolve().parents[2]
+        c = Catalog(root / 'archsonde' / 'locales')
+        self.assertEqual(c.diagnostics, [])
+        for language in ('en', 'ru'):
+            for name in ('pathPrefix', 'pathPattern', 'pathAdvancedPattern', 'pathSuffix',
+                         'mimeType', 'schemeSpecificPart'):
+                key = 'studio_android_' + name
+                self.assertIn(key, c.catalogs[language]['strings'])
+                self.assertNotEqual(c.text(key, language), key)
+            for key in ('cli_gui_launch', 'cli_gui_install_shortcut', 'cli_gui_menu_only',
+                        'cli_file_history', 'git_workspace_title', 'diff_title', 'blame_title'):
+                self.assertIn(key, c.catalogs[language]['strings'])
+                self.assertNotEqual(c.text(key, language), key)
+
+    def test_cli_startup_and_demo_with_shipped_catalogs(self):
+        root = Path(__file__).resolve().parents[2]
+        env = {**os.environ, 'ARCHSONDE_CONFIG_DIR': str(self.root / 'config')}
+        for language in ('en', 'ru'):
+            for args in (['--help'], ['gui', 'launch', '--help'],
+                         ['gui', 'install-shortcut', '--help']):
+                with self.subTest(language=language, args=args):
+                    result = subprocess.run([sys.executable, '-m', 'archsonde', '--lang', language, *args],
+                                            cwd=root, env=env, capture_output=True, timeout=30)
+                    self.assertEqual(result.returncode, 0, result.stderr.decode('utf-8', 'replace'))
+            output = self.root / (language + '.html')
+            result = subprocess.run([sys.executable, '-m', 'archsonde', '--lang', language,
+                                     'graph', 'demo', '--output', str(output)],
+                                    cwd=root, env=env, capture_output=True, timeout=30)
+            self.assertEqual(result.returncode, 0, result.stderr.decode('utf-8', 'replace'))
+            self.assertIn('ArchSonde', output.read_text(encoding='utf-8'))

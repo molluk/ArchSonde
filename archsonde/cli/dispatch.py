@@ -65,7 +65,11 @@ def main(argv=None) -> int:
     preliminary, _ = pre.parse_known_args(argv)
     settings = config_dir() / "locale.json"
     preferences = read_preferences(settings)
-    catalog = Catalog(Path(__file__).parent.parent / "locales", preliminary.locale_dir or config_dir() / "locales")
+    try:
+        catalog = Catalog(Path(__file__).parent.parent / "locales", preliminary.locale_dir or config_dir() / "locales")
+    except (OSError, ValueError, RecursionError) as exc:
+        print(f"archsonde: {exc}", file=sys.stderr)
+        return 1
     language = preliminary.lang or preferences.get("language", "en")
     fallback = preliminary.fallback_lang or preferences.get("fallback", "en")
     tr = lambda key: catalog.text(key, language, fallback)
