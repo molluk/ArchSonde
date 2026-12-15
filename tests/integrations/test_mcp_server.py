@@ -104,7 +104,8 @@ class McpTests(unittest.TestCase):
         self.assertEqual([x['id'] for x in r],list(range(6)))
         self.assertEqual(r[0]['error']['code'],-32002)
         self.assertEqual(r[1]['result']['protocolVersion'],PROTOCOL)
-        self.assertEqual(len(r[2]['result']['tools']),16)
+        self.assertEqual(len(r[2]['result']['tools']),18)
+        self.assertIn('list_screen_nodes', {t['name'] for t in r[2]['result']['tools']})
         self.assertEqual(json.loads(r[3]['result']['content'][0]['text'])['nodes'],2)
         self.assertTrue(r[4]['result']['isError'])
 
@@ -367,3 +368,27 @@ class McpTests(unittest.TestCase):
         self.assertEqual(r['git_commit_parent'],'a'*40)
         self.assertEqual(snap.invoke('list_commit_files',{'limit':1})['next_offset'],1)
         self.assertEqual(snap.invoke('graph_summary',{})['git_commit_parents'],['a'*40])
+
+
+    def test_screen_queries_share_evidence_and_filter_private_data(self):
+        from tests.core.test_screen_map import fixture as screen_fixture
+        g = screen_fixture()
+        tx = next(n for n in g['nodes'] if n['id'] == 'tx')
+        tx.update(android_tx_commit='commit', android_screen_symbol_evidence='fir_local_transaction_chain',
+                  private_payload='SECRET')
+        step = next(e for e in g['edges'] if e['kind'] == 'screen_transaction_step')
+        step.update(android_tx_order=1, private_payload='SECRET')
+        snap = SnapshotTools(g)
+        roots = snap.invoke('list_screen_nodes', {'limit':1})
+        self.assertEqual(roots['graph_sha256'], snap.hash)
+        self.assertEqual(roots['next_offset'],1)
+        result = snap.invoke('list_screen_nodes', {'root':'activity','section':'nodes'})
+        self.assertEqual(next(n for n in result['items'] if n['id']=='tx')['android_tx_commit'],'commit')
+        self.assertNotIn('SECRET',str(result))
+        edges = snap.invoke('list_screen_nodes', {'root':'activity','section':'edges'})
+        self.assertEqual(next(e for e in edges['items'] if e['kind']=='screen_transaction_step')['android_tx_order'],1)
+        self.assertNotIn('SECRET',str(edges))
+        self.assertFalse(result['complete'])
+        for args in ({'path':'/tmp/private'}, {'root':'other','section':'nodes'}, {'limit':True}):
+            with self.assertRaises(ValueError):
+                snap.invoke('list_screen_nodes',args)

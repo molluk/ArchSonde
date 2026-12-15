@@ -13,18 +13,18 @@ No dates or compatibility claims until validated. Keep Russian counterpart in sy
 | Kotlin FIR/K2 | Pinned 2.2.20: user 25/25 at `d553600` (JDK 17, 178.896 s); K2→JAR 15/15 at `a9ad8d7` | Repeat gate after local transactions; real classpath, AGP and mixed projects |
 | I18N / startup | 10/10 at `6a9c512`; user created both XDG launchers and opened legacy Tk | Qt/KDE, Windows/macOS; launch Qt via shortcut |
 | Qt Studio UX-R1–R4 | Single window, RAM graph, Gradle/Java/K2 merge, profiles, SQLite snapshots, Git tab; isolated checks | Full UI/integration suite; remaining operation migration and CLI parity |
-| UX-R5 / screens | S01 XML, Navigation and S02 static candidates; dedicated tab and CLI projection; 6/6 isolated projection checks | Real projects, visual acceptance, K2 repeat; runtime and screenshots not implemented |
+| UX-R5 / screens | S01 XML, Navigation and S02 static candidates; dedicated tab with screen selection, CLI and MCP; 10/10 core tests | Real projects, visual acceptance, K2 repeat; runtime and screenshots not implemented |
 
 ### Active queue (priority order)
 
 | Stage | State | Next work / criterion |
 |---|---|---|
 | QA-01 | Open | Full Python suite, actual Qt/KDE smoke, K2 25+ with no skips; real Android project and coverage report |
-| UX-R5 / S02/S05 | In progress | Screen selection and deep branches, source context actions; S03/S04 runtime tree, screenshots and layers |
+| UX-R5 / S02/S05 | In progress | Screen selection and branch isolation implemented; source context actions and deep visual acceptance; S03/S04 runtime tree, screenshots and layers |
 | E04 | In progress | Nested Bundle, Parcelable, Messenger/AIDL; static request/reply types and direction partially implemented |
 | P03 | Planned | Changed file/module/dependency invalidation, selective rebuild with full fallback |
 | UX-R6 / E09 / LOG-01 | Partial | Embedded ADB/scrcpy, log import/filtering, opt-in runtime evidence; static map is not a trace |
-| UX-R7 / E07–E08 | Partial | CLI, read-only MCP and 8 specialist skills plus entry point; integrated skills manager and client acceptance |
+| UX-R7 / E07–E08 | Partial | CLI, 18 read-only MCP tools and 8 specialist skills plus entry point; integrated skills manager and client acceptance |
 | UX-R8 | Planned | Agreed redesign, accessibility, mouse control, usable project structure; Windows/macOS |
 | UX-R3/P02/P05 | Partial | Profiles and SQLite catalog available; multi-project editing, Qt classpath, repo identity and project cards |
 | UX-R4/GIT-H | Partial | File/branch history, renames, diff/blame, commit files, compatible snapshot comparison; Qt direct navigation, automated revision snapshots, unified diff |
@@ -447,3 +447,6 @@ In the same window select Git → repository root (or Use current project) → o
 
 ### UX-R5 / S05 — static screen tab
 Screens tab projects the current graph, retaining XML/Activity/Fragment/Navigation/transactions, existing links and class/method/module context. No new graph facts or runtime claims. Independent RAM slot; new architecture invalidates the screen report. CLI `graph studio GRAPH --screens` and legacy Studio form. Fixed `fir_local_transaction_chain` owner attribution in merge. Projection 6/6 on exact blob; integration/Qt and K2 OPEN. Next: screen selection, context actions, E04 and P03.
+
+### UX-R5 — screen selection and agent interface
+Search and select exact root on Screens, directed projection without siblings via shared ancestors. CLI `graph screens`, `graph studio --screen-root`; read-only MCP `list_screen_nodes` (18 registry tools). XML/FIR/transaction metadata and step order in MCP. Core 10/10; CLI/MCP/Qt integration open. Next source context actions, E04 and P03.

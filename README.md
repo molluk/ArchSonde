@@ -67,7 +67,7 @@ Core implementation is organized by subsystem under `archsonde/`; see the [archi
 
 ### Agent skills
 
-[Skill catalog](skills/README.md): architecture-analysis entry point and seven task-specific skills. Copy the complete selected skill directory, including references, using the agent host's supported installation workflow. No automatic installation or unverified client compatibility.
+[Skill catalog](skills/README.md): architecture-analysis entry point and eight task-specific skills. Copy the complete selected skill directory, including references, using the agent host's supported installation workflow. No automatic installation or unverified client compatibility.
 
 ## UX-R1 — unified Studio window (Qt preview)
 

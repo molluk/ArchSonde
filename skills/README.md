@@ -9,3 +9,5 @@ Install the whole selected skill directory (SKILL.md plus references) through th
 The Qt Studio preview keeps quick analysis results only in session memory by default. Agent CLI/MCP still operates on explicitly saved snapshots; do not assume access to an unsaved GUI session. CLI commands and read-only skill contracts are unchanged.
 
 Qt Studio по умолчанию хранит быстрый анализ в памяти сессии. CLI/MCP агентов по-прежнему работает с явно сохранёнными снимками; не предполагайте доступ к несохранённой GUI-сессии.
+
+Screen specialist: `list_screen_nodes` (root discovery, directed branch nodes/edges, paging and snapshot hash). CLI equivalent `graph screens`; see [android-screen-mapping](android-screen-mapping/SKILL.md). The current registry declares 18 read-only tools; clients must discover actual availability. Unsaved Qt sessions are not accessible through MCP.

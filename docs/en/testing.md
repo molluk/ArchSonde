@@ -500,3 +500,6 @@ Isolated Python 3.13.5 test of exact `git_studio.py` blob `b54820707d65d4abae5f7
 
 ### UX-R5 — static screen projection
 Local Python probe on exact Git blob `screen_map.py` `5cf7aedeef0f51f4778dd6edb580280301d11abc`: 6/6 PASS (unchanged input, original edges, 40 nested nodes, include cycle, empty/invalid graph, workspace metadata, initial focus). Added `tests.core.test_screen_map`, local FIR attribution regression and RAM slot invalidation. Checkout DNS unavailable; full suite/Qt/KDE/K2 not run. 40 nodes test projection, not rendering 40 levels; current visual depth limit is 32.
+
+### UX-R5 — screen branches and agent API
+Isolated real Python 3.13.5: 10/10 `test_screen_map`, exact core blob `1287f23a615ffc6262b7845176bb963b02a8369b` and tests `96085593efcaeb2f8d6dfd5b9020ff8eb5c0775f`. Directed traversal, cycles, deep tree, original edges, sibling exclusion, hidden project and pagination PASS. Added MCP integration regression for whitelist, step order, hash and path rejection; corrected stale tools/list count (18). Full MCP/CLI/Qt acceptance not run: GitHub checkout DNS unavailable, PySide6 absent. Run `python3 -m unittest tests.core.test_screen_map tests.integrations.test_mcp_server -v` and `python3 -m tests.ui.qt_acceptance`.

@@ -94,7 +94,7 @@ if(logReport){
   refreshErrors(null);
 }
 const analysis=createStudioAnalysis({nodes,edges:data.edges,outgoing,shown,name,labels:t,current:()=>current,select,changed:()=>{if(current)render();}});
-const layout=createStudioLayout({accept:analysis.accept,pathEdge:analysis.marked,cycleEdge:analysis.cycleEdge,cycleNode:analysis.cycleNode,canvas:$('graph'),nodes,incoming,outgoing,shown,select,name,svg,errorClass,affected:e=>affectedEdges.has(edgeIndex.get(e)),labels:t,visibilityKey:()=>JSON.stringify([...visible].sort()),rerender:()=>{if(current)render();},logs:!!logReport});
+const layout=createStudioLayout({accept:analysis.accept,pathEdge:analysis.marked,cycleEdge:analysis.cycleEdge,cycleNode:analysis.cycleNode,canvas:$('graph'),nodes,incoming,outgoing,shown,select,name,svg,errorClass,affected:e=>affectedEdges.has(edgeIndex.get(e)),labels:t,visibilityKey:()=>JSON.stringify([...visible].sort()),rerender:()=>{if(current)render();},logs:!!logReport,screenProjection:!!data.screenProjection});
 if(data.view.focus&&nodes.has(data.view.focus)&&shown(nodes.get(data.view.focus)))select(data.view.focus);
 else if(first())select(first().id);
 else resetVisible();

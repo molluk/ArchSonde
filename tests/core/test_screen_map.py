@@ -2,7 +2,7 @@
 from copy import deepcopy
 import unittest
 
-from archsonde.core.screen_map import screen_projection
+from archsonde.core.screen_map import screen_projection, query_screens, screen_entries
 
 
 def fixture():
@@ -73,3 +73,56 @@ class ScreenMapTests(unittest.TestCase):
         g = fixture()
         g['edges'] = [e for e in g['edges'] if e['kind'] != 'candidate_screen_class']
         self.assertEqual(screen_projection(g)['view']['focus'], 'layout')
+
+    def test_root_selection_does_not_pull_siblings(self):
+        g = fixture()
+        g['nodes'].append(dict(id='sibling', kind='android_layout', name='Other screen'))
+        g['edges'].append(dict(source='file', target='sibling', kind='contains'))
+        before = deepcopy(g)
+        branch = screen_projection(g, 'activity')
+        ids = {n['id'] for n in branch['nodes']}
+        self.assertTrue({'activity','class','method','tx','op','slot','layout','nav','dest','module','file'} <= ids)
+        self.assertNotIn('sibling', ids)
+        self.assertNotIn('other', ids)
+        self.assertEqual(branch['view']['focus'], 'activity')
+        self.assertEqual(g, before)
+        self.assertTrue(all(e in g['edges'] for e in branch['edges']))
+
+    def test_method_context_and_cycles(self):
+        g = fixture()
+        g['edges'] = [e for e in g['edges'] if e['kind'] != 'candidate_screen_use_owner']
+        branch = screen_projection(g, 'class')
+        self.assertIn('tx', {n['id'] for n in branch['nodes']})
+        self.assertIn('slot', {n['id'] for n in branch['nodes']})
+        self.assertNotIn('activity', {n['id'] for n in branch['nodes']})
+        self.assertEqual(len({n['id'] for n in branch['nodes']}), len(branch['nodes']))
+
+    def test_pagination_and_root_validation(self):
+        g = fixture()
+        first = query_screens(g, limit=1)
+        self.assertEqual(first['next_offset'], 1)
+        second = query_screens(g, limit=1, offset=1)
+        self.assertNotEqual(first['items'], second['items'])
+        for root in ('other', 'missing'):
+            with self.assertRaises(ValueError):
+                screen_projection(g, root)
+        with self.assertRaises(ValueError):
+            query_screens(g, root='activity')
+        with self.assertRaises(ValueError):
+            query_screens(g, limit=True)
+        branch = query_screens(g, root='activity', section='edges')
+        self.assertTrue(any(e['kind'] == 'screen_transaction_step' for e in branch['items']))
+        self.assertFalse(branch['complete'])
+
+    def test_hidden_project_roots(self):
+        g = fixture()
+        g['projects'] = [dict(id='app', name='App'), dict(id='hidden', name='Hidden')]
+        g['view'] = dict(projects=['app'])
+        for n in g['nodes']:
+            n['project_id'] = 'app'
+        g['nodes'].append(dict(id='hidden-layout', kind='android_layout', name='Hidden', project_id='hidden'))
+        g['edges'].append(dict(source='slot', target='hidden-layout', kind='candidate_layout_include'))
+        self.assertNotIn('hidden-layout', {n['id'] for n in screen_entries(g)})
+        self.assertNotIn('hidden-layout', {n['id'] for n in screen_projection(g, 'activity')['nodes']})
+        with self.assertRaises(ValueError):
+            screen_projection(g, 'hidden-layout')

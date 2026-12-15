@@ -24,7 +24,7 @@ python -m archsonde mirror --serial DEVICE_SERIAL
 ```
 Read-only input by default; add --control only with explicit approval. scrcpy starts an external window and device-side server, may wake the device, and does not yet embed the screen or correlate it to code. Audio disabled. Use a current scrcpy version with --no-clipboard-autosync.
 
-The scanner reads names and filesystem structure, not file contents. It recognizes source extensions and build descriptors; Gradle module candidates are inferred from build files, not resolved Gradle projects. No class or method graph, GUI, MCP server, runtime or mobile app yet. Graph JSON may include private filenames; do not publish it. Save output as UTF-8 on Windows (PowerShell 7 recommended for redirection).
+The scanner reads names and filesystem structure, not file contents. It recognizes source extensions and build descriptors; Gradle module candidates are inferred from build files, not resolved Gradle projects. This limitation applies to inventory; separate Java/Kotlin analyzers, Qt Studio and MCP are described below. Graph JSON may include private filenames; do not publish it. Save output as UTF-8 on Windows (PowerShell 7 recommended for redirection).
 
 Git clone is restricted to HTTPS/SSH via GIT_ALLOW_PROTOCOL and uses a temporary empty hooks directory during checkout. These controls do not sandbox trusted local helpers and filters.
 
@@ -214,9 +214,10 @@ The MCP client launches the command, not an interactive shell. Set the archsonde
 ```
 Configuration varies by client; OpenCode, Pi, Codex and DreamTeam are not yet tested. This is a read-only snapshot interface; restart with a new file to switch projects. Use trusted local snapshots only. Do not connect private corporate data to external models without authorization. Protocol 2025-06-18; client must support this version.
 
-## Desktop operations panel
+## Legacy Tk operations panel
+The default Qt window is `archsonde --lang ru gui launch` (see UX-R1 below). For operations not migrated yet:
 ```sh
-archsonde --lang ru gui launch
+archsonde --lang ru gui launch --legacy-tk
 ```
 Requires Python with Tk and a graphical display. Select an operation, fill its form, click Help or Run. For graphical reports set an .html output file, then open it after successful completion. To persist languages choose primary/fallback, open locale settings, enable --save, run and restart. Use semicolons for lists and a dash for no projects. MCP generates configuration to paste into a supported client; client compatibility is separately unverified. Launch does not install Tk or access network/devices by itself. Selected operations run after confirmation; previews capped at 256 KiB per stream. Temporary output files are removed after completion; cap applies to preview, not temporary file size. Cancellation pending. Panel does not replace CLI or constitute full Studio.
 
@@ -508,3 +509,13 @@ In the same window select Git → repository root (or Use current project) → o
 
 ### Screen map
 Build a Gradle/XML or unified graph → Screens tab → Build screen map. Projection uses the current snapshot without rescanning or saving, Screen architecture relation selected by default; choose Navigation separately. CLI: `python3 -m archsonde graph studio architecture.json --screens --output screens.html`. New architecture invalidates previous screen map; Git remains separate. No screenshots, runtime nesting or actual back stack yet; source class links are candidates. Explicit HTML export.
+
+### Explore a single screen branch
+On Screens, search by name, path, kind or ID. The first 200 matches appear; narrow the filter if needed. Select an exact root and Build screen map. All screens returns to overview. A branch includes directed reachable screen relations and ancestor context only. Navigation and Screen architecture remain separate Studio relations. CLI and agent workflow:
+```sh
+archsonde graph screens architecture.json --section roots --limit 30
+archsonde graph screens architecture.json --root EXACT_ID --section nodes
+archsonde graph screens architecture.json --root EXACT_ID --section edges
+archsonde graph studio architecture.json --screen-root EXACT_ID --output screen.html
+```
+MCP `list_screen_nodes` accepts section, root, limit, offset; check graph_sha256 and next_offset. No filesystem path inputs; only startup-selected snapshot, no execution. GUI does not automatically save graphs.
