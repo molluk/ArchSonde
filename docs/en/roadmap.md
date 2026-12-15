@@ -13,18 +13,18 @@ No dates or compatibility claims until validated. Keep Russian counterpart in sy
 | Kotlin FIR/K2 | Pinned 2.2.20: user 25/25 at `d553600` (JDK 17, 178.896 s); K2→JAR 15/15 at `a9ad8d7` | Repeat gate after local transactions; real classpath, AGP and mixed projects |
 | I18N / startup | 10/10 at `6a9c512`; user created both XDG launchers and opened legacy Tk | Qt/KDE, Windows/macOS; launch Qt via shortcut |
 | Qt Studio UX-R1–R4 | Single window, RAM graph, Gradle/Java/K2 merge, profiles, SQLite snapshots, Git tab; isolated checks | Full UI/integration suite; remaining operation migration and CLI parity |
-| UX-R5 / screens | S01 XML, Navigation and S02 static candidates; dedicated tab with screen selection, CLI and MCP; 10/10 core tests | Real projects, visual acceptance, K2 repeat; runtime and screenshots not implemented |
+| UX-R5 / screens | S01 XML, Navigation and S02 static candidates; screen selection, source navigation, CLI/MCP; projection 10/10, location/preview 6/6 | Real projects, visual acceptance, K2 repeat; runtime and screenshots not implemented |
 
 ### Active queue (priority order)
 
 | Stage | State | Next work / criterion |
 |---|---|---|
 | QA-01 | Open | Full Python suite, actual Qt/KDE smoke, K2 25+ with no skips; real Android project and coverage report |
-| UX-R5 / S02/S05 | In progress | Screen selection and branch isolation implemented; source context actions and deep visual acceptance; S03/S04 runtime tree, screenshots and layers |
+| UX-R5 / S02/S05 | In progress | Screen selection, branch isolation and source navigation implemented; visual acceptance, runtime extension and IDE integration; S03/S04 runtime tree, screenshots and layers |
 | E04 | In progress | Nested Bundle, Parcelable, Messenger/AIDL; static request/reply types and direction partially implemented |
 | P03 | Planned | Changed file/module/dependency invalidation, selective rebuild with full fallback |
 | UX-R6 / E09 / LOG-01 | Partial | Embedded ADB/scrcpy, log import/filtering, opt-in runtime evidence; static map is not a trace |
-| UX-R7 / E07–E08 | Partial | CLI, 18 read-only MCP tools and 8 specialist skills plus entry point; integrated skills manager and client acceptance |
+| UX-R7 / E07–E08 | Partial | CLI, 19 read-only MCP tools and 8 specialist skills plus entry point; integrated skills manager and client acceptance |
 | UX-R8 | Planned | Agreed redesign, accessibility, mouse control, usable project structure; Windows/macOS |
 | UX-R3/P02/P05 | Partial | Profiles and SQLite catalog available; multi-project editing, Qt classpath, repo identity and project cards |
 | UX-R4/GIT-H | Partial | File/branch history, renames, diff/blame, commit files, compatible snapshot comparison; Qt direct navigation, automated revision snapshots, unified diff |
@@ -450,3 +450,6 @@ Screens tab projects the current graph, retaining XML/Activity/Fragment/Navigati
 
 ### UX-R5 — screen selection and agent interface
 Search and select exact root on Screens, directed projection without siblings via shared ancestors. CLI `graph screens`, `graph studio --screen-root`; read-only MCP `list_screen_nodes` (18 registry tools). XML/FIR/transaction metadata and step order in MCP. Core 10/10; CLI/MCP/Qt integration open. Next source context actions, E04 and P03.
+
+### UX-R5 — source navigation
+From the selected Architecture/Screens node to the Source tab and back to the map. Coordinates use exact ID, relative path, project and file-node hash. Completed local analysis permits read-only UTF-8 excerpt up to 41 lines (file ≤512 KiB, excerpt ≤64 KiB), no symlinks/nonregular files or changed hash. No hash means unverified current text. Saved and multi-project snapshots in Qt expose coordinates only, not disk reads. CLI `graph source-location GRAPH NODE` and explicit `--project-root`; MCP `get_source_location` has no filesystem access or text. Core 6/6, full CLI/MCP/Qt acceptance OPEN. Next E04 nested Bundle, then Parcelable; P03 invalidation.

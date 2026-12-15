@@ -519,3 +519,11 @@ archsonde graph screens architecture.json --root EXACT_ID --section edges
 archsonde graph studio architecture.json --screen-root EXACT_ID --output screen.html
 ```
 MCP `list_screen_nodes` accepts section, root, limit, offset; check graph_sha256 and next_offset. No filesystem path inputs; only startup-selected snapshot, no execution. GUI does not automatically save graphs.
+
+### Go to source
+Select a node in Architecture or Screens and click Go to source. For the current local analysis, a read-only UTF-8 excerpt with line numbers (up to 20 lines before/after recorded line) appears in Source; Back to map does not rescan. Java/Kotlin/XML/Gradle supported; if the file-node SHA-256 differs, no text is displayed. Without a hash, current text is unverified. Saved JSON/SQLite and workspace show coordinates only. Explicit CLI request:
+```sh
+archsonde graph source-location architecture.json EXACT_NODE_ID
+archsonde graph source-location architecture.json EXACT_NODE_ID --project-root /path/to/trusted/project
+```
+The second form includes local source text in JSON; do not share with agents without approval. MCP `get_source_location` returns coordinates, status and graph_sha256, never reads files. Preview requires POSIX dir_fd/O_NOFOLLOW; 512 KiB file and 64 KiB excerpt limits; indexed regular UTF-8 files only, no symlinks. External IDE integration and multi-project text preview remain open.
