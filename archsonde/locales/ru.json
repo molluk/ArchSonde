@@ -788,7 +788,7 @@
     "qt_analyze": "Анализировать",
     "qt_demo": "Демо",
     "qt_export": "Экспорт HTML…",
-    "qt_mode_hint": "Gradle / Android XML — статический анализ без сборки. Java и Kotlin — отдельные семантические снимки, полнота зависит от classpath. Результат не сохраняется автоматически.",
+    "qt_mode_hint": "Gradle/XML — без сборки. Объединённый режим добавляет Java/K2 при наличии исходников; для .kt нужен Kotlin 2.2.20. Classpath автоматически не разрешается. Сохранение необязательно.",
     "qt_empty": "Выберите папку проекта и нажмите «Анализировать». Интерактивная карта появится в этом окне. Экспорт необязателен.",
     "qt_ready": "Готово к анализу",
     "qt_kotlin_required": "Укажите каталог Kotlin 2.2.20",
@@ -796,6 +796,17 @@
     "qt_complete": "Полный снимок в пределах анализатора",
     "qt_partial": "Ограниченное покрытие",
     "qt_load_failed": "Не удалось отобразить карту в Qt WebEngine",
-    "qt_exported": "Экспортировано"
+    "qt_exported": "Экспортировано",
+    "qt_mode_unified": "Gradle + Java + Kotlin K2",
+    "qt_repeat": "Повторить анализ",
+    "qt_open_graph": "Открыть JSON…",
+    "qt_export_graph": "Сохранить граф…",
+    "qt_java_executable": "Исполняемый файл Java",
+    "qt_java_auto": "Из PATH (по умолчанию)",
+    "qt_stage_structure": "Анализ структуры и Android XML…",
+    "qt_stage_java": "Семантический анализ Java…",
+    "qt_stage_kotlin": "Семантический анализ Kotlin K2…",
+    "qt_stage_merge": "Объединение графов…",
+    "qt_stage_render": "Построение карты…"
   }
 }

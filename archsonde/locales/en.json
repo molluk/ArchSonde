@@ -788,7 +788,7 @@
     "qt_analyze": "Analyze",
     "qt_demo": "Demo",
     "qt_export": "Export HTML…",
-    "qt_mode_hint": "Gradle / Android XML is static analysis without building. Java and Kotlin are separate semantic snapshots; coverage depends on classpath. Results are not saved automatically.",
+    "qt_mode_hint": "Gradle/XML without building. Unified mode adds Java/K2 when sources exist; .kt requires Kotlin 2.2.20. Classpath is not automatically resolved. Saving is optional.",
     "qt_empty": "Choose the project root and click Analyze. The interactive map appears in this window; export is optional.",
     "qt_ready": "Ready to analyze",
     "qt_kotlin_required": "Select Kotlin 2.2.20 home",
@@ -796,6 +796,17 @@
     "qt_complete": "Complete within analyzer scope",
     "qt_partial": "Limited coverage",
     "qt_load_failed": "Could not display map in Qt WebEngine",
-    "qt_exported": "Exported"
+    "qt_exported": "Exported",
+    "qt_mode_unified": "Gradle + Java + Kotlin K2",
+    "qt_repeat": "Repeat analysis",
+    "qt_open_graph": "Open JSON…",
+    "qt_export_graph": "Save graph…",
+    "qt_java_executable": "Java executable",
+    "qt_java_auto": "From PATH (default)",
+    "qt_stage_structure": "Analyzing structure and Android XML…",
+    "qt_stage_java": "Java semantic analysis…",
+    "qt_stage_kotlin": "Kotlin K2 semantic analysis…",
+    "qt_stage_merge": "Merging graphs…",
+    "qt_stage_render": "Rendering map…"
   }
 }

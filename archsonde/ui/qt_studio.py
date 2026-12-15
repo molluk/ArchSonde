@@ -3,7 +3,7 @@
 from pathlib import Path
 import sys
 
-from archsonde.ui.memory_studio import MemoryReport, SCHEME, analyze
+from archsonde.ui.memory_studio import MemoryReport, SCHEME, analyze_graph, render_snapshot, export_graph
 
 
 def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=None):
@@ -60,14 +60,17 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
     class Worker(QThread):
         ready = Signal(object)
         failed = Signal(str)
+        stage = Signal(str)
 
-        def __init__(self, path, mode, kotlin_home, parent):
+        def __init__(self, request, parent):
             super().__init__(parent)
-            self.path, self.mode, self.kotlin_home = path, mode, kotlin_home
+            self.request = request
 
         def run(self):
             try:
-                self.ready.emit(analyze(self.path, self.mode, tr, language, self.kotlin_home))
+                graph = analyze_graph(*self.request, progress=self.stage.emit)
+                self.stage.emit('render')
+                self.ready.emit((graph, render_snapshot(graph, tr, language), self.request))
             except Exception as exc:
                 self.failed.emit(f'{type(exc).__name__}: {exc}')
 
@@ -80,6 +83,8 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
             self.setMinimumSize(820, 540)
             self.report = MemoryReport()
             self.worker = None
+            self.graph = None
+            self.last_request = None
             self.profile = QWebEngineProfile(app)  # outlives the window/page; off-the-record
             self.profile.setHttpCacheType(QWebEngineProfile.HttpCacheType.MemoryHttpCache)
             self.profile.setPersistentCookiesPolicy(QWebEngineProfile.PersistentCookiesPolicy.NoPersistentCookies)
@@ -108,11 +113,11 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
             self.path = QLineEdit()
             self.path.setPlaceholderText(tr('qt_choose_project'))
             row.addWidget(self.path, 1)
-            browse = QPushButton(tr('gui_browse'))
-            browse.clicked.connect(lambda: self.choose(self.path))
-            row.addWidget(browse)
+            self.browse = QPushButton(tr('gui_browse'))
+            self.browse.clicked.connect(lambda: self.choose(self.path))
+            row.addWidget(self.browse)
             self.mode = QComboBox()
-            for mode in ('gradle', 'inventory', 'java', 'kotlin'):
+            for mode in ('gradle', 'unified', 'inventory', 'java', 'kotlin'):
                 self.mode.addItem(tr('qt_mode_' + mode), mode)
             row.addWidget(self.mode)
             self.run_button = QPushButton(tr('qt_analyze'))
@@ -121,6 +126,17 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
             self.demo_button = QPushButton(tr('qt_demo'))
             self.demo_button.clicked.connect(lambda: self.start('demo'))
             row.addWidget(self.demo_button)
+            self.repeat_button = QPushButton(tr('qt_repeat'))
+            self.repeat_button.setEnabled(False)
+            self.repeat_button.clicked.connect(self.repeat)
+            row.addWidget(self.repeat_button)
+            self.open_button = QPushButton(tr('qt_open_graph'))
+            self.open_button.clicked.connect(self.open_graph)
+            row.addWidget(self.open_button)
+            self.export_graph_button = QPushButton(tr('qt_export_graph'))
+            self.export_graph_button.setEnabled(False)
+            self.export_graph_button.clicked.connect(self.save_graph)
+            row.addWidget(self.export_graph_button)
             self.export_button = QPushButton(tr('qt_export'))
             self.export_button.setEnabled(False)
             self.export_button.clicked.connect(self.export)
@@ -131,10 +147,21 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
             kotlin_layout.addWidget(QLabel(tr('cli_kotlin_home')))
             self.kotlin = QLineEdit()
             kotlin_layout.addWidget(self.kotlin, 1)
-            kotlin_browse = QPushButton(tr('gui_browse'))
-            kotlin_browse.clicked.connect(lambda: self.choose(self.kotlin))
-            kotlin_layout.addWidget(kotlin_browse)
+            self.kotlin_browse = QPushButton(tr('gui_browse'))
+            self.kotlin_browse.clicked.connect(lambda: self.choose(self.kotlin))
+            kotlin_layout.addWidget(self.kotlin_browse)
             outer.addWidget(self.kotlin_row)
+            self.java_row = QWidget()
+            java_layout = QHBoxLayout(self.java_row)
+            java_layout.setContentsMargins(0, 0, 0, 0)
+            java_layout.addWidget(QLabel(tr('qt_java_executable')))
+            self.java = QLineEdit()
+            self.java.setPlaceholderText(tr('qt_java_auto'))
+            java_layout.addWidget(self.java, 1)
+            self.java_browse = QPushButton(tr('gui_browse'))
+            self.java_browse.clicked.connect(self.choose_java)
+            java_layout.addWidget(self.java_browse)
+            outer.addWidget(self.java_row)
             self.mode.currentIndexChanged.connect(self.mode_changed)
             self.mode_changed()
             self.notice = QLabel(tr('qt_mode_hint'))
@@ -163,11 +190,16 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
                 target.setText(path)
 
         def mode_changed(self, *_):
-            self.kotlin_row.setVisible(self.mode.currentData() == 'kotlin')
+            mode = self.mode.currentData()
+            self.kotlin_row.setVisible(mode in {'kotlin', 'unified'})
+            self.java_row.setVisible(mode in {'java', 'kotlin', 'unified'})
 
         def busy(self, value):
-            for widget in (self.run_button, self.demo_button, self.mode, self.path, self.kotlin):
+            for widget in (self.run_button, self.demo_button, self.mode, self.path, self.kotlin,
+                           self.java, self.browse, self.kotlin_browse, self.java_browse, self.open_button):
                 widget.setEnabled(not value)
+            self.repeat_button.setEnabled(not value and self.last_request is not None)
+            self.export_graph_button.setEnabled(not value and self.graph is not None)
             self.export_button.setEnabled(not value and bool(self.report.data))
             self.progress.setVisible(value)
 
@@ -182,13 +214,60 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
             if mode == 'kotlin' and not kotlin_home:
                 self.state.setText(tr('qt_kotlin_required'))
                 return
+            if mode != 'demo':
+                path = str(Path(path).expanduser().resolve())
+            if kotlin_home:
+                kotlin_home = str(Path(kotlin_home).expanduser().resolve())
+            java = self.java.text().strip()
+            if java:
+                java = str(Path(java).expanduser().absolute())
+            self.start_request((path, mode, kotlin_home, java))
+
+        def choose_java(self):
+            path, _ = QFileDialog.getOpenFileName(self, tr('qt_java_executable'), self.java.text())
+            if path:
+                self.java.setText(path)
+
+        def open_graph(self):
+            path, _ = QFileDialog.getOpenFileName(self, tr('qt_open_graph'), '', 'JSON (*.json)')
+            if path:
+                self.start_request((path, 'snapshot', None, None))
+
+        def repeat(self):
+            if self.last_request is not None:
+                self.start_request(self.last_request)
+
+        def start_request(self, request):
+            if self.worker is not None:
+                return
             self.busy(True)
             self.state.setText(tr('gui_running'))
-            self.worker = Worker(path, mode, kotlin_home, self)
-            self.worker.ready.connect(self.show_report)
+            self.worker = Worker(request, self)
+            self.worker.stage.connect(lambda stage: self.state.setText(tr('qt_stage_' + stage)))
+            self.worker.ready.connect(self.accept_graph)
             self.worker.failed.connect(self.failure)
             self.worker.finished.connect(self.finished)
             self.worker.start()
+
+        def accept_graph(self, payload):
+            graph, report, request = payload
+            self.show_report(report)
+            self.graph = graph
+            self.last_request = request
+            # The displayed map may be from an earlier request than the current form.
+            name = Path(request[0]).name if request[1] != 'demo' else tr('qt_demo')
+            self.setWindowTitle('ArchSonde — Studio · ' + name)
+            if request[1] == 'snapshot':
+                self.state.setText(self.state.text() + ' · ' + tr('qt_open_graph'))
+
+        def save_graph(self):
+            path, _ = QFileDialog.getSaveFileName(self, tr('qt_export_graph'), 'architecture.json', 'JSON (*.json)')
+            if path:
+                try:
+                    export_graph(self.graph, path)
+                    self.state.setText(tr('qt_exported') + ': ' + path)
+                except (OSError, ValueError) as exc:
+                    QMessageBox.warning(self, 'ArchSonde', str(exc))
 
         def show_report(self, result):
             data, nodes, edges, complete = result

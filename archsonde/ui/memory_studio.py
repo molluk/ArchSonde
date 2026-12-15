@@ -43,27 +43,80 @@ class MemoryReport:
             stream.write(self.data)
 
 
-def analyze(path, mode, text, language, kotlin_home=None):
-    """Never executes Gradle or writes a persistent report."""
+def analyze_graph(path, mode, kotlin_home=None, java_executable=None, progress=None):
+    """One local root, separate analyzer evidence; no Gradle execution."""
+    notify = progress or (lambda stage: None)
     if mode == 'demo':
-        graph = demo_graph()
-    elif mode in {'inventory', 'gradle', 'java', 'kotlin'}:
-        root = Path(path).expanduser().resolve(strict=True)
-        if not root.is_dir():
-            raise ValueError('Project directory required')
-        if mode in {'inventory', 'gradle'}:
-            graph = explore_graph(root, mode)
-        elif mode == 'java':
-            from archsonde.jvm.java import java_graph
-            graph = java_graph(root)
-        else:
-            from archsonde.jvm.kotlin import kotlin_graph
-            if not kotlin_home:
-                raise ValueError('Select Kotlin 2.2.20 home for K2')
-            graph = kotlin_graph(root, Path(kotlin_home).expanduser(), k2_preview=True)
-    else:
+        return demo_graph()
+    if mode == 'snapshot':
+        from archsonde.core.compare import load_graph
+        return load_graph(Path(path))
+    if mode not in {'inventory', 'gradle', 'java', 'kotlin', 'unified'}:
         raise ValueError('Unsupported Studio analysis mode')
+    root = Path(path).expanduser().resolve(strict=True)
+    if not root.is_dir():
+        raise ValueError('Project directory required')
+    java = Path(java_executable).expanduser() if java_executable else None
+
+    def java_source():
+        from archsonde.jvm.java import java_graph
+        notify('java')
+        return java_graph(root, java_executable=java)
+
+    def kotlin_source():
+        from archsonde.jvm.kotlin import kotlin_graph
+        if not kotlin_home:
+            raise ValueError('Select Kotlin 2.2.20 home for K2')
+        notify('kotlin')
+        return kotlin_graph(root, Path(kotlin_home).expanduser(),
+                            java_executable=java, k2_preview=True)
+
+    if mode == 'java':
+        return java_source()
+    if mode == 'kotlin':
+        return kotlin_source()
+    notify('structure')
+    structure = explore_graph(root, 'gradle' if mode == 'unified' else mode)
+    if mode != 'unified':
+        return structure
+    # Only analyze languages present in the selected structure. .kts is not .kt.
+    suffixes = {Path(n['path']).suffix for n in structure['nodes'] if n['kind'] == 'file'}
+    if '.kt' in suffixes and not kotlin_home:
+        raise ValueError('Select Kotlin 2.2.20 home for K2')
+    sources = []
+    if '.java' in suffixes:
+        sources.append(java_source())
+    if '.kt' in suffixes:
+        sources.append(kotlin_source())
+    if not sources:
+        return structure
+    from archsonde.core.unified import merge_snapshots
+    notify('merge')
+    return merge_snapshots(structure, sources)
+
+
+def render_snapshot(graph, text, language):
     data = render_studio(graph, text, language).encode('utf-8')
     if len(data) > MAX_PAGE:
         raise ValueError('Studio report exceeds memory budget')
     return data, len(graph['nodes']), len(graph['edges']), bool(graph.get('complete'))
+
+
+def analyze(path, mode, text, language, kotlin_home=None):
+    """Compatibility entry point used by quickstart tests and callers."""
+    return render_snapshot(analyze_graph(path, mode, kotlin_home), text, language)
+
+
+def export_graph(graph, path):
+    """Export exactly the current graph, not a projection of the displayed scene."""
+    from archsonde.core.unified import MAX_BYTES
+    import json
+    if graph is None:
+        raise ValueError('No graph to export')
+    # Same bounded input contract used by graph readers; no partial oversized file.
+    data = (json.dumps(graph, ensure_ascii=True, indent=2) + '\n').encode('ascii')
+    if len(data) > MAX_BYTES:
+        raise ValueError('Graph export exceeds size budget')
+    # Keep the CLI no-overwrite contract, without a second serialization.
+    with Path(path).open('xb') as stream:
+        stream.write(data)
