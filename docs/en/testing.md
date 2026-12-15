@@ -461,3 +461,9 @@ User gate result: 25 tests, 25 errors, 0 assertion failures/skips, all from the 
 
 ### K2 — semantic acceptance regression (OPEN)
 User run at b8a8b7b523336ddb81d2d0e3873a4b3e50f01d0a: preflight and helper compilation PASS, 21/25 tests passed, 3 failures and 1 error, no skips. `thisSymbol` omitted the direct regular-class symbol form of FirThisOwnerSymbol (FirClassifierSymbol implements that interface in v2.2.20); fixes manager receiver, field ServiceConnection scope and field Binder returns. Preserve receiver-parameter owner check and reject non-class extension/context owners. Independently, Gradle namespace extraction incorrectly required a multi-segment application ID; split namespace literal shape from package/application ID validation. Keep semantic candidate restrictions. Added namespace/module tests and screen fixture diagnostics; extension receiver negative case in existing chain test. Reduced Python literal parser/tokenizer 15/15 assertions PASS; reduced real FIR 1.9.0 chain probe 7/7 receiver classifications PASS including new extension case. Actual K2 2.2.20 and complete checkout unavailable here, full gate remains OPEN (25 tests). No tests removed or skipped.
+
+### K2 — pinned acceptance (PASS at d553600)
+User local run 2026-12-15 at `d553600f9ba60c7ad445608dbdb3e89b8fb798de`: Linux/JDK 17, Kotlin 2.2.20, preflight and helper compilation PASS, 25/25 tests in 178.896 s, zero failures/errors/skipped/expected_failures. Earlier OPEN entries are historical.
+
+### S02 — bounded Kotlin local transaction flow (OPEN)
+Extended existing FIR/K2 fixture: val/var, nested block, ordered operations and negative alias/reassignment/interruption/branch/custom/fluent/empty/unfinished cases. New helpers and full integration not executed here; direct checkout blocked by DNS. Rerun the 25-test no-skip gate. No runtime proof.

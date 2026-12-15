@@ -14,9 +14,9 @@ def number(value):
 
 
 def transaction_record(fields, method_node, operations, *, fir=False):
-    if len(fields)!=14 or fields[0] not in ({'screen_transaction'} if fir else {'screen_transaction','screen_local_transaction'}):
+    if len(fields)!=14 or fields[0] not in ({'screen_transaction','screen_fir_local_transaction'} if fir else {'screen_transaction','screen_local_transaction'}):
         raise ValueError('Invalid transaction record size')
-    local=fields[0]=='screen_local_transaction'
+    local=fields[0] in {'screen_local_transaction','screen_fir_local_transaction'}
     _,source,path,line,start,end,begin_end,tx,owner,getter,receiver,commit,back,steps=fields
     line,start,end,begin_end=map(number,(line,start,end,begin_end))
     if (method_node.get('kind')!='method' or method_node.get('path')!=path
@@ -56,7 +56,7 @@ def transaction_record(fields, method_node, operations, *, fir=False):
     extra=dict(line=line,offset=start,end_offset=end,offset_unit='utf16_source',android_tx_begin_end=begin_end,
                android_tx_commit=commit,android_tx_back_stack=back,android_tx_receiver=receiver,
                android_tx_step_count=len(targets),android_screen_api_owner=tx,
-               android_screen_symbol_evidence='fir_direct_transaction_chain' if fir else (
+               android_screen_symbol_evidence=('fir_local_transaction_chain' if local else 'fir_direct_transaction_chain') if fir else (
                    'javac_local_transaction_chain' if local else 'javac_exact_transaction_chain'))
     if getter:
         extra.update(android_tx_manager_owner=owner,android_tx_manager_getter=getter)

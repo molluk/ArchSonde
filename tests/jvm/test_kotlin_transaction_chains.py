@@ -41,6 +41,46 @@ class Main : Fragment() {
   manager.beginTransaction().commit()
   manager.beginTransaction().show(this)
  }
+ fun locals(manager: FragmentManager, other: Fragment, flag: Boolean) {
+  val first = childFragmentManager.beginTransaction()
+  first.add(1, Main())
+  first.hide(this)
+  first.addToBackStack("local")
+  first.commit()
+  var second: FragmentTransaction = manager.beginTransaction()
+  second.show(other)
+  second.commitNow()
+  if (flag) {
+   val nested = parentFragmentManager.beginTransaction()
+   nested.show(this)
+   nested.commitAllowingStateLoss()
+  }
+  val aliasSource = manager.beginTransaction()
+  val alias = aliasSource
+  aliasSource.show(this)
+  aliasSource.commit()
+  var changed = manager.beginTransaction()
+  changed = manager.beginTransaction()
+  changed.show(this)
+  changed.commit()
+  val interrupted = manager.beginTransaction()
+  interrupted.show(this)
+  other.toString()
+  interrupted.commit()
+  val unknown = manager.beginTransaction()
+  unknown.custom()
+  unknown.show(this)
+  unknown.commit()
+  val conditional = manager.beginTransaction()
+  if (flag) conditional.show(this)
+  conditional.commit()
+  val fluent = manager.beginTransaction()
+  fluent.show(this).commit()
+  val empty = manager.beginTransaction()
+  empty.commit()
+  val unfinished = manager.beginTransaction()
+  unfinished.show(this)
+ }
  fun Main.extensionReceiver(other: Main) {
   // Same static type does not make an extension receiver the enclosing class instance.
   this.childFragmentManager.beginTransaction().show(other).commit()
@@ -49,7 +89,7 @@ class Main : Fragment() {
 ''',encoding='utf-8')
         g=kotlin_graph(project,kotlin_home=kotlin_home,class_dirs=[classes],experimental_fir=not k2,k2_preview=k2)
         test.assertTrue(g['compiler_clean'],g['diagnostics'])
-        chains=sorted((n for n in g['nodes'] if n['kind']=='android_fragment_transaction'),key=lambda n:n['line'])
+        chains=sorted((n for n in g['nodes'] if n['kind']=='android_fragment_transaction' and n['android_screen_symbol_evidence']=='fir_direct_transaction_chain'),key=lambda n:n['line'])
         test.assertEqual(len(chains),7)
         test.assertEqual([n['android_tx_receiver'] for n in chains],['this','this','other_or_implicit','unknown','this','this','other_or_implicit'])
         test.assertEqual([n.get('android_tx_manager_getter') for n in chains],['getChildFragmentManager','getParentFragmentManager','getChildFragmentManager',None,'getChildFragmentManager','getParentFragmentManager','getChildFragmentManager'])
@@ -61,6 +101,18 @@ class Main : Fragment() {
         steps=[e for e in g['edges'] if e['source']==chains[0]['id'] and e['kind']=='screen_transaction_step']
         test.assertEqual([e['android_tx_order'] for e in steps],[1,2])
         test.assertEqual([idx[e['target']]['android_screen_api'] for e in steps],['add','hide'])
+        locals_=sorted((n for n in g['nodes'] if n['kind']=='android_fragment_transaction'
+                        and n['android_screen_symbol_evidence']=='fir_local_transaction_chain'),key=lambda n:n['line'])
+        test.assertEqual(len(locals_),3,locals_)
+        test.assertEqual([n['android_tx_receiver'] for n in locals_],['this','unknown','this'])
+        test.assertEqual([n['android_tx_commit'] for n in locals_],['commit','commitNow','commitAllowingStateLoss'])
+        test.assertEqual([n['android_tx_step_count'] for n in locals_],[2,1,1])
+        test.assertEqual(locals_[0]['android_tx_back_stack'],'requested')
+        for n,expected in zip(locals_,[['add','hide'],['show'],['show']]):
+            steps=[e for e in g['edges'] if e['source']==n['id'] and e['kind']=='screen_transaction_step']
+            test.assertEqual([e['android_tx_order'] for e in steps],list(range(1,len(expected)+1)))
+            test.assertEqual([idx[e['target']]['android_screen_api'] for e in steps],expected)
+            test.assertTrue(all(e['resolution']=='fir_local_symbol_chain' for e in steps))
 
 
 class KotlinTransactionChainTests(unittest.TestCase):

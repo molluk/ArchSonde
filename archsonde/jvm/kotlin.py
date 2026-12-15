@@ -188,7 +188,7 @@ def kotlin_graph(root, kotlin_home=None, java_executable=None, class_dirs=(), *,
                         if log_owner_candidate: extra['log_owner_candidate'] = log_owner_candidate
                         add(key,kind,name,path,**extra)
                         edge(parent,key,'contains',path,line=int(line))
-                    elif kind=='screen_transaction':
+                    elif kind in {'screen_transaction','screen_fir_local_transaction'}:
                         screen_transactions.append(values)
                     elif kind=='screen_call':
                         _,source,path,line,offset,end_offset,*fields=values
@@ -296,9 +296,9 @@ def kotlin_graph(root, kotlin_home=None, java_executable=None, class_dirs=(), *,
             if key in by_id:
                 raise ValueError('Duplicate FIR transaction chain')
             add(key,'android_fragment_transaction','FragmentTransaction · '+extra['android_tx_commit'],path,'inferred',**extra)
-            edge(source,key,'contains',path,'inferred',resolution='fir_direct_transaction_chain',line=extra['line'])
+            edge(source,key,'contains',path,'inferred',resolution=extra['android_screen_symbol_evidence'],line=extra['line'])
             for order,target in enumerate(targets,1):
-                edge(key,target,'screen_transaction_step',path,'inferred',resolution='fir_direct_receiver_chain',android_tx_order=order)
+                edge(key,target,'screen_transaction_step',path,'inferred',resolution=('fir_local_symbol_chain' if record[0]=='screen_fir_local_transaction' else 'fir_direct_receiver_chain'),android_tx_order=order)
     if clean and not diagnostics and (experimental_fir or k2_preview):
         classes = source_class_index(nodes)
         generics = generic_class_index(nodes)

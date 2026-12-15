@@ -410,6 +410,73 @@ class KotlinFirGraph {
              Integer.toString(beginEnd),screenDescriptor(tx),origin[0],origin[1],receiver,op,
              back?"requested":"not_in_chain",String.join(",",steps));
     }
+
+    // Straight-line local flow: the transaction never escapes the declaration/known calls.
+    static boolean screenLocalArgument(FirExpression expr,FirBasedSymbol<?> slot) {
+        if (expr instanceof FirConstExpression<?> && real(expr)) return true;
+        if (thisSymbol(expr)!=null) return true;
+        var symbol=binderReference(expr);
+        if (symbol==slot) return false;
+        if (symbol instanceof FirValueParameterSymbol) return true;
+        if (symbol instanceof FirVariableSymbol<?> v && v.getFir() instanceof FirProperty p
+                && p.isLocal() && p.getDelegate()==null) return true;
+        if (symbol instanceof org.jetbrains.kotlin.fir.symbols.impl.FirFieldSymbol field
+                && field.getFir().getStatus().isStatic()) return true;
+        if (expr instanceof FirFunctionCall ctor && real(ctor)
+                && ctor.getArgumentList().getArguments().isEmpty()
+                && ctor.getCalleeReference() instanceof FirResolvedNamedReference ref
+                && ref.getResolvedSymbol() instanceof FirConstructorSymbol cs) {
+            var id=cs.getCallableId().getClassId();
+            return id!=null && !id.isLocal();
+        }
+        return false;
+    }
+    static void screenLocalTransactions(FirBlock block,Body body) {
+        var statements=block.getStatements();
+        for (int i=0;i<statements.size();i++) {
+            if (!(statements.get(i) instanceof FirProperty p) || !real(p)
+                    || !p.isLocal() || p.getDelegate()!=null
+                    || !(p.getInitializer() instanceof FirFunctionCall begin)) continue;
+            var factory=screenJavaApi(begin);
+            if (factory==null || !factory.getName().asString().equals("beginTransaction")) continue;
+            String fm=factory.getCallableId().getClassId().asString();
+            if (!Set.of("android/app/FragmentManager","androidx/fragment/app/FragmentManager").contains(fm)) continue;
+            String prefix=fm.substring(0,fm.lastIndexOf('/')+1),tx=prefix+"FragmentTransaction",fd=prefix+"Fragment";
+            if (!connectionParameters(factory,tx) || !connectionType(p.getSymbol().getResolvedReturnType()).equals(tx)) continue;
+            int start=p.getSource().getStartOffset(),beginEnd=begin.getSource().getEndOffset(),previous=beginEnd;
+            if (start<0 || beginEnd<=start) continue;
+            String[] origin={"",""};
+            String receiver=screenManagerOrigin(begin.getDispatchReceiver(),prefix,body,origin);
+            var steps=new ArrayList<String>();boolean back=false;
+            for (int j=i+1;j<statements.size() && j-i<=34;j++) {
+                if (!(statements.get(j) instanceof FirFunctionCall call)
+                        || binderReference(call.getDispatchReceiver())!=p.getSymbol()) break;
+                var api=screenJavaApi(call);
+                if (api==null || !api.getCallableId().getClassId().asString().equals(tx)) break;
+                int a=call.getCalleeReference().getSource().getStartOffset(),b=call.getSource().getEndOffset();
+                if (call.getSource().getStartOffset()<previous || a<previous || b<=a
+                        || call.getArgumentList().getArguments().stream().anyMatch(arg -> !screenLocalArgument(arg,p.getSymbol()))) break;
+                previous=b;
+                String name=api.getName().asString();
+                if (Set.of("commit","commitAllowingStateLoss").contains(name) && connectionParameters(api,"kotlin/Int")
+                        || Set.of("commitNow","commitNowAllowingStateLoss").contains(name) && connectionParameters(api,"kotlin/Unit")) {
+                    if (!steps.isEmpty())
+                        emit("screen_fir_local_transaction",body.id(),body.path(),line(body.file(),a),
+                             Integer.toString(start),Integer.toString(b),Integer.toString(beginEnd),screenDescriptor(tx),
+                             origin[0],origin[1],receiver,name,back?"requested":"not_in_chain",String.join(",",steps));
+                    break;
+                }
+                if (name.equals("addToBackStack") && connectionParameters(api,tx,"kotlin/String") && !back) back=true;
+                else if (steps.size()<32 && (Set.of("add","replace").contains(name) && (connectionParameters(api,tx,"kotlin/Int",fd)
+                                || connectionParameters(api,tx,"kotlin/Int",fd,"kotlin/String"))
+                        || name.equals("add") && connectionParameters(api,tx,fd,"kotlin/String")
+                        || Set.of("remove","show","hide","attach","detach").contains(name) && connectionParameters(api,tx,fd))) {
+                    steps.add(a+":"+b);
+                } else break;
+            }
+        }
+    }
+
     static void connection(FirFunctionCall call, Body body, int offset,
                            Map<FirBasedSymbol<?>,String> ids, String label) {
         if (!(call.getCalleeReference() instanceof FirResolvedNamedReference ref)
@@ -1114,6 +1181,10 @@ class KotlinFirGraph {
                     @Override public Void visitElement(FirElement e, Void data) {
                         // Не приписываем вызовы локальных функций и лямбд внешнему методу.
                         if (!(e instanceof FirDeclaration)) e.acceptChildren(this,null); return null;
+                    }
+                    @Override public Void visitBlock(FirBlock block, Void data) {
+                        if (clean) screenLocalTransactions(block,body);
+                        block.acceptChildren(this,null); return null;
                     }
                     @Override public Void visitFunctionCall(FirFunctionCall call, Void data) {
                         if (real(call) && call.getOrigin()==FirFunctionCallOrigin.Regular && real(call.getCalleeReference())) {

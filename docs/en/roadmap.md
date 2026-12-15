@@ -404,3 +404,6 @@ Near-term queue: S02 semantic resource identity/navigation → E04 nested Bundle
 - K2 regression: user 25/25 errors at helper compilation; v2.2.20 ABI corrections and compile-first gate implemented. Acceptance OPEN until local rerun, minimum 25 tests with no skips. `--compile-only` is compilation smoke check only.
 
 - K2 user regression checkpoint: helper compilation PASS; 21/25 semantic acceptance at b8a8b7b. Restore direct class receiver symbol recognition and separate namespace from applicationId validation; all four affected tests retained, extension receiver regression added. Rerun 25-test gate before closing K2; then Kotlin local fragment transactions, E04 and P03.
+
+- K2 — pinned baseline acceptance CLOSED at `d553600f9ba60c7ad445608dbdb3e89b8fb798de`: user Linux/JDK 17, Kotlin 2.2.20, 25/25, 178.896 s, zero failures/errors/skips. Not general real-project acceptance.
+- S02 — bounded Kotlin local FragmentTransaction flow in FIR/K2: exact local val/var symbol, consecutive known standalone operations and commit within one block, separate graph/Studio/skill evidence. Aliases, reassignment, mixed fluent/local, branch crossings, unknown statements and runtime excluded. New integration acceptance OPEN; next E04 nested Bundle, Parcelable and P03 module invalidation.
