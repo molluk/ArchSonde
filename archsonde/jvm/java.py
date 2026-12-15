@@ -10,6 +10,7 @@ from archsonde.jvm.classpath import prepare_classpath
 from archsonde.core.android_binder_parcel import parcel_fields
 from archsonde.core.android_binder_reply import reply_fields
 from archsonde.core.android_screen_protocol import screen_fields
+from archsonde.core.android_transaction_chain import transaction_record
 from archsonde.jvm.source_scope import prepare_source_scope, source_walk, check_classpath_scope
 
 MAX_FILES = 1500
@@ -36,6 +37,7 @@ def java_graph(root: Path, java_executable: Path | None = None, class_dirs=(), l
     edges = []
     seen = {'project'}
     by_id = {'project':nodes[0]}
+    screen_transactions, screen_operations = [], {}
 
     def add(key, kind, name, path, evidence='declared', **extra):
         if key not in seen:
@@ -112,6 +114,10 @@ def java_graph(root: Path, java_executable: Path | None = None, class_dirs=(), l
                                 extra.update(jvm_name=name, jvm_signature=signature,jvm_identity_evidence='javac_exact')
                         add(key, kind, name, path, **extra)
                         edge(parent or 'file:' + path, key, 'contains', path, line=int(line))
+                    elif kind == 'screen_transaction':
+                        if not clean or len(fields)!=14:
+                            raise ValueError('Invalid Java transaction record')
+                        screen_transactions.append(fields)
                     elif kind == 'screen_call':
                         if len(fields)!=14:
                             raise ValueError('Invalid screen call record size')
@@ -129,6 +135,8 @@ def java_graph(root: Path, java_executable: Path | None = None, class_dirs=(), l
                                 line=int(line),offset=int(offset),end_offset=int(end_offset),offset_unit='utf16_source',**extra)
                             edge(source,key,'contains',path,'resolved',line=int(line),offset=int(offset),
                                  resolution='javac_exact_screen_call')
+                            if node_kind=='android_fragment_operation':
+                                screen_operations[(source,path,int(offset),int(end_offset))]=by_id[key]
                     elif kind == 'binder_case':
                         if len(fields) not in {6,8,9}:
                             raise ValueError('Invalid Java Binder case record size')
@@ -226,6 +234,16 @@ def java_graph(root: Path, java_executable: Path | None = None, class_dirs=(), l
                         raise ValueError('Unknown Java helper record')
         else:
             clean = False
+    if clean and not diagnostics:
+        for record in screen_transactions:
+            source,path=record[1:3]
+            key,extra,targets=transaction_record(record,by_id.get(source,{}),screen_operations)
+            if key in by_id:
+                raise ValueError('Duplicate Java transaction chain')
+            add(key,'android_fragment_transaction','FragmentTransaction · '+extra['android_tx_commit'],path,'resolved',**extra)
+            edge(source,key,'contains',path,'resolved',resolution='javac_exact_transaction_chain',line=extra['line'])
+            for order,target in enumerate(targets,1):
+                edge(key,target,'screen_transaction_step',path,'resolved',resolution='javac_direct_receiver_chain',android_tx_order=order)
     return dict(schema_version=1, analysis='java_source', nodes=nodes, edges=edges, diagnostics=diagnostics,
                 complete=False, compiler_clean=clean and not diagnostics, explicit_class_dirs=dir_count, libraries=library_records, classpath_snapshot=classpath_meta, source_scope=source_scope,
                 limitations=['Java only; manual or imported compile classpath; optional static variant source selection; no Kotlin analysis',

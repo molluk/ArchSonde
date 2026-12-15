@@ -785,11 +785,83 @@ public class JavaGraph {
             emit("screen_call",method,file,line(node),Long.toString(start(node)),Long.toString(trees.getSourcePositions().getEndPosition(unit,node)),d,op,sig,
                     resourceKind,resourceOwner,resource,fragment,fragmentEvidence);
         }
+        // Direct fluent chain only: no aliases, assignment flow or runtime dispatch assumptions.
+        TreePath screenReceiver(TreePath path) {
+            if (!(path.getLeaf() instanceof MethodInvocationTree call)
+                    || !(call.getMethodSelect() instanceof MemberSelectTree select)) return null;
+            return new TreePath(new TreePath(path,select),select.getExpression());
+        }
+        boolean screenThis(TreePath path, TypeElement api) {
+            TreePath receiver=screenReceiver(path);
+            if (receiver!=null && (!(receiver.getLeaf() instanceof IdentifierTree i) || !i.getName().contentEquals("this"))) return false;
+            for (TreePath p=path;p!=null;p=p.getParentPath()) {
+                if (p.getLeaf() instanceof MethodTree) {
+                    return trees.getElement(p) instanceof ExecutableElement m
+                        && !m.getModifiers().contains(Modifier.STATIC)
+                        && m.getEnclosingElement() instanceof TypeElement cls
+                        && types.isSubtype(cls.asType(),api.asType());
+                }
+            }
+            return false;
+        }
+        void screenTransaction(MethodInvocationTree terminal) {
+            if (!calls || !clean || method.isEmpty() || !real(terminal)
+                    || !(trees.getElement(getCurrentPath()) instanceof ExecutableElement commit)
+                    || !(commit.getEnclosingElement() instanceof TypeElement api)) return;
+            String tx=descriptor(api.asType(),types,elements), op=commit.getSimpleName().toString();
+            boolean platform=tx.equals("Landroid/app/FragmentTransaction;");
+            if (!platform && !tx.equals("Landroidx/fragment/app/FragmentTransaction;")) return;
+            if (!terminal.getArguments().isEmpty() || !(Set.of("commit","commitAllowingStateLoss").contains(op)
+                    && signature(commit,types,elements).equals("()I") || Set.of("commitNow","commitNowAllowingStateLoss").contains(op)
+                    && signature(commit,types,elements).equals("()V"))) return;
+            String prefix=platform?"Landroid/app/":"Landroidx/fragment/app/";
+            String fm=prefix+"FragmentManager;", fd=prefix+"Fragment;", str="Ljava/lang/String;";
+            var steps=new ArrayList<String>();boolean back=false;
+            TreePath p=screenReceiver(getCurrentPath());long beginEnd=-1;
+            String getterOwner="", getter="", receiver="unknown";
+            for (int i=0;i<33 && p!=null;i++) {
+                if (!(p.getLeaf() instanceof MethodInvocationTree call) || !real(call)
+                        || !(trees.getElement(p) instanceof ExecutableElement m)
+                        || !(m.getEnclosingElement() instanceof TypeElement cls)) return;
+                String d=descriptor(cls.asType(),types,elements), name=m.getSimpleName().toString(), sig=signature(m,types,elements);
+                if (d.equals(fm) && name.equals("beginTransaction") && sig.equals("()"+tx) && call.getArguments().isEmpty()) {
+                    beginEnd=trees.getSourcePositions().getEndPosition(unit,call);
+                    TreePath manager=screenReceiver(p);
+                    if (manager!=null && manager.getLeaf() instanceof MethodInvocationTree access
+                            && access.getArguments().isEmpty() && trees.getElement(manager) instanceof ExecutableElement g
+                            && g.getEnclosingElement() instanceof TypeElement gc && signature(g,types,elements).equals("()"+fm)) {
+                        String gd=descriptor(gc.asType(),types,elements), gn=g.getSimpleName().toString();
+                        if (gd.equals(fd) && (Set.of("getChildFragmentManager","getFragmentManager").contains(gn)
+                                || !platform && Set.of("getParentFragmentManager","requireFragmentManager").contains(gn))
+                                || platform && gd.equals("Landroid/app/Activity;") && gn.equals("getFragmentManager")
+                                || !platform && gd.equals("Landroidx/fragment/app/FragmentActivity;") && gn.equals("getSupportFragmentManager")) {
+                            getterOwner=gd;getter=gn;receiver=screenThis(manager,gc)?"this":"other_or_implicit";
+                        }
+                    }
+                    break;
+                }
+                if (!d.equals(tx)) return;
+                if (name.equals("addToBackStack") && sig.equals("("+str+")"+tx) && call.getArguments().size()==1 && !back) back=true;
+                else if ((Set.of("add","replace").contains(name) && Set.of("(I"+fd+")"+tx,"(I"+fd+str+")"+tx).contains(sig))
+                        || name.equals("add") && sig.equals("("+fd+str+")"+tx)
+                        || Set.of("remove","show","hide","attach","detach").contains(name) && sig.equals("("+fd+")"+tx)) {
+                    if (start(call)!=start(terminal)) return;
+                    steps.add(Long.toString(trees.getSourcePositions().getEndPosition(unit,call)));
+                } else return;
+                p=screenReceiver(p);
+            }
+            if (beginEnd<=start(terminal) || steps.isEmpty() || steps.size()>32) return;
+            Collections.reverse(steps);
+            emit("screen_transaction",method,file,line(terminal),Long.toString(start(terminal)),
+                    Long.toString(trees.getSourcePositions().getEndPosition(unit,terminal)),Long.toString(beginEnd),tx,
+                    getterOwner,getter,receiver,op,back?"requested":"not_in_chain",String.join(",",steps));
+        }
         @Override public Void visitMethodInvocation(MethodInvocationTree node, Void unused) {
             call(node, node.getMethodSelect().toString());
             connection(node);
             binderClient(node);
             screenCall(node);
+            screenTransaction(node);
             return super.visitMethodInvocation(node, unused);
         }
         @Override public Void visitNewClass(NewClassTree node, Void unused) {
