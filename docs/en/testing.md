@@ -480,3 +480,5 @@ Isolated verification: actual committed EN/RU catalogs — 772 strings each, zer
 
 ### I18N / INSTALL-01 user acceptance (2026-12-15)
 User on `6a9c512`: all 10 localization tests passed (1.822 s), including real CLI startup/help/demo for both locales; Linux shortcut installation created the XDG applications and localized desktop entries. Desktop launch failed at Tk initialization (original exception previously hidden); split import vs window creation diagnostics and retain the original exception. Added two mocked regression tests; actual Tk/KDE launch remains OPEN. No claim that the missing dependency is confirmed.
+
+Reduced Python 3.13.5 harness containing the new Tk initialization block: 3/3 tests passed under Xvfb (missing import, mocked TclError, real Tk 8.6 root creation/destruction). Full checkout blocked by DNS; no full Desktop or KDE acceptance.
