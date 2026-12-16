@@ -19,7 +19,7 @@ No dates or compatibility claims until validated. Keep Russian counterpart in sy
 
 | Stage | State | Next work / criterion |
 |---|---|---|
-| QA-01 | In progress | Strict Python gate implemented (8/8 isolated); run full suite, actual Qt/KDE smoke, K2 25+ with no skips; real Android project and coverage report |
+| QA-01 | In progress | Strict Python gate implemented (8/8 isolated); run full suite, actual Qt/KDE smoke, K2 25+ with no skips; real Android project and coverage report; [pending acceptance IDs](testing.md#pending-environment-dependent-acceptance-16-december-2026) |
 | UX-R5 / S02/S05 | In progress | Screen selection, branch isolation and source navigation implemented; visual acceptance, runtime extension and IDE integration; S03.1–S03.2 runtime import and Qt/CLI implemented; S03.3a AndroidX debug source-drop preview; device acceptance, transfer, S03.4 and S04 pending |
 | E04 | In progress | Bundle: javac/FIR/K2 preview. Parcelable: nominal type/CREATOR in javac, core 7/7, javac probe 16/16; next serializer bodies, FIR/K2, ClassLoader, Messenger/AIDL |
 | P03 | Planned | Changed file/module/dependency invalidation, selective rebuild with full fallback |
@@ -36,6 +36,8 @@ No dates or compatibility claims until validated. Keep Russian counterpart in sy
 | P1/P2 / Mobile / languages | Planned / prototypes | Method/Network Playground, Android ADB companion, plugins and other semantic language adapters |
 
 Rules: no automatic graph persistence; separate analysis and export. Each new workflow requires CLI/GUI parity and relevant skill updates. Keep static, candidate and runtime evidence distinct. Legacy Tk stays until migration. No Gradle/device/network execution without explicit permission. Git history is not rewritten.
+
+QA-01 / S03.2: added opt-in Qt runtime smoke (depth 25, branch/all, invalid import, clear and architecture isolation) and bilingual actionable acceptance queue. Smoke not executed here; QA-01-A, UX-R1-M01, UX-R5-M01, S03.2-M01, S03.3-M01/M02, JVM-01-M01, AGENT-01-M01 and PLATFORM-01-M01 remain OPEN. No change to runtime capabilities or MCP catalog.
 
 ## Development history (historical checkpoints)
 
