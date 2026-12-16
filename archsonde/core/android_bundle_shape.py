@@ -9,6 +9,12 @@ MAX_BUNDLE_DEPTH=2  # outer envelope plus one nested envelope
 MAX_BUNDLE_OP_CHARS=8+MAX_KEYS*(MAX_KEY_CHARS+max(max(map(len,BUNDLE_TYPES)),8)+2)
 KEY=re.compile(r'[A-Za-z0-9_.$-]{1,64}')
 FIELD=re.compile(r'([A-Za-z0-9_.$-]{1,64}):')
+TYPED_OBJECT=re.compile(r'typed_object\[(L[A-Za-z_$][A-Za-z0-9_$]*(?:/[A-Za-z_$][A-Za-z0-9_$]*)*;)\]')
+
+
+def typed_object(op):
+    match=TYPED_OBJECT.fullmatch(op) if isinstance(op,str) and len(op)<=269 else None
+    return match[1] if match and len(match[1])<=255 else None
 
 
 def bundle_fields(op):
@@ -48,7 +54,8 @@ def bundle_fields(op):
 
 
 def valid_shape_op(op,allowed):
-    if op in allowed:return True
+    if op in allowed:return op!='typed_object'
+    if 'typed_object' in allowed and typed_object(op):return True
     if 'bundle' not in allowed or not op.startswith('bundle['):return False
     try:
         bundle_fields(op)
@@ -74,6 +81,11 @@ def compare_shapes(writer,reader):
     if len(w)!=len(r):return 'sequence_mismatch'
     partial=False
     for left,right in zip(w,r):
+        a_type=typed_object(left);b_type=typed_object(right)
+        if a_type or b_type:
+            if a_type!=b_type:return 'sequence_mismatch'
+            # Совпадение класса не подтверждает writeToParcel/createFromParcel.
+            partial=True;continue
         if left==right:continue
         if not ((left=='bundle' or left.startswith('bundle[')) and
                 (right=='bundle' or right.startswith('bundle['))):

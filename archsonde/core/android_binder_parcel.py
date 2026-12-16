@@ -6,7 +6,7 @@ from archsonde.core.android_bundle_shape import MAX_BUNDLE_OP_CHARS, valid_shape
 FRONTENDS={'javac','kotlin_fir_1_9_experimental','kotlin_k2_2_2_20_preview'}
 SEQUENCE='android_binder_parcel_sequence'
 TOKEN='android_binder_parcel_token'
-VALUE_OPS=frozenset({'int','string','long','float','double','boolean','int_array','long_array','float_array','double_array','boolean_array','byte_array','char_array','string_array','bundle'})
+VALUE_OPS=frozenset({'int','string','long','float','double','boolean','int_array','long_array','float_array','double_array','boolean_array','byte_array','char_array','string_array','bundle','typed_object'})
 MAX_SHAPE_OPS=32
 MAX_SEQUENCE_CHARS=MAX_SHAPE_OPS*(MAX_BUNDLE_OP_CHARS+1)-1
 PARCEL_STATUSES=('not_linked','no_transaction_candidates','no_parcel_evidence','partial_evidence',

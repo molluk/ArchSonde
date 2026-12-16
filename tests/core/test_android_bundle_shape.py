@@ -47,3 +47,23 @@ class NestedBundleShapeTests(unittest.TestCase):
         self.assertEqual(bundle_fields('bundle[id:long;name:string]'),{'id':'long','name':'string'})
         self.assertEqual(compare_shapes('bundle[id:long;name:string]','bundle[id:long]'),'matching_sequence')
         self.assertEqual(compare_shapes('bundle[]','bundle[id:int]'),'sequence_mismatch')
+
+
+    def test_typed_object_is_nominal_evidence_only(self):
+        op='typed_object[Ldemo/Item;]'
+        self.assertTrue(valid_shape_op(op,{'typed_object'}))
+        self.assertFalse(valid_shape_op(op,{'bundle'}))
+        self.assertFalse(valid_shape_op('typed_object',{'typed_object'}))
+        self.assertEqual(compare_shapes(op,op),'partial_evidence')
+        self.assertEqual(compare_shapes('int,'+op,'int,'+op),'partial_evidence')
+        self.assertEqual(compare_shapes(op,'typed_object[Ldemo/Other;]'),'sequence_mismatch')
+        self.assertEqual(compare_shapes(op,'bundle'),'sequence_mismatch')
+        self.assertEqual(compare_shapes(op+',long',op+',int'),'sequence_mismatch')
+
+    def test_typed_object_descriptor_validation(self):
+        self.assertTrue(valid_shape_op('typed_object[Ldemo/Outer$Inner;]',{'typed_object'}))
+        for op in ('typed_object[demo.Item]','typed_object[Ljava/lang/String;]x',
+                   'typed_object[[Ldemo/Item;]','typed_object[Ldemo//Item;]',
+                   'typed_object[Ldemo/Item<T>;]','typed_object[L'+'x'*254+';]'):
+            with self.subTest(op=op):
+                self.assertFalse(valid_shape_op(op,{'typed_object'}))

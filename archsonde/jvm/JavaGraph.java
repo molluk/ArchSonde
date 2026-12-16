@@ -233,6 +233,50 @@ public class JavaGraph {
             return path.getLeaf() instanceof IdentifierTree && trees.getElement(path) instanceof VariableElement v
                 && Set.of(ElementKind.LOCAL_VARIABLE,ElementKind.PARAMETER).contains(v.getKind());
         }
+        // Тип объекта — доказательство номинального контракта, не формата его полей.
+        String typedParcelable(TypeMirror type) {
+            if(!(type instanceof DeclaredType declared) || type.getKind()!=TypeKind.DECLARED
+                    || !(declared.asElement() instanceof TypeElement cls)
+                    || cls.getKind()!=ElementKind.CLASS || !cls.getModifiers().contains(Modifier.FINAL)
+                    || !cls.getTypeParameters().isEmpty() || !declared.getTypeArguments().isEmpty()
+                    || !Set.of(NestingKind.TOP_LEVEL,NestingKind.MEMBER).contains(cls.getNestingKind()))return "";
+            var parcelable=elements.getTypeElement("android.os.Parcelable");
+            if(parcelable==null || !types.isSubtype(type,parcelable.asType()))return "";
+            String d=descriptor(type,types,elements);
+            return d.length()<=255 && d.matches("L[A-Za-z_$][A-Za-z0-9_$]*(/[A-Za-z_$][A-Za-z0-9_$]*)*;")
+                    ?"typed_object["+d+"]":"";
+        }
+        String typedWrite(TreePath path) {
+            var call=parcelCall(path);
+            if(call==null || !parcelSignature(path).equals("writeTypedObject(Landroid/os/Parcelable;I)V")
+                    || call.getArguments().size()!=2
+                    || ((ExecutableElement)trees.getElement(path)).getModifiers().contains(Modifier.STATIC))return "";
+            var value=unparen(new TreePath(path,call.getArguments().get(0)));
+            var flags=unparen(new TreePath(path,call.getArguments().get(1)));
+            if(!(value.getLeaf() instanceof IdentifierTree) || !(trees.getElement(value) instanceof VariableElement v)
+                    || !Set.of(ElementKind.LOCAL_VARIABLE,ElementKind.PARAMETER).contains(v.getKind())
+                    || !(flags.getLeaf() instanceof LiteralTree literal)
+                    || !(literal.getValue() instanceof Integer flag) || !Set.of(0,1).contains(flag))return "";
+            return typedParcelable(v.asType());
+        }
+        String typedRead(TreePath path) {
+            var call=parcelCall(path);
+            if(call==null || !parcelSignature(path).equals("readTypedObject(Landroid/os/Parcelable$Creator;)Landroid/os/Parcelable;")
+                    || call.getArguments().size()!=1
+                    || ((ExecutableElement)trees.getElement(path)).getModifiers().contains(Modifier.STATIC))return "";
+            var arg=unparen(new TreePath(path,call.getArguments().get(0)));
+            if(!(arg.getLeaf() instanceof MemberSelectTree select)
+                    || !(trees.getElement(arg) instanceof VariableElement field) || field.getKind()!=ElementKind.FIELD
+                    || !field.getSimpleName().contentEquals("CREATOR")
+                    || !field.getModifiers().containsAll(Set.of(Modifier.PUBLIC,Modifier.STATIC,Modifier.FINAL))
+                    || !(field.getEnclosingElement() instanceof TypeElement owner)
+                    || !owner.equals(trees.getElement(new TreePath(arg,select.getExpression())))
+                    || !(field.asType() instanceof DeclaredType creator)
+                    || !descriptor(creator,types,elements).equals("Landroid/os/Parcelable$Creator;")
+                    || creator.getTypeArguments().size()!=1
+                    || !types.isSameType(creator.getTypeArguments().get(0),owner.asType()))return "";
+            return typedParcelable(owner.asType());
+        }
         TreePath parcelStatement(TreePath statement) {
             if(statement.getLeaf() instanceof ExpressionStatementTree e)return unparen(new TreePath(statement,e.getExpression()));
             if(statement.getLeaf() instanceof VariableTree v && v.getInitializer()!=null)return unparen(new TreePath(statement,v.getInitializer()));
@@ -430,7 +474,7 @@ public class JavaGraph {
             for(int i=end+1;i<statements.size();i++) {
                 var stmt=statements.get(i);var path=parcelStatement(new TreePath(blockPath,stmt));
                 var call=path==null?null:parcelCall(path);
-                if(call==null || !call.getArguments().isEmpty())return "";
+                if(call==null)return "";
                 String sig=parcelSignature(path);
                 if(sig.equals("recycle()V") && stmt instanceof ExpressionStatementTree) {
                     var slot=parcelReceiver(path,reply)?reply:parcelReceiver(path,data)?data:null;
@@ -438,6 +482,12 @@ public class JavaGraph {
                     cleanup=true;continue;
                 }
                 if(cleanup || !parcelReceiver(path,reply))return "";
+                String typed=typedRead(path);
+                if(!typed.isEmpty()){
+                    if(!addReply(ops,typed))return "";
+                    continue;
+                }
+                if(!call.getArguments().isEmpty())return "";
                 String op=switch(sig){case "readInt()I"->"int";case "readString()Ljava/lang/String;"->"string";
                     case "readLong()J"->"long";
                     case "readFloat()F"->"float";
@@ -497,7 +547,13 @@ public class JavaGraph {
                 if(!(statements.get(i) instanceof ExpressionStatementTree))return null;
                 var write=parcelStatement(new TreePath(blockPath,statements.get(i)));
                 var call=write==null?null:parcelCall(write);
-                if(call==null || !parcelReceiver(write,data) || call.getArguments().size()!=1)return null;
+                if(call==null || !parcelReceiver(write,data))return null;
+                String typed=typedWrite(write);
+                if(!typed.isEmpty()){
+                    if(!shape.add(typed,""))return null;
+                    continue;
+                }
+                if(call.getArguments().size()!=1)return null;
                 var arg=new TreePath(write,call.getArguments().get(0));String sig=parcelSignature(write);
                 if(sig.equals("writeInterfaceToken(Ljava/lang/String;)V")) {
                     if(!shape.add("token",parcelToken(arg)))return null;
@@ -545,6 +601,11 @@ public class JavaGraph {
                     if(sig.equals("enforceInterface(Ljava/lang/String;)V") && stmt instanceof ExpressionStatementTree && call.getArguments().size()==1) {
                         if(!shape.add("token",parcelToken(new TreePath(path,call.getArguments().get(0)))))return null;
                     } else {
+                        String typed=typedRead(path);
+                        if(!typed.isEmpty()){
+                            if(!shape.add(typed,""))return null;
+                            continue;
+                        }
                         String op=switch(sig){case "readInt()I"->"int";case "readString()Ljava/lang/String;"->"string";
                     case "readLong()J"->"long";
                     case "readFloat()F"->"float";
@@ -568,6 +629,11 @@ public class JavaGraph {
                     }
                 } else if(parcelReceiver(path,reply) && stmt instanceof ExpressionStatementTree) {
                     writing=true;
+                    String typed=typedWrite(path);
+                    if(!typed.isEmpty()){
+                        if(!addReply(ops,typed))return null;
+                        continue;
+                    }
                     String op=switch(sig){case "writeNoException()V"->"exception";case "writeInt(I)V"->"int";
                         case "writeString(Ljava/lang/String;)V"->"string";
                         case "writeLong(J)V"->"long";
