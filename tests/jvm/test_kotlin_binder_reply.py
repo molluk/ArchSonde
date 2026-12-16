@@ -30,6 +30,14 @@ SCENARIOS={
     20:'val p=Parcel.obtain();val b=Bundle();b.putInt(n.toString(),1);p.writeBundle(b);binder.transact(20,p,null,0)',
     21:'val p=Parcel.obtain();val r=Parcel.obtain();val b=Bundle();val alias=b;alias.putInt("id",1);p.writeBundle(b);binder.transact(21,p,r,0)',
     22:'val p=Parcel.obtain();val r=Parcel.obtain();val b=Bundle();p.writeBundle(b);binder.transact(22,p,r,0);val result=r.readBundle();result.getInt("count",1)',
+    23:'val p=Parcel.obtain();val r=Parcel.obtain();val parent=Bundle();val child=Bundle();child.putString("name","x");child.putLong(KEY,7L);parent.putBundle("user",child);parent.putInt("version",1);p.writeBundle(parent);binder.transact(23,p,r,0);r.readException();val answer=r.readBundle();val details=answer.getBundle("result");val count=details.getInt("count")',
+    24:'val p=Parcel.obtain();val parent=Bundle();val child=Bundle();val deep=Bundle();deep.putInt("id",1);child.putBundle("deep",deep);parent.putBundle("user",child);p.writeBundle(parent);binder.transact(24,p,null,0)',
+    25:'val p=Parcel.obtain();val parent=Bundle();val child=Bundle();child.putInt("id",1);parent.putBundle("user",child);child.putInt("id",2);p.writeBundle(parent);binder.transact(25,p,null,0)',
+    26:'val p=Parcel.obtain();val parent=Bundle();val child=Bundle();child.putInt("id",1);parent.putBundle("user",child);parent.putString("user","duplicate");p.writeBundle(parent);binder.transact(26,p,null,0)',
+    27:'val p=Parcel.obtain();val parent=Bundle();val child=Bundle();val alias=child;alias.putInt("id",1);parent.putBundle("user",child);p.writeBundle(parent);binder.transact(27,p,null,0)',
+    28:'val p=Parcel.obtain();val parent=Bundle();val child=Bundle();child.putInt("a",1);child.putInt("b",1);child.putInt("c",1);child.putInt("d",1);child.putInt("e",1);child.putInt("f",1);child.putInt("g",1);child.putInt("h",1);parent.putBundle("user",child);p.writeBundle(parent);binder.transact(28,p,null,0)',
+    29:'val p=Parcel.obtain();val r=Parcel.obtain();binder.transact(29,p,r,0);val result=r.readBundle();val child=result.getBundle("user");val deep=child.getBundle("deep");val id=deep.getInt("id")',
+    30:'val p=Parcel.obtain();val r=Parcel.obtain();binder.transact(30,p,r,0);val result=r.readBundle();val child=result.getBundle("user");val alias=child;val id=alias.getInt("id")',
 }
 SOURCE='''package demo
 import android.os.*
@@ -61,6 +69,9 @@ SOURCE+='''abstract class B : Binder() {
   20 -> true
   21 -> true
   22 -> {val incoming=data.readBundle();val count=incoming.getInt("count",1);true}
+  23 -> {val incoming=data.readBundle();val user=incoming.getBundle("user");val id=user.getLong(KEY);reply.writeNoException();val result=Bundle();val details=Bundle();details.putInt("count",1);details.putString("extra","ok");result.putBundle("result",details);reply.writeBundle(result);true}
+  29 -> {val incoming=data.readBundle();val user=incoming.getBundle("user");val deep=user.getBundle("deep");val id=deep.getInt("id");true}
+  30 -> {val incoming=data.readBundle();val user=incoming.getBundle("user");val alias=user;val id=alias.getInt("id");true}
   else -> false
  }
 }
@@ -81,7 +92,7 @@ def check_reply(test,**options):
             'android/os/IBinder.java':'package android.os; public interface IBinder {boolean transact(int c,Parcel in,Parcel out,int f);}',
             'android/os/Binder.java':'package android.os; public abstract class Binder implements IBinder {protected boolean onTransact(int c,Parcel in,Parcel out,int f){return false;}}',
             'android/os/BaseBundle.java':'package android.os; public class BaseBundle { public void putString(String k,String v){} public String getString(String k){return null;} public void putLong(String k,long v){} public long getLong(String k){return 0;} public void putInt(String k,int v){} public int getInt(String k){return 0;} public int getInt(String k,int fallback){return fallback;} }',
-            'android/os/Bundle.java':'package android.os; public class Bundle extends BaseBundle {}',
+            'android/os/Bundle.java':'package android.os; public class Bundle extends BaseBundle { public void putBundle(String k,Bundle b){} public Bundle getBundle(String k){return null;} }',
             'android/os/Parcel.java':'package android.os; public class Parcel { public static Parcel obtain(){return new Parcel();} public void writeInt(int i){} public int readInt(){return 0;} public void writeString(String s){} public String readString(){return null;} public void writeInterfaceToken(String s){} public void enforceInterface(String s){} public void setDataPosition(int p){} public void readException(){} public void writeNoException(){} public void recycle(){} public void writeLong(long v){} public long readLong(){return 0;} public void writeFloat(float v){} public float readFloat(){return 0;} public void writeDouble(double v){} public double readDouble(){return 0;} public void writeBoolean(boolean v){} public boolean readBoolean(){return false;} public void writeIntArray(int[] v){} public int[] createIntArray(){return null;} public void writeLongArray(long[] v){} public long[] createLongArray(){return null;} public void writeFloatArray(float[] v){} public float[] createFloatArray(){return null;} public void writeDoubleArray(double[] v){} public double[] createDoubleArray(){return null;} public void writeBooleanArray(boolean[] v){} public boolean[] createBooleanArray(){return null;} public void writeByteArray(byte[] v){} public void writeByteArray(byte[] v,int offset,int len){} public void readByteArray(byte[] v){} public byte[] createByteArray(){return null;} public void writeCharArray(char[] v){} public char[] createCharArray(){return null;} public void writeStringArray(String[] v){} public String[] createStringArray(){return null;} public void writeBundle(Bundle b){} public Bundle readBundle(){return null;} public Bundle readBundle(ClassLoader loader){return null;} }',
         }
         files=[]
@@ -96,18 +107,22 @@ def check_reply(test,**options):
         seq='android_binder_parcel_sequence';reply='android_binder_reply_sequence';code='android_binder_transaction_code'
         raw=[e for e in g['edges'] if e['kind']=='android_binder_client_call']
         cases=[n for n in g['nodes'] if n['kind']=='android_binder_transaction_case']
-        test.assertEqual(len(raw),20);test.assertEqual(len(cases),22)
-        test.assertEqual({e[code]:e[reply] for e in raw if reply in e},{3:'exception,int,string,long,float,double,boolean,int_array,long_array,float_array,double_array,boolean_array,byte_array,char_array,string_array,bundle',4:'string,int',5:'-',9:'none',18:'bundle[count:int]'})
+        test.assertEqual(len(raw),28);test.assertEqual(len(cases),25)
+        test.assertEqual({e[code]:e[reply] for e in raw if reply in e},{3:'exception,int,string,long,float,double,boolean,int_array,long_array,float_array,double_array,boolean_array,byte_array,char_array,string_array,bundle',4:'string,int',5:'-',9:'none',18:'bundle[count:int]',23:'exception,bundle[result:bundle[count:int]]'})
         test.assertEqual(sorted((n[code],n[reply]) for n in cases if reply in n),
-                         sorted([(3,'exception,int,string,long,float,double,boolean,int_array,long_array,float_array,double_array,boolean_array,byte_array,char_array,string_array,bundle'),(4,'int,string'),(5,'-'),(6,'int'),(9,'-'),(14,'int'),(3,'int'),(4,'int'),(18,'bundle[count:int;extra:string]'),(19,'-'),(20,'-'),(21,'-')]))
-        test.assertEqual({e[code] for e in raw if seq in e},{3,4,5,6,7,9,11,12,13,16,17,18,22})
-        test.assertFalse(any(seq in n or reply in n for n in cases if n[code] in {15,16,17,22}))
-        test.assertEqual(sum(seq in n for n in cases),13)
+                         sorted([(3,'exception,int,string,long,float,double,boolean,int_array,long_array,float_array,double_array,boolean_array,byte_array,char_array,string_array,bundle'),(4,'int,string'),(5,'-'),(6,'int'),(9,'-'),(14,'int'),(3,'int'),(4,'int'),(18,'bundle[count:int;extra:string]'),(19,'-'),(20,'-'),(21,'-'),(23,'exception,bundle[result:bundle[count:int;extra:string]]')]))
+        test.assertEqual({e[code] for e in raw if seq in e},{3,4,5,6,7,9,11,12,13,16,17,18,22,23,29,30})
+        test.assertFalse(any(seq in n or reply in n for n in cases if n[code] in {15,16,17,22,29,30}))
+        test.assertEqual(sum(seq in n for n in cases),14)
         test.assertEqual(next(e[seq] for e in raw if e[code]==3),'token,int,long,float,double,boolean,int_array,long_array,float_array,double_array,boolean_array,byte_array,char_array,string_array,bundle')
         test.assertEqual([n[seq] for n in cases if n[code]==3 and n.get(reply)=='exception,int,string,long,float,double,boolean,int_array,long_array,float_array,double_array,boolean_array,byte_array,char_array,string_array,bundle'],['token,int,long,float,double,boolean,int_array,long_array,float_array,double_array,boolean_array,byte_array,char_array,string_array,bundle'])
         test.assertEqual(next(e[seq] for e in raw if e[code]==18),'bundle[id:long;name:string]')
         test.assertEqual(next(n[seq] for n in cases if n[code]==18),'bundle[id:long]')
         test.assertEqual(next(e[seq] for e in raw if e[code]==22),'bundle[]')
+        test.assertEqual(next(e[seq] for e in raw if e[code]==23),'bundle[user:bundle[id:long;name:string];version:int]')
+        test.assertEqual(next(n[seq] for n in cases if n[code]==23),'bundle[user:bundle[id:long]]')
+        test.assertFalse(any(seq in e or reply in e for e in raw if e[code] in range(24,29)))
+        test.assertFalse(any(reply in e for e in raw if e[code] in {29,30}))
         by_id={n['id']:n for n in cases}
         for e in g['edges']:
             if e['kind']=='contains' and e['target'] in by_id:

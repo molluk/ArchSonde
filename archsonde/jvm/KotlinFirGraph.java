@@ -722,7 +722,7 @@ class KotlinFirGraph {
             default -> false;
         };
     }
-    // Same canonical flat Bundle operation as javac; no inferred key from rendered types.
+    // Канонический формат Bundle совпадает с javac; ключи только из символов и констант.
     record BundleGroup(int end,String operation) {}
     static String bundleOperation(Map<String,String> fields) {
         var parts=new ArrayList<String>();
@@ -786,8 +786,9 @@ class KotlinFirGraph {
         if(kind.isEmpty() || key.isEmpty() || fields.size()>=8 || fields.containsKey(key))return false;
         fields.put(key,kind);return true;
     }
-    static BundleGroup bundleWriteGroup(List<FirStatement> statements,int start,int limit,FirBasedSymbol<?> parcel) {
-        var local=bundleLocal(statements.get(start));
+    // Bundle и его вложенный объект должны быть независимыми локальными val.
+    static FirProperty freshBundle(FirStatement statement) {
+        var local=bundleLocal(statement);
         if(local==null || !(local.getInitializer() instanceof FirFunctionCall fresh) || !real(fresh)
                 || fresh.getOrigin()!=FirFunctionCallOrigin.Regular
                 || !(fresh.getCalleeReference() instanceof FirResolvedNamedReference ref)
@@ -796,26 +797,76 @@ class KotlinFirGraph {
                 || !ctor.getCallableId().getClassId().asString().equals("android/os/Bundle")
                 || !ctor.getValueParameterSymbols().isEmpty()
                 || !fresh.getArgumentList().getArguments().isEmpty())return null;
-        var fields=new TreeMap<String,String>();
-        for(int i=start+1;i<limit && i<=start+9;i++){
+        return local;
+    }
+    static String nestedBundleKey(FirExpression expr,FirBasedSymbol<?> parent,FirBasedSymbol<?> child,boolean write) {
+        if(!(expr instanceof FirFunctionCall call) || !real(call) || call.getOrigin()!=FirFunctionCallOrigin.Regular
+                || binderReference(call.getDispatchReceiver())!=parent
+                || !(call.getCalleeReference() instanceof FirResolvedNamedReference ref)
+                || !(ref.getResolvedSymbol() instanceof FirFunctionSymbol<?> api)
+                || api.getCallableId().getClassId()==null
+                || !api.getCallableId().getClassId().asString().equals("android/os/Bundle")
+                || api.getFir().getReceiverParameter()!=null || !api.getFir().getTypeParameters().isEmpty()
+                || api.getFir().getStatus().isStatic())return "";
+        var args=call.getArgumentList().getArguments();
+        if(write) {
+            if(!api.getName().asString().equals("putBundle") || args.size()!=2
+                    || !connectionParameters(api,"kotlin/Unit","kotlin/String","android/os/Bundle")
+                    || child==null || binderReference(args.get(1))!=child)return "";
+        } else if(!api.getName().asString().equals("getBundle") || args.size()!=1
+                || !connectionParameters(api,"android/os/Bundle","kotlin/String"))return "";
+        return bundleKey(args.get(0));
+    }
+    static BundleGroup bundleWriteGroup(List<FirStatement> statements,int start,int limit,FirBasedSymbol<?> parcel) {
+        var local=freshBundle(statements.get(start));if(local==null)return null;
+        var fields=new TreeMap<String,String>();int keys=0;
+        // Восемь ключей на весь объект, включая ключи вложенных Bundle.
+        for(int i=start+1;i<limit && i<=start+17;i++){
+            var child=freshBundle(statements.get(i));
+            if(child!=null){
+                var inner=new TreeMap<String,String>();boolean attached=false;
+                for(int j=i+1;j<limit && j<=start+17;j++){
+                    if(!(statements.get(j) instanceof FirFunctionCall call))return null;
+                    String key=nestedBundleKey(call,local.getSymbol(),child.getSymbol(),true);
+                    if(!key.isEmpty()){
+                        if(fields.containsKey(key) || keys+inner.size()+1>8)return null;
+                        fields.put(key,bundleOperation(inner));keys+=inner.size()+1;
+                        i=j;attached=true;break;
+                    }
+                    if(!bundleField(call,child.getSymbol(),true,inner) || keys+inner.size()+1>8)return null;
+                }
+                if(!attached)return null;
+                continue;
+            }
             if(!(statements.get(i) instanceof FirFunctionCall call))return null;
             var api=parcelApi(call);var args=call.getArgumentList().getArguments();
             if(api!=null && binderReference(call.getDispatchReceiver())==parcel
                     && api.getName().asString().equals("writeBundle")
                     && connectionParameters(api,"kotlin/Unit","android/os/Bundle") && args.size()==1)
                 return binderReference(args.get(0))==local.getSymbol()?new BundleGroup(i,bundleOperation(fields)):null;
-            if(!bundleField(call,local.getSymbol(),true,fields))return null;
+            if(!bundleField(call,local.getSymbol(),true,fields) || ++keys>8)return null;
         }
         return null;
     }
     static BundleGroup bundleReadGroup(List<FirStatement> statements,int start,int limit) {
         var local=bundleLocal(statements.get(start));
         if(local==null)return new BundleGroup(start,"bundle");
-        var fields=new TreeMap<String,String>();int end=start;
+        var fields=new TreeMap<String,String>();int end=start,keys=0;
         for(int i=start+1;i<limit && i<=start+8;i++){
             var expr=parcelReadExpression(statements.get(i));
-            if(!bundleField(expr,local.getSymbol(),false,fields))break;
-            end=i;
+            var child=bundleLocal(statements.get(i));
+            String key=child==null?"":nestedBundleKey(expr,local.getSymbol(),child.getSymbol(),false);
+            if(!key.isEmpty()){
+                if(fields.containsKey(key) || keys>=8)break;
+                var inner=new TreeMap<String,String>();int j=i+1;
+                for(;j<limit && j<=start+8 && keys+inner.size()+1<8;j++){
+                    if(!bundleField(parcelReadExpression(statements.get(j)),child.getSymbol(),false,inner))break;
+                }
+                fields.put(key,bundleOperation(inner));keys+=inner.size()+1;
+                end=j-1;i=end;continue;
+            }
+            if(keys>=8 || !bundleField(expr,local.getSymbol(),false,fields))break;
+            keys++;end=i;
         }
         return new BundleGroup(end,fields.isEmpty()?"bundle":bundleOperation(fields));
     }
