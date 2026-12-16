@@ -104,7 +104,7 @@ class McpTests(unittest.TestCase):
         self.assertEqual([x['id'] for x in r],list(range(6)))
         self.assertEqual(r[0]['error']['code'],-32002)
         self.assertEqual(r[1]['result']['protocolVersion'],PROTOCOL)
-        self.assertEqual(len(r[2]['result']['tools']),21)
+        self.assertEqual(len(r[2]['result']['tools']),22)
         self.assertIn('get_runtime_source_candidates', {t['name'] for t in r[2]['result']['tools']})
         self.assertIn('list_runtime_screens', {t['name'] for t in r[2]['result']['tools']})
         self.assertIn('get_source_location', {t['name'] for t in r[2]['result']['tools']})
@@ -485,3 +485,54 @@ class RuntimeSourceMcpTests(unittest.TestCase):
                 snap.invoke('get_runtime_source_candidates', args)
         with self.assertRaises(ValueError):
             SnapshotTools(graph).invoke('get_runtime_source_candidates', {'instance':'a'})
+
+
+class RuntimeScreenshotMcpTests(unittest.TestCase):
+    def test_frozen_metadata_only_and_selection(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from tests.runtime.test_screen_image import capture, png
+        from archsonde.runtime.screen_image import ScreenImageSet, bind_image
+        from archsonde.runtime.screen_image_bundle import metadata
+        graph, _ = fixture()
+        raw = capture()
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'private.png'
+            path.write_bytes(png())
+            store = ScreenImageSet(raw)
+            store.put(bind_image(raw, 'f2', path))
+            expected = metadata(store)
+            snap = SnapshotTools(graph, runtime_observation=raw, runtime_images=store)
+            self.assertTrue(snap.invoke('graph_summary', {})['runtime_images_loaded'])
+            self.assertEqual(snap.invoke('list_runtime_screenshots', {}), expected)
+            self.assertEqual(snap.invoke('list_runtime_screenshots', {'instance':'f1'})['attachments'], [])
+            store.remove('f2')
+            raw['instances'].clear()
+            result = snap.invoke('list_runtime_screenshots', {'instance':'f2'})
+            self.assertEqual(result, expected)
+            result['attachments'][0]['width'] = 100
+            self.assertEqual(snap.invoke('list_runtime_screenshots', {}), expected)
+            self.assertNotIn('png_base64', str(result))
+            self.assertNotIn(str(path), str(result))
+            self.assertFalse(hasattr(snap._runtime_images, 'png'))
+            for args in ({'path':'private.png'}, {'instance':'missing'}, {'instance':True}, {'limit':1}):
+                with self.subTest(args=args), self.assertRaises(ValueError):
+                    snap.invoke('list_runtime_screenshots', args)
+
+    def test_missing_mismatched_and_empty_selection(self):
+        from tests.runtime.test_screen_image import capture
+        from archsonde.runtime.screen_image import ScreenImageSet
+        graph, _ = fixture()
+        raw = capture()
+        store = ScreenImageSet(raw)
+        with self.assertRaises(ValueError):
+            SnapshotTools(graph, runtime_images=store)
+        with self.assertRaises(ValueError):
+            SnapshotTools(graph, runtime_observation=capture('other'), runtime_images=store)
+        absent = SnapshotTools(graph, runtime_observation=raw)
+        self.assertFalse(absent.invoke('graph_summary', {})['runtime_images_loaded'])
+        with self.assertRaises(ValueError):
+            absent.invoke('list_runtime_screenshots', {})
+        empty = SnapshotTools(graph, runtime_observation=raw, runtime_images=store)
+        self.assertTrue(empty.invoke('graph_summary', {})['runtime_images_loaded'])
+        self.assertEqual(empty.invoke('list_runtime_screenshots', {})['attachments'], [])

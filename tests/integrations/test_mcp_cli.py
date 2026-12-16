@@ -25,7 +25,7 @@ class McpCliTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             responses = [json.loads(x) for x in result.stdout.splitlines()]
             self.assertEqual([x['id'] for x in responses], [1,2,3])
-            self.assertEqual(len(responses[1]['result']['tools']), 21)
+            self.assertEqual(len(responses[1]['result']['tools']), 22)
             self.assertNotIn('SECRET', result.stdout)
             self.assertFalse(responses[2]['result']['isError'])
 
@@ -226,3 +226,43 @@ class McpCliTests(unittest.TestCase):
             self.assertEqual(result.returncode,0,result.stderr)
             self.assertEqual(json.loads(result.stdout), SnapshotTools(graph, runtime_observation=raw).invoke(
                 'get_runtime_source_candidates', {'instance':'f1'}))
+
+
+    def test_runtime_screenshot_bundle_stdio_parity(self):
+        from tests.runtime.test_screen_image import capture, png
+        from archsonde.runtime.screen_image_bundle import pack_bundle
+        graph, _ = fixture()
+        raw = capture()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            g, obs, image, bundle = (root / x for x in ('graph.json','obs.json','private.png','bundle.json'))
+            g.write_text(json.dumps(graph), encoding='utf-8')
+            obs.write_text(json.dumps(raw), encoding='utf-8')
+            image.write_bytes(png())
+            pack_bundle(raw, ['f2='+str(image)], bundle)
+            env = {**os.environ,'ARCHSONDE_CONFIG_DIR':tmp}
+            cmd = [sys.executable,'-m','archsonde','mcp','serve',str(g)]
+            requests = [req(1,'initialize',{'protocolVersion':PROTOCOL}),
+                        dict(jsonrpc='2.0',method='notifications/initialized'),
+                        req(2,'tools/call',{'name':'list_runtime_screenshots','arguments':{'instance':'f2'}})]
+            payload = '\n'.join(json.dumps(x) for x in requests)+'\n'
+            def call(*args):
+                return subprocess.run(cmd+list(args),input=payload,text=True,capture_output=True,timeout=30,env=env)
+            result = call('--runtime-snapshot',str(obs),'--runtime-images',str(bundle))
+            self.assertEqual(result.returncode,0,result.stderr)
+            response = json.loads(result.stdout.splitlines()[1])['result']
+            self.assertFalse(response['isError'])
+            cli = subprocess.run([sys.executable,'-m','archsonde','graph','runtime-images-inspect',
+                                  str(obs),str(bundle),'--instance','f2'],capture_output=True,text=True,timeout=30,env=env)
+            self.assertEqual(cli.returncode,0,cli.stderr)
+            self.assertEqual(json.loads(response['content'][0]['text']),json.loads(cli.stdout))
+            self.assertNotIn('png_base64',result.stdout)
+            self.assertNotIn(str(image),result.stdout)
+            for args in (('--runtime-images',str(bundle)),('--runtime-snapshot',str(obs),'--runtime-images',str(root/'absent'))):
+                refused = call(*args)
+                self.assertNotEqual(refused.returncode,0)
+                self.assertEqual(refused.stdout,'')
+            obs.write_text(json.dumps(capture('other')),encoding='utf-8')
+            refused = call('--runtime-snapshot',str(obs),'--runtime-images',str(bundle))
+            self.assertNotEqual(refused.returncode,0)
+            self.assertEqual(refused.stdout,'')

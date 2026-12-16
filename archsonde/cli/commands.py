@@ -269,6 +269,7 @@ def arguments(parser, command, tr):
         add('--output', type=Path, required=True, help=tr('cli_output_file'))
     if command == 'runtime-images-inspect':
         add('bundle', type=Path, help=tr('cli_runtime_image_bundle'))
+        add('--instance', help=tr('qt_runtime_id'))
         add('--output', type=Path, help=tr('cli_output_file'))
     if command == 'runtime-screenshot':
         add('snapshot', type=Path, help=tr('cli_runtime_snapshot'))
@@ -424,6 +425,7 @@ def arguments(parser, command, tr):
         add('graph', type=Path, help=tr('cli_graph_file'))
         add('--report', type=Path, help=tr('cli_log_report_file'))
         add('--runtime-snapshot', type=Path, help=tr('cli_runtime_snapshot'))
+        add('--runtime-images', type=Path, help=tr('cli_runtime_image_bundle'))
     if command == 'gui-launch':
         add('--legacy-tk', action='store_true', help=tr('qt_legacy'))
     if command == 'gui-install-shortcut':

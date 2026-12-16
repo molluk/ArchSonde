@@ -294,7 +294,9 @@ def launch(tr, language, fallback, locale_dir=None, languages=()):
                     value = parse_list(value, field.get('nargs') == '*') if not help_only else None
                 values[name] = value
             if not help_only and current[0] == 'mcp-serve':
-                for name in ('graph', '--report', '--runtime-snapshot'):
+                if values.get('--runtime-images') and not values.get('--runtime-snapshot'):
+                    raise ValueError(tr('cli_runtime_images_requires_snapshot'))
+                for name in ('graph', '--report', '--runtime-snapshot', '--runtime-images'):
                     if values.get(name):
                         values[name] = str(Path(values[name]).resolve())
             # Проверяем обязательные поля до предложения сохранить отчёт.

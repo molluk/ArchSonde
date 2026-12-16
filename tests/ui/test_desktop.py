@@ -21,7 +21,7 @@ class DesktopTests(unittest.TestCase):
                     if name.startswith('--') and not f.get('required'):
                         continue
                     val = (f.get('choices') or ['fixture with spaces'])[0]
-                    values[name] = [val] if f.get('nargs') == '+' else val
+                    values[name] = [val] if f.get('nargs') == '+' or f.get('action') == 'append' else val
                 self.assertEqual(parse_args(parser, argv_for(op, values)).command, op[0])
 
     def test_quickstart_forms(self):
@@ -216,6 +216,12 @@ class DesktopTests(unittest.TestCase):
                                 b.invoke(); wait_enabled(b)
                                 config = json.loads(result.get('1.0', 'end'))
                                 self.assertEqual(config['args'][-1], '--runtime-snapshot=' + str(observation.resolve()))
+                                bundle = Path(temp) / 'screenshots.json'
+                                root.setvar(widgets['arg_runtime_images'].cget('textvariable'), str(bundle))
+                                b.invoke(); wait_enabled(b)
+                                config = json.loads(result.get('1.0', 'end'))
+                                self.assertIn('--runtime-images=' + str(bundle.resolve()), config['args'])
+                                self.assertIn('--runtime-snapshot=' + str(observation.resolve()), config['args'])
                                 self.assertEqual(fake.call_count, calls)
                             else:
                                 self.assertEqual(fake.call_count, calls+1)

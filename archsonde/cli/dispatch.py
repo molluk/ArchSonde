@@ -239,7 +239,7 @@ def main(argv=None) -> int:
         elif args.command == "runtime-images-inspect":
             from archsonde.runtime.screen_import import load_observation
             from archsonde.runtime.screen_image_bundle import load_bundle, metadata
-            result = metadata(load_bundle(load_observation(args.snapshot), args.bundle))
+            result = metadata(load_bundle(load_observation(args.snapshot), args.bundle), args.instance)
         elif args.command == "runtime-screenshot":
             from archsonde.runtime.screen_import import load_observation
             from archsonde.runtime.screen_image import bind_image
@@ -391,8 +391,12 @@ def main(argv=None) -> int:
         elif args.command == "mcp-serve":
             from archsonde.runtime.screen_import import load_observation
             observation = load_observation(args.runtime_snapshot) if args.runtime_snapshot else None
+            if args.runtime_images and observation is None:
+                raise ValueError('--runtime-images requires --runtime-snapshot')
+            from archsonde.runtime.screen_image_bundle import load_bundle
             snapshot = SnapshotTools(load_graph(args.graph), read_json(args.report) if args.report else None,
-                                     runtime_observation=observation)
+                                     runtime_observation=observation,
+                                     runtime_images=load_bundle(observation, args.runtime_images) if args.runtime_images else None)
             serve(snapshot, sys.stdin.buffer, sys.stdout.buffer, __version__)
             return 0
         elif args.command == "gui-install-shortcut":

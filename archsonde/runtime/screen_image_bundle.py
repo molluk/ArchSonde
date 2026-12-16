@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Явный перенос PNG-вложений; не изменяет исходное наблюдение и не читает пути из JSON."""
 import base64
+from copy import deepcopy
 import hashlib
 import json
 import os
@@ -10,6 +11,7 @@ from pathlib import Path
 
 from archsonde.runtime.screen_image import (MAX_ATTACHMENTS, MAX_BYTES, MAX_TOTAL,
     ScreenImage, ScreenImageSet, bind_image, validate_png)
+from archsonde.runtime.screen_snapshot import normalize_snapshot, query_snapshot
 
 MAX_BUNDLE = 4 * ((MAX_TOTAL + 2) // 3) + 1024 * 1024
 DIGEST = re.compile(r'[0-9a-f]{64}\Z')
@@ -24,9 +26,32 @@ def unique(pairs):
     return result
 
 
-def metadata(store):
-    return dict(schema_version=1, capture_id=store.capture_id, observation_sha256=store.digest,
+class ScreenImageMetadata:
+    """Замороженная копия метаданных уже проверенного набора; без PNG, путей и I/O."""
+    def __init__(self, raw, store):
+        digest = query_snapshot(raw, limit=1)['observation_sha256']
+        if store.digest != digest or store.capture_id != raw['capture_id']:
+            raise ValueError('Image set does not match selected observation')
+        self._ids = frozenset(row['id'] for row in normalize_snapshot(raw)['instances'])
+        self._metadata = metadata(store)
+
+    def query(self, instance=None):
+        return _select_metadata(self._metadata, self._ids, instance)
+
+
+def _select_metadata(data, ids, instance):
+    if instance is not None and (not isinstance(instance, str) or instance not in ids):
+        raise ValueError('Unknown runtime instance ID')
+    result = deepcopy(data)
+    if instance is not None:
+        result['attachments'] = [row for row in result['attachments'] if row['instance_id'] == instance]
+    return result
+
+
+def metadata(store, instance=None):
+    data = dict(schema_version=1, capture_id=store.capture_id, observation_sha256=store.digest,
                 attachments=[image.metadata() for image in store.images()])
+    return _select_metadata(data, store.ids, instance)
 
 
 def save_bundle(store, path):

@@ -14,6 +14,7 @@
     "cli_runtime_images_inspect": "Validate screenshot bundle against selected observation; metadata only",
     "cli_runtime_image_entry": "INSTANCE=PNG (repeat for each attachment)",
     "cli_runtime_image_bundle": "Local screenshot bundle JSON",
+    "cli_runtime_images_requires_snapshot": "Screenshot set requires a selected runtime observation",
     "qt_runtime_images_save": "Export screenshot set…",
     "qt_runtime_images_load": "Import screenshot set…",
     "qt_runtime_images_replace": "Replace the current in-memory attachments with the imported set?",

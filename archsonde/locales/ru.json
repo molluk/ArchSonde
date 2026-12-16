@@ -14,6 +14,7 @@
     "cli_runtime_images_inspect": "Проверить набор скриншотов по наблюдению; только метаданные",
     "cli_runtime_image_entry": "INSTANCE=PNG (повторить для каждого вложения)",
     "cli_runtime_image_bundle": "Локальный JSON набора скриншотов",
+    "cli_runtime_images_requires_snapshot": "Для набора скриншотов необходимо выбрать runtime-наблюдение",
     "qt_runtime_images_save": "Экспорт набора скриншотов…",
     "qt_runtime_images_load": "Импорт набора скриншотов…",
     "qt_runtime_images_replace": "Заменить текущие вложения в памяти импортированным набором?",

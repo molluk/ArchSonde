@@ -59,6 +59,7 @@ TOOLS = [
     tool('get_source_location', 'Read relative source coordinates and file hash from the selected snapshot. No filesystem access or source text.', {'node': STR}, ('node',)),
     tool('list_screen_nodes', 'List selectable screen roots or nodes/edges of a directed static screen branch. Original evidence only; no runtime or source access.', {'root': STR, 'section': {'type':'string','enum':['roots','nodes','edges'],'default':'roots'}, 'limit': LIMIT, 'offset': OFFSET}),
     tool('get_runtime_source_candidates', 'Find source class candidates for one imported instance by exact JVM name. No build identity or source text; page using next_offset.', {'instance': {'type':'string','minLength':1,'maxLength':128}, 'limit': {'type':'integer','minimum':1,'maximum':10,'default':10}, 'offset': {'type':'integer','minimum':0,'maximum':100000,'default':0}}, ('instance',)),
+    tool('list_runtime_screenshots', 'Read metadata only of the explicitly selected validated screenshot set. Optional exact instance ID; at most 64 attachments. No pixels, file paths, capture or device access. Operator attachment, not proof of visibility.', {'instance': {'type':'string','minLength':1,'maxLength':128}}),
     tool('list_runtime_screens', 'Read instances of the explicitly selected imported runtime observation or one exact instance subtree; never a live trace. No paths, device or source access. Page using next_offset; roots are activity rows.', {'root': {'type':'string','minLength':1,'maxLength':128}, 'limit': {'type':'integer','minimum':1,'maximum':100,'default':100}, 'offset': {'type':'integer','minimum':0,'maximum':4096,'default':0}}),
     tool('list_revision_changes', 'Read changes in an explicitly selected revision delta snapshot. Only snapshot evidence; before/after-only does not prove deletion/addition. Follow next_offset. No Git or source access.', {'section': {'type':'string','enum':['nodes','edges'],'default':'nodes'}, 'status': {'type':'string','enum':['all','before_only','after_only','changed','context'],'default':'all'}, 'kind': STR, 'limit': LIMIT, 'offset': OFFSET}),
     tool('list_commit_files', 'List changed file metadata from a selected commit snapshot relative to a real parent. Filter by status or path; at most 10 per page. No source or live Git access.', {'status': {'type':'string','enum':['all','A','M','D','R','T'],'default':'all'}, 'query': STR, 'limit': LIMIT, 'offset': OFFSET}),
@@ -80,7 +81,7 @@ def page(items, offset=0, limit=30):
 
 class SnapshotTools:
     """Индекс одного снимка. Ни один инструмент не принимает файловый путь для чтения."""
-    def __init__(self, graph, report=None, *, runtime_observation=None):
+    def __init__(self, graph, report=None, *, runtime_observation=None, runtime_images=None):
         if graph.get('schema_version') != 1 or len(graph['nodes']) > 100000 or len(graph['edges']) > 200000:
             raise ValueError('Invalid graph')
         self.nodes = {n['id']: fields(n, NODE_FIELDS) for n in graph['nodes']}
@@ -152,6 +153,13 @@ class SnapshotTools:
             selected = deepcopy(runtime_observation)
             normalize_snapshot(selected)
             self._runtime_observation = selected
+        self._runtime_images = None
+        if runtime_images is not None:
+            if self._runtime_observation is None:
+                raise ValueError('Runtime images require a selected observation')
+            from archsonde.runtime.screen_image_bundle import ScreenImageMetadata
+            # Храним только метаданные; PNG и исходный путь не остаются в MCP-индексе.
+            self._runtime_images = ScreenImageMetadata(self._runtime_observation, runtime_images)
         self.errors = None
         if report is not None:
             if report.get('schema_version') != 1 or report.get('analysis') != 'log_inspection' or report.get('graph_sha256') != self.hash or len(report['errors']) > 500:
@@ -191,7 +199,12 @@ class SnapshotTools:
         limit, offset = args.get('limit', 30), args.get('offset', 0)
         if name == 'graph_summary':
             return dict(self.meta, report_loaded=self.errors is not None,
-                        runtime_observation_loaded=self._runtime_observation is not None)
+                        runtime_observation_loaded=self._runtime_observation is not None,
+                        runtime_images_loaded=self._runtime_images is not None)
+        if name == 'list_runtime_screenshots':
+            if self._runtime_images is None:
+                raise ValueError('No screenshot set selected at startup')
+            return self._runtime_images.query(args.get('instance'))
         if name == 'get_runtime_source_candidates':
             if self._runtime_observation is None:
                 raise ValueError('No runtime observation selected at startup')
