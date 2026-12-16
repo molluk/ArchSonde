@@ -56,6 +56,10 @@ Unit, integration, contract, regression and UI tests where technically feasible.
 
 Default suite: `python scripts/check.py` (optional `--require-kotlin`). Runs Python and pure JVM contracts, reports SKIP without Kotlin. No live ADB/network/GUI. CLI/asset wiring checks added; full suite not yet run at current HEAD.
 
+### QA-01 — strict Python gate
+
+QA-01: `python scripts/qa_gate.py --report /tmp/archsonde-qa.json` runs Python unittest discovery. PASS requires a nonempty, complete suite without failures, errors, skips, expected failures or unexpected successes. INCOMPLETE and FAIL exit 1; report write errors exit 2. Optional report path must be new (prefer outside the checkout); JSON contains test counts, duration, timestamp, platform, Python, Git HEAD and dirty flag (null when unavailable), not raw test output. PASS describes only the discovered Python suite, not K2, mobile JVM, Qt/KDE or real-project acceptance. 2026-12-16: 8/8 isolated gate regressions passed on Linux x86_64/Python 3.13.5; blobs `267ba29` / `6428ead` verified at `e622687`. Full checkout unavailable (DNS); QA-01 remains OPEN. Existing `scripts/check.py` unchanged.
+
 ### Partial I18N-01 validation (2026-12-12)
 - `d48cfd6`: Python 3.13.5/Linux x86_64, `python -m unittest discover -s tests -v` (isolated i18n.py/test_i18n.py): 7/7 PASS; verified blobs 913af57 / 2f2ef3b.
 - `2ec9015`: JVM `kotlinc LocaleLookup.kt LocaleLookupTest.kt -include-runtime -d locale.jar; java -jar locale.jar`: 6/6 PASS; verified blobs 96ac09b / 3d09823.
