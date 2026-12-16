@@ -20,7 +20,7 @@ No dates or compatibility claims until validated. Keep Russian counterpart in sy
 | Stage | State | Next work / criterion |
 |---|---|---|
 | QA-01 | In progress | Strict Python gate implemented (8/8 isolated); run full suite, actual Qt/KDE smoke, K2 25+ with no skips; real Android project and coverage report |
-| UX-R5 / S02/S05 | In progress | Screen selection, branch isolation and source navigation implemented; visual acceptance, runtime extension and IDE integration; S03.1 runtime observation contract implemented; local import/Qt, debug producer and S04 screenshots/layers pending |
+| UX-R5 / S02/S05 | In progress | Screen selection, branch isolation and source navigation implemented; visual acceptance, runtime extension and IDE integration; S03.1–S03.2 imported runtime tree and Qt/CLI implemented; debug producer, acceptance and S04 pending |
 | E04 | In progress | Nested Bundle: shared format and javac (preview); next FIR/K2 extraction, Parcelable, Messenger/AIDL |
 | P03 | Planned | Changed file/module/dependency invalidation, selective rebuild with full fallback |
 | UX-R6 / E09 / LOG-01 | Partial | Embedded ADB/scrcpy, log import/filtering, opt-in runtime evidence; static map is not a trace |
@@ -460,3 +460,5 @@ From the selected Architecture/Screens node to the Source tab and back to the ma
 
 ### E04 — nested Bundle (javac preview)
 Shared canonical format `bundle[user:bundle[id:long;name:string];version:int]`, one nested level (depth 2), eight total keys. Recursive writer→reader subset comparison for requests and reversed direction for replies; old flat/opaque syntax compatible. Javac: final outer=new Bundle(), contiguous final child=new Bundle(), direct puts, exact outer.putBundle(key,child), then writeBundle; read final child=outer.getBundle(key) and direct getters. No alias, arbitrary calls, child mutation after attach, duplicate keys or depth >2; not runtime proof. CLI/Studio/MCP retain existing fields/statuses. Core 5/5; new compiler/integration tests OPEN. FIR/K2 extraction, Parcelable and ClassLoader overload remain OPEN.
+
+S03.2 — bounded local JSON import (4 MiB, regular file, duplicate-key rejection), `graph runtime-screens SNAPSHOT [--root ID --limit N --offset N --output FILE]`, generated legacy Tk form and Qt Screens / Runtime (imported) tab. The separate tree retains exact instance IDs and absolute depths, supports selected branch, all and clear; import in worker, RAM only, no project graph changes or automatic device access. Failed import preserves prior observation. Sample `tests/fixtures/runtime-screen-example.json` is synthetic. 5/5 isolated import regressions on Linux/Python 3.13.5; local core blob 7c98636, importer e60b955, test 2be8dbd. CLI integration regression added but not run; Qt/KDE and full repository acceptance OPEN (DNS and PySide6 unavailable). No live collector, screenshots, runtime source correspondence or MCP exposure yet.

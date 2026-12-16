@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "capture_id": "synthetic-demo",
+  "package": "com.example",
+  "pid": 42,
+  "captured_at_ms": 0,
+  "instances": [
+    {
+      "id": "a1",
+      "kind": "activity",
+      "class_name": "com.example.MainActivity",
+      "parent_id": null
+    },
+    {
+      "id": "f1",
+      "kind": "fragment",
+      "class_name": "com.example.HomeFragment",
+      "parent_id": "a1"
+    },
+    {
+      "id": "f2",
+      "kind": "fragment",
+      "class_name": "com.example.ContentFragment",
+      "parent_id": "f1"
+    },
+    {
+      "id": "f3",
+      "kind": "fragment",
+      "class_name": "com.example.ContentFragment",
+      "parent_id": "f2"
+    },
+    {
+      "id": "f4",
+      "kind": "fragment",
+      "class_name": "com.example.OverlayFragment",
+      "parent_id": "f1"
+    }
+  ]
+}

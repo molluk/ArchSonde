@@ -17,7 +17,7 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
         from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
                                        QLabel, QLineEdit, QComboBox, QPushButton, QFileDialog,
                                        QMessageBox, QStackedWidget, QProgressBar, QTabWidget, QGroupBox,
-                                       QFormLayout, QSpinBox, QPlainTextEdit)
+                                       QFormLayout, QSpinBox, QPlainTextEdit, QTreeWidget, QTreeWidgetItem)
         from PySide6.QtWebEngineCore import (QWebEngineUrlScheme, QWebEngineUrlSchemeHandler,
                                            QWebEngineUrlRequestJob, QWebEngineUrlRequestInterceptor,
                                            QWebEngineProfile, QWebEnginePage, QWebEngineSettings)
@@ -79,6 +79,12 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
 
         def run(self):
             try:
+                if self.request[1] == 'runtime-screens':
+                    from archsonde.runtime.screen_import import load_observation
+                    from archsonde.runtime.screen_snapshot import normalize_snapshot
+                    self.stage.emit('runtime_screens')
+                    self.ready.emit(('runtime-screens', normalize_snapshot(load_observation(self.request[0])), None))
+                    return
                 if self.request[1] == 'source':
                     from archsonde.core.source_location import source_location, read_source
                     root, _, graph, node, origin = self.request
@@ -316,7 +322,15 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
             self.state.setText(tr('qt_source_status_' + status))
 
         def build_screens_tab(self):
-            layout = QVBoxLayout(self.screens_tab)
+            shell = QVBoxLayout(self.screens_tab)
+            self.screen_modes = QTabWidget()
+            shell.addWidget(self.screen_modes)
+            static = QWidget()
+            self.runtime_tab = QWidget()
+            self.screen_modes.addTab(static, tr('qt_static_screens'))
+            self.screen_modes.addTab(self.runtime_tab, tr('qt_runtime_screens'))
+            layout = QVBoxLayout(static)
+            self.build_runtime_tab()
             hint = QLabel(tr('qt_screens_hint'))
             hint.setWordWrap(True)
             layout.addWidget(hint)
@@ -362,6 +376,87 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
             self.screens_view.loadFinished.connect(self.screens_loaded)
             self.screens_stack.addWidget(self.screens_view)
             layout.addWidget(self.screens_stack, 1)
+
+        def build_runtime_tab(self):
+            self.runtime_snapshot = None
+            layout = QVBoxLayout(self.runtime_tab)
+            hint = QLabel(tr('qt_runtime_hint'))
+            hint.setWordWrap(True)
+            layout.addWidget(hint)
+            bar = QHBoxLayout()
+            layout.addLayout(bar)
+            self.runtime_open = QPushButton(tr('qt_runtime_open'))
+            self.runtime_open.clicked.connect(self.open_runtime)
+            self.runtime_branch = QPushButton(tr('qt_runtime_branch'))
+            self.runtime_branch.clicked.connect(self.select_runtime_branch)
+            self.runtime_all = QPushButton(tr('qt_screens_all'))
+            self.runtime_all.clicked.connect(lambda: self.show_runtime())
+            self.runtime_clear = QPushButton(tr('qt_runtime_clear'))
+            self.runtime_clear.clicked.connect(self.clear_runtime)
+            for button in (self.runtime_open, self.runtime_branch, self.runtime_all, self.runtime_clear):
+                bar.addWidget(button)
+            self.runtime_status = QLabel(tr('qt_runtime_empty'))
+            self.runtime_status.setTextFormat(Qt.TextFormat.PlainText)
+            self.runtime_status.setWordWrap(True)
+            layout.addWidget(self.runtime_status)
+            self.runtime_tree = QTreeWidget()
+            self.runtime_tree.setHeaderLabels([tr('qt_runtime_class'), tr('qt_runtime_kind'),
+                                               tr('qt_runtime_id'), tr('qt_runtime_depth')])
+            self.runtime_tree.setUniformRowHeights(True)
+            self.runtime_tree.setColumnWidth(0, 480)
+            self.runtime_tree.itemSelectionChanged.connect(self.runtime_selection)
+            layout.addWidget(self.runtime_tree, 1)
+            self.runtime_selection()
+
+        def runtime_selection(self):
+            present = self.runtime_snapshot is not None
+            self.runtime_branch.setEnabled(present and bool(self.runtime_tree.selectedItems()))
+            self.runtime_all.setEnabled(present)
+            self.runtime_clear.setEnabled(present)
+
+        def open_runtime(self):
+            if self.worker is not None:
+                return
+            path, _ = QFileDialog.getOpenFileName(self, tr('qt_runtime_open'), '', 'JSON (*.json)')
+            if path:
+                self.start_request((path, 'runtime-screens', None, None))
+
+        def clear_runtime(self):
+            self.runtime_snapshot = None
+            self.runtime_tree.clear()
+            self.runtime_status.setText(tr('qt_runtime_empty'))
+            self.runtime_selection()
+
+        def select_runtime_branch(self):
+            items = self.runtime_tree.selectedItems()
+            if items:
+                self.show_runtime(items[0].data(0, Qt.ItemDataRole.UserRole))
+
+        def show_runtime(self, root=None):
+            snapshot = self.runtime_snapshot
+            if snapshot is None:
+                return
+            self.runtime_tree.setUpdatesEnabled(False)
+            try:
+                self.runtime_tree.clear()
+                items = {}
+                for row in snapshot['instances']:
+                    key, parent = row['id'], row['parent_id']
+                    if root is not None and key != root and parent not in items:
+                        continue
+                    owner = items.get(parent, self.runtime_tree)
+                    item = QTreeWidgetItem(owner, [row['class_name'], row['kind'], key, str(row['depth'])])
+                    item.setData(0, Qt.ItemDataRole.UserRole, key)
+                    item.setToolTip(0, row['class_name'])
+                    items[key] = item
+                    if item.parent() is None:
+                        item.setExpanded(True)
+                self.runtime_status.setText(tr('qt_runtime_summary').format(
+                    package=snapshot['package'], pid=snapshot['pid'], capture=snapshot['capture_id'],
+                    count=len(items), total=len(snapshot['instances']), timestamp=snapshot['captured_at_ms']))
+            finally:
+                self.runtime_tree.setUpdatesEnabled(True)
+            self.runtime_selection()
 
         def refresh_screen_choices(self, *_):
             from archsonde.core.screen_map import screen_entries
@@ -844,6 +939,7 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
             self.git_repeat.setEnabled(not value and self.git_last_request is not None)
             self.git_json.setEnabled(not value and self.git_graph is not None)
             self.git_html.setEnabled(not value and bool(self.git_report.data))
+            self.runtime_tab.setEnabled(not value)
             self.screens_run.setEnabled(not value and self.graph is not None)
             self.screens_filter.setEnabled(not value)
             self.screens_choice.setEnabled(not value)
@@ -908,6 +1004,13 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
 
         def accept_graph(self, payload):
             graph, report, request = payload
+            if graph == 'runtime-screens':
+                self.runtime_snapshot = report
+                self.show_runtime()
+                self.tabs.setCurrentWidget(self.screens_tab)
+                self.screen_modes.setCurrentWidget(self.runtime_tab)
+                self.state.setText(tr('qt_runtime_ready'))
+                return
             if graph == 'source':
                 self.accept_source(report, request)
                 return
