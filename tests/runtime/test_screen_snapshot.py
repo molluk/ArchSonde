@@ -71,3 +71,12 @@ class ScreenSnapshotTests(unittest.TestCase):
         for opts in [{'root': 'missing'}, {'limit': True}, {'offset': -1}, {'limit': 101}]:
             with self.subTest(opts=opts), self.assertRaises(ValueError):
                 query_snapshot(capture(row('a')), **opts)
+
+    def test_canonical_hash_and_page_identity(self):
+        a, b, c = row('a'), row('b','a'), row('c','a')
+        whole = query_snapshot(capture(a,b,c))
+        branch = query_snapshot(capture(c,a,b), root='b', limit=1)
+        self.assertEqual(whole['observation_sha256'], branch['observation_sha256'])
+        self.assertRegex(whole['observation_sha256'], r'^[0-9a-f]{64}$')
+        changed = query_snapshot({**capture(a,b,c), 'captured_at_ms':101})
+        self.assertNotEqual(whole['observation_sha256'], changed['observation_sha256'])

@@ -25,7 +25,7 @@ class McpCliTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             responses = [json.loads(x) for x in result.stdout.splitlines()]
             self.assertEqual([x['id'] for x in responses], [1,2,3])
-            self.assertEqual(len(responses[1]['result']['tools']), 16)
+            self.assertEqual(len(responses[1]['result']['tools']), 20)
             self.assertNotIn('SECRET', result.stdout)
             self.assertFalse(responses[2]['result']['isError'])
 
@@ -174,3 +174,34 @@ class McpCliTests(unittest.TestCase):
             self.assertEqual(json.loads(result.stdout),SnapshotTools(graph).invoke('list_commit_files',{'status':'R','limit':10}))
         finally:
             case.doCleanups()
+
+
+    def test_runtime_observation_stdio_and_cli_parity(self):
+        graph, _ = fixture()
+        root = Path(__file__).resolve().parents[2]
+        observation = root / 'tests/fixtures/runtime-screen-example.json'
+        with tempfile.TemporaryDirectory() as tmp:
+            g = Path(tmp) / 'graph.json'
+            g.write_text(json.dumps(graph), encoding='utf-8')
+            env = {**os.environ, 'ARCHSONDE_CONFIG_DIR':tmp}
+            command = [sys.executable, '-m', 'archsonde', 'mcp', 'serve', str(g)]
+            requests = [req(1,'initialize',{'protocolVersion':PROTOCOL}),
+                        dict(jsonrpc='2.0',method='notifications/initialized'),
+                        req(2,'tools/call',{'name':'list_runtime_screens','arguments':{'root':'f2','limit':1}})]
+            payload = '\n'.join(json.dumps(x) for x in requests)+'\n'
+            result = subprocess.run(command+['--runtime-snapshot',str(observation)], input=payload,
+                                    capture_output=True,text=True,timeout=30,env=env)
+            self.assertEqual(result.returncode,0,result.stderr)
+            response = json.loads(result.stdout.splitlines()[1])['result']
+            self.assertFalse(response['isError'])
+            expected = subprocess.run([sys.executable,'-m','archsonde','graph','runtime-screens',
+                                       str(observation),'--root','f2','--limit','1'],
+                                      capture_output=True,text=True,timeout=30,env=env)
+            self.assertEqual(expected.returncode,0,expected.stderr)
+            page = json.loads(expected.stdout)
+            page['root_count'] = len(page.pop('roots'))
+            self.assertEqual(json.loads(response['content'][0]['text']),page)
+            missing = subprocess.run(command+['--runtime-snapshot',str(Path(tmp)/'absent.json')],
+                                     input=payload,capture_output=True,text=True,timeout=30,env=env)
+            self.assertNotEqual(missing.returncode,0)
+            self.assertEqual(missing.stdout,'')

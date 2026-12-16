@@ -105,6 +105,7 @@
         "find_nodes",
         "get_neighbors",
         "list_screen_nodes",
+        "list_runtime_screens",
         "get_source_location"
       ]
     }

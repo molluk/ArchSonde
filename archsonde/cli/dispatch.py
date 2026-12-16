@@ -370,7 +370,10 @@ def main(argv=None) -> int:
                 emit_result(render_studio(graph, tr, language, log_report=result), args.output, html=True)
                 return 0
         elif args.command == "mcp-serve":
-            snapshot = SnapshotTools(load_graph(args.graph), read_json(args.report) if args.report else None)
+            from archsonde.runtime.screen_import import load_observation
+            observation = load_observation(args.runtime_snapshot) if args.runtime_snapshot else None
+            snapshot = SnapshotTools(load_graph(args.graph), read_json(args.report) if args.report else None,
+                                     runtime_observation=observation)
             serve(snapshot, sys.stdin.buffer, sys.stdout.buffer, __version__)
             return 0
         elif args.command == "gui-install-shortcut":

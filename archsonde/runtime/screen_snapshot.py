@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Контракт импортированного наблюдения Activity/Fragment, не сборщик данных."""
 from collections import defaultdict, deque
+import hashlib
+import json
 import re
 
 MAX_INSTANCES = 4096
@@ -66,6 +68,9 @@ def query_snapshot(raw, *, root=None, limit=100, offset=0):
     if type(limit) is not int or not 1 <= limit <= 100 or type(offset) is not int or not 0 <= offset <= MAX_INSTANCES:
         raise ValueError('Invalid screen observation pagination')
     snapshot = normalize_snapshot(raw)
+    # Хеш нормализованного наблюдения не зависит от порядка входных экземпляров.
+    digest = hashlib.sha256(json.dumps(snapshot, sort_keys=True, ensure_ascii=True,
+                                       separators=(',', ':')).encode('ascii')).hexdigest()
     rows = snapshot.pop('instances')
     if root is not None:
         if not token(root) or root not in {row['id'] for row in rows}:
@@ -77,6 +82,6 @@ def query_snapshot(raw, *, root=None, limit=100, offset=0):
                 branch.append(row)
                 selected.add(row['id'])
         rows = branch
-    return {**snapshot, 'root': root, 'total': len(rows),
+    return {**snapshot, 'observation_sha256': digest, 'root': root, 'total': len(rows),
             'items': rows[offset:offset+limit],
             'next_offset': offset+limit if offset+limit < len(rows) else None}

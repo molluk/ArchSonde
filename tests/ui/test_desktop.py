@@ -209,6 +209,13 @@ class DesktopTests(unittest.TestCase):
                                 self.assertEqual(fake.call_count, calls)
                                 result = next(w for w in children(root) if isinstance(w, tk.Text))
                                 self.assertEqual(json.loads(result.get('1.0', 'end'))['args'][-3:-1], ['mcp', 'serve'])
+                                observation = Path(temp) / 'runtime observation.json'
+                                runtime_widget = widgets['arg_runtime_snapshot']
+                                root.setvar(runtime_widget.cget('textvariable'), str(observation))
+                                b.invoke(); wait_enabled(b)
+                                config = json.loads(result.get('1.0', 'end'))
+                                self.assertEqual(config['args'][-1], '--runtime-snapshot=' + str(observation.resolve()))
+                                self.assertEqual(fake.call_count, calls)
                             else:
                                 self.assertEqual(fake.call_count, calls+1)
                                 self.assertEqual(parse_args(parser, fake.call_args.args[0]).command, op[0])

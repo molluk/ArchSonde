@@ -2,6 +2,7 @@
 """Локальный MCP-сервер: только явно выбранные снимки, без доступа к путям от агента."""
 import hashlib
 import json
+from copy import deepcopy
 from collections import Counter, defaultdict, deque
 from archsonde.core.callgraph import audit_chain, INTERACTIONS, cyclic_membership
 from archsonde.core.android_contract_review import review_dispatch
@@ -57,6 +58,7 @@ TOOLS = [
     tool('list_android_provider_requests', 'List candidate ContentResolver requests and manifest authority matches; no URI paths or payloads, access unverified.', {'authority': STR, 'project': STR, 'handler_status': {'type': 'string', 'enum': ['all','not_linked','unverified_provider','unsupported_operation','unmatched_class','ambiguous_class','no_direct_handler','ambiguous_handler','budget_exceeded','handler_candidates'], 'default': 'all'}, 'status': {'type': 'string', 'enum': ['all','not_linked','provider_candidate','unverified_api','unmatched_authority','ambiguous_authority','same_project','budget_exceeded'], 'default': 'all'}, 'limit': LIMIT, 'offset': OFFSET}),
     tool('get_source_location', 'Read relative source coordinates and file hash from the selected snapshot. No filesystem access or source text.', {'node': STR}, ('node',)),
     tool('list_screen_nodes', 'List selectable screen roots or nodes/edges of a directed static screen branch. Original evidence only; no runtime or source access.', {'root': STR, 'section': {'type':'string','enum':['roots','nodes','edges'],'default':'roots'}, 'limit': LIMIT, 'offset': OFFSET}),
+    tool('list_runtime_screens', 'Read instances of the explicitly selected imported runtime observation or one exact instance subtree; never a live trace. No paths, device or source access. Page using next_offset; roots are activity rows.', {'root': {'type':'string','minLength':1,'maxLength':128}, 'limit': {'type':'integer','minimum':1,'maximum':100,'default':100}, 'offset': {'type':'integer','minimum':0,'maximum':4096,'default':0}}),
     tool('list_revision_changes', 'Read changes in an explicitly selected revision delta snapshot. Only snapshot evidence; before/after-only does not prove deletion/addition. Follow next_offset. No Git or source access.', {'section': {'type':'string','enum':['nodes','edges'],'default':'nodes'}, 'status': {'type':'string','enum':['all','before_only','after_only','changed','context'],'default':'all'}, 'kind': STR, 'limit': LIMIT, 'offset': OFFSET}),
     tool('list_commit_files', 'List changed file metadata from a selected commit snapshot relative to a real parent. Filter by status or path; at most 10 per page. No source or live Git access.', {'status': {'type':'string','enum':['all','A','M','D','R','T'],'default':'all'}, 'query': STR, 'limit': LIMIT, 'offset': OFFSET}),
     tool('list_file_blame_ranges', 'List line attribution ranges from an explicitly selected Git blame snapshot. Optional exact author and line filter; at most 10 ranges per page, source text never exposed.', {'line': {'type':'integer','minimum':1,'maximum':20000}, 'author': STR, 'limit': LIMIT, 'offset': OFFSET}),
@@ -77,7 +79,7 @@ def page(items, offset=0, limit=30):
 
 class SnapshotTools:
     """Индекс одного снимка. Ни один инструмент не принимает файловый путь для чтения."""
-    def __init__(self, graph, report=None):
+    def __init__(self, graph, report=None, *, runtime_observation=None):
         if graph.get('schema_version') != 1 or len(graph['nodes']) > 100000 or len(graph['edges']) > 200000:
             raise ValueError('Invalid graph')
         self.nodes = {n['id']: fields(n, NODE_FIELDS) for n in graph['nodes']}
@@ -142,6 +144,13 @@ class SnapshotTools:
         self.meta['android_sender_links'] = dict(Counter(n.get('android_sender_status', 'not_linked') for n in self.nodes.values() if n.get('kind') == 'android_package_request'))
         self.meta['android_component_links'] = dict(Counter(n['android_class_status'] for n in self.nodes.values() if 'android_class_status' in n))
         self.meta['android_package_links'] = dict(Counter(n.get('android_link_status', 'not_linked') for n in self.nodes.values() if n.get('kind') == 'android_package_request'))
+        # Независимое наблюдение выбирается оператором только при запуске.
+        self._runtime_observation = None
+        if runtime_observation is not None:
+            from archsonde.runtime.screen_snapshot import normalize_snapshot
+            selected = deepcopy(runtime_observation)
+            normalize_snapshot(selected)
+            self._runtime_observation = selected
         self.errors = None
         if report is not None:
             if report.get('schema_version') != 1 or report.get('analysis') != 'log_inspection' or report.get('graph_sha256') != self.hash or len(report['errors']) > 500:
@@ -180,7 +189,17 @@ class SnapshotTools:
                 raise ValueError('Invalid string argument')
         limit, offset = args.get('limit', 30), args.get('offset', 0)
         if name == 'graph_summary':
-            return dict(self.meta, report_loaded=self.errors is not None)
+            return dict(self.meta, report_loaded=self.errors is not None,
+                        runtime_observation_loaded=self._runtime_observation is not None)
+        if name == 'list_runtime_screens':
+            if self._runtime_observation is None:
+                raise ValueError('No runtime observation selected at startup')
+            from archsonde.runtime.screen_snapshot import query_snapshot
+            result = query_snapshot(self._runtime_observation, root=args.get('root'),
+                                    limit=args.get('limit', 100), offset=offset)
+            # Корни могут занимать сотни КиБ; доступны постранично как Activity.
+            result['root_count'] = len(result.pop('roots'))
+            return result
         if name == 'get_source_location':
             from archsonde.core.source_location import source_location
             return dict(source_location(self.screen_graph, args['node']), graph_sha256=self.hash)

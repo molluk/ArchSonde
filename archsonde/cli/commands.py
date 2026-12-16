@@ -395,6 +395,7 @@ def arguments(parser, command, tr):
     if command == 'mcp-serve':
         add('graph', type=Path, help=tr('cli_graph_file'))
         add('--report', type=Path, help=tr('cli_log_report_file'))
+        add('--runtime-snapshot', type=Path, help=tr('cli_runtime_snapshot'))
     if command == 'gui-launch':
         add('--legacy-tk', action='store_true', help=tr('qt_legacy'))
     if command == 'gui-install-shortcut':

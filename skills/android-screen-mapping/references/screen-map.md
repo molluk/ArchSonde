@@ -27,4 +27,15 @@ S02 FIR direct chains: exact recognized Java member owner/type shapes, synthetic
 
 S02 Java local chains: exact same compiler variable symbol in a single block, fresh beginTransaction initializer and consecutive standalone operations through commit, up to 32 operations and optional addToBackStack. Separate javac_local_transaction_chain evidence and pair ranges; direct chains retained. No alias/assignment/branch crossing, complex arguments, unrelated statements, or mixed local/fluent chains. Reuse existing grouped Screen architecture mode. K2 gate unchanged (25).
 
-S03.2/S03.3 acceptance: use the stable OPEN IDs UX-R5-M01, S03.2-M01 and S03.3-M01/M02 in [the test register](../../../docs/en/testing.md#pending-environment-dependent-acceptance-16-december-2026). Explicit local graphical smoke `python3 -m tests.ui.qt_runtime_acceptance` checks synthetic imported depth 25, branch/all, malformed input preservation and clear without modifying the static graph; only dialog results mocked. The test is added, not executed here. Device, AndroidX compilation and release exclusion are separate acceptance; no runtime MCP tool or implicit collection.
+S03.2/S03.3 acceptance: use the stable OPEN IDs UX-R5-M01, S03.2-M01 and S03.3-M01/M02 in [the test register](../../../docs/en/testing.md#pending-environment-dependent-acceptance-16-december-2026). Explicit local graphical smoke `python3 -m tests.ui.qt_runtime_acceptance` checks synthetic imported depth 25, branch/all, malformed input preservation and clear without modifying the static graph; only dialog results mocked. The test is added, not executed here. Device, AndroidX compilation and release exclusion are separate acceptance; no implicit collection; imported observation MCP queries are available in S03.4.
+
+### S03.4 — read-only imported runtime observations
+
+Start MCP with an explicitly selected graph and observation (both trusted local files):
+
+```sh
+archsonde mcp serve GRAPH --runtime-snapshot OBSERVATION.json
+archsonde graph runtime-screens OBSERVATION.json --root f2 --limit 30 --offset 0
+```
+
+Discover `list_runtime_screens` via tools/list. It accepts only `root` (exact capture-local instance ID, optional), `limit` (1–100, default 100), `offset` (0–4096, default 0). Omit root to page the imported forest; Activity rows are roots. Follow next_offset; absolute depth and parent_id are preserved even for a focused branch. CLI and MCP share validation/query/hash; MCP omits the potentially large roots array and returns root_count instead. observation_sha256 is the canonical normalized observation hash, not a signature or proof of provenance. Keep it separate from graph_sha256. graph_summary reports runtime_observation_loaded; absent selection is an explicit tool error. Legacy Tk MCP configuration form has optional runtime snapshot picker; use an absolute path. Only startup reads the selected file; it is frozen in memory and never changed by queries. No arbitrary path, device, network, screenshots, source correlation, capture, live updates or unsaved Qt access. Imported evidence is incomplete and unverified; equal class names are not instance identities. Select the observation only with operator approval before handing its class/package/PID/time metadata to an agent.

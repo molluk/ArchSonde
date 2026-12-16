@@ -104,7 +104,8 @@ class McpTests(unittest.TestCase):
         self.assertEqual([x['id'] for x in r],list(range(6)))
         self.assertEqual(r[0]['error']['code'],-32002)
         self.assertEqual(r[1]['result']['protocolVersion'],PROTOCOL)
-        self.assertEqual(len(r[2]['result']['tools']),19)
+        self.assertEqual(len(r[2]['result']['tools']),20)
+        self.assertIn('list_runtime_screens', {t['name'] for t in r[2]['result']['tools']})
         self.assertIn('get_source_location', {t['name'] for t in r[2]['result']['tools']})
         self.assertIn('list_screen_nodes', {t['name'] for t in r[2]['result']['tools']})
         self.assertEqual(json.loads(r[3]['result']['content'][0]['text'])['nodes'],2)
@@ -407,3 +408,60 @@ class McpTests(unittest.TestCase):
         self.assertNotIn('PRIVATE SOURCE', str(result))
         with self.assertRaises(ValueError):
             snap.invoke('get_source_location', {'node':'m','root':'/tmp'})
+
+
+class RuntimeMcpTests(unittest.TestCase):
+    def setUp(self):
+        from tests.runtime.test_screen_snapshot import capture, row
+        self.raw = capture(row('a'), row('f1','a'), row('f2','f1'), row('f3','f1'), row('other'))
+        self.graph, _ = fixture()
+        self.snapshot = SnapshotTools(self.graph, runtime_observation=self.raw)
+
+    def test_branch_pages_and_immutable_selection(self):
+        from archsonde.runtime.screen_snapshot import query_snapshot
+        expected = query_snapshot(self.raw, root='f1', limit=2)
+        expected['root_count'] = len(expected.pop('roots'))
+        self.raw['instances'].clear()
+        first = self.snapshot.invoke('list_runtime_screens', {'root':'f1','limit':2})
+        self.assertEqual(first, expected)
+        second = self.snapshot.invoke('list_runtime_screens', {'root':'f1','limit':2,'offset':2})
+        self.assertEqual(first['observation_sha256'], second['observation_sha256'])
+        self.assertEqual([r['id'] for r in first['items']+second['items']], ['f1','f2','f3'])
+        self.assertEqual(second['items'][0]['depth'], 2)
+        self.assertEqual(second['items'][0]['parent_id'], 'f1')
+        self.assertFalse(second['complete'])
+        self.assertEqual(second['evidence'], 'imported_runtime_observation')
+        self.assertIsNone(second['next_offset'])
+        summary = self.snapshot.invoke('graph_summary', {})
+        self.assertTrue(summary['runtime_observation_loaded'])
+        self.assertNotEqual(summary['graph_sha256'], first['observation_sha256'])
+        self.assertEqual(summary['nodes'], 2)
+        self.assertEqual(self.snapshot.invoke('find_nodes', {'query':'f1'})['total'], 0)
+
+    def test_unselected_and_invalid_arguments(self):
+        empty = SnapshotTools(self.graph)
+        self.assertFalse(empty.invoke('graph_summary', {})['runtime_observation_loaded'])
+        with self.assertRaisesRegex(ValueError, 'No runtime observation'):
+            empty.invoke('list_runtime_screens', {})
+        for args in ({'path':'/tmp/private'}, {'root':'missing'}, {'root':'../secret'},
+                     {'limit':True}, {'limit':101}, {'offset':4097}):
+            with self.subTest(args=args), self.assertRaises(ValueError):
+                self.snapshot.invoke('list_runtime_screens', args)
+        with self.assertRaises(ValueError):
+            SnapshotTools(self.graph, runtime_observation={})
+
+    def test_large_forest_and_stdio(self):
+        from tests.runtime.test_screen_snapshot import capture, row
+        raw = capture(*(row('a'+str(i)+'x'*120, cls='A'*512) for i in range(4096)))
+        snapshot = SnapshotTools(self.graph, runtime_observation=raw)
+        responses = exchange(snapshot, [req(1,'initialize',{'protocolVersion':PROTOCOL}),
+                             dict(jsonrpc='2.0',method='notifications/initialized'),
+                             req(2,'tools/call',{'name':'list_runtime_screens'})])
+        response = responses[1]['result']
+        self.assertFalse(response['isError'])
+        page = json.loads(response['content'][0]['text'])
+        self.assertEqual(page['root_count'], 4096)
+        self.assertNotIn('roots', page)
+        self.assertEqual(page['next_offset'], 100)
+        self.assertEqual(page['total'], 4096)
+        self.assertEqual(len(page['items']), 100)

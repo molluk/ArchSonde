@@ -539,3 +539,14 @@ For local development agents, start with root `AGENTS.md`, the authoritative roa
 
 ### Parcelable (first stage)
 Java analyzer recognizes `writeTypedObject` / `readTypedObject(Type.CREATOR)` (Android API 23+), records `typed_object[Ldemo/Item;]` in existing request/reply sequence fields. Final nongeneric classes and direct public static final exact Creator, flags 0/1. Rebuild both snapshots. Filters `graph android-dispatches GRAPH --binder-parcel-status partial_evidence` and `--binder-reply-status mismatch_candidates`; MCP `list_android_dispatches` with corresponding binder_*_status. Matching type names are partial evidence; difference is a candidate, not a runtime defect. writeToParcel/createFromParcel bodies, Kotlin, ClassLoader and ordinary writeParcelable/readParcelable remain unsupported. [Android Parcel API](https://developer.android.com/reference/android/os/Parcel).
+
+### S03.4 — read-only imported runtime observations
+
+Start MCP with an explicitly selected graph and observation (both trusted local files):
+
+```sh
+archsonde mcp serve GRAPH --runtime-snapshot OBSERVATION.json
+archsonde graph runtime-screens OBSERVATION.json --root f2 --limit 30 --offset 0
+```
+
+Discover `list_runtime_screens` via tools/list. It accepts only `root` (exact capture-local instance ID, optional), `limit` (1–100, default 100), `offset` (0–4096, default 0). Omit root to page the imported forest; Activity rows are roots. Follow next_offset; absolute depth and parent_id are preserved even for a focused branch. CLI and MCP share validation/query/hash; MCP omits the potentially large roots array and returns root_count instead. observation_sha256 is the canonical normalized observation hash, not a signature or proof of provenance. Keep it separate from graph_sha256. graph_summary reports runtime_observation_loaded; absent selection is an explicit tool error. Legacy Tk MCP configuration form has optional runtime snapshot picker; use an absolute path. Only startup reads the selected file; it is frozen in memory and never changed by queries. No arbitrary path, device, network, screenshots, source correlation, capture, live updates or unsaved Qt access. Imported evidence is incomplete and unverified; equal class names are not instance identities. Select the observation only with operator approval before handing its class/package/PID/time metadata to an agent.
