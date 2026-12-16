@@ -115,3 +115,13 @@ class ReplyTests(unittest.TestCase):
                         expected='sequence_mismatch' if mismatch else 'matching_sequence'
                         self.assertEqual(edges[0]['android_binder_parcel_status'],expected)
                         self.assertEqual(edges[0]['android_binder_reply_status'],expected)
+
+
+    def test_typed_object_reply_is_partial_or_mismatch(self):
+        op='exception,typed_object[Ldemo/Item;]'
+        self.assertEqual(reply_fields(op)['android_binder_reply_sequence'],op)
+        for other,status,summary in [(op,'partial_evidence','partial_evidence'),
+                ('exception,typed_object[Ldemo/Other;]','sequence_mismatch','mismatch_candidates')]:
+            n,edges=inspect(exchange(other,op))
+            self.assertEqual(edges[0]['android_binder_reply_status'],status)
+            self.assertEqual(n['android_binder_reply_status'],summary)

@@ -21,7 +21,7 @@ No dates or compatibility claims until validated. Keep Russian counterpart in sy
 |---|---|---|
 | QA-01 | In progress | Strict Python gate implemented (8/8 isolated); run full suite, actual Qt/KDE smoke, K2 25+ with no skips; real Android project and coverage report |
 | UX-R5 / S02/S05 | In progress | Screen selection, branch isolation and source navigation implemented; visual acceptance, runtime extension and IDE integration; S03.1–S03.2 runtime import and Qt/CLI implemented; S03.3a AndroidX debug source-drop preview; device acceptance, transfer, S03.4 and S04 pending |
-| E04 | In progress | Nested Bundle: javac/FIR/K2 preview; FIR probe 13/13, full gate open; next Parcelable, ClassLoader, Messenger/AIDL |
+| E04 | In progress | Bundle: javac/FIR/K2 preview. Parcelable: nominal type/CREATOR in javac, core 7/7, javac probe 16/16; next serializer bodies, FIR/K2, ClassLoader, Messenger/AIDL |
 | P03 | Planned | Changed file/module/dependency invalidation, selective rebuild with full fallback |
 | UX-R6 / E09 / LOG-01 | Partial | Embedded ADB/scrcpy, log import/filtering, opt-in runtime evidence; static map is not a trace |
 | UX-R7 / E07–E08 | Partial | CLI, 19 read-only MCP tools and 8 specialist skills plus entry point; integrated skills manager and client acceptance |
@@ -467,3 +467,6 @@ S03.3a — source-drop debug screen collector under `sdk/android-screen` (Apache
 
 ### E04 — nested Bundle in Kotlin FIR/K2
 Both Kotlin helpers use the javac format: one nested level, eight total keys, immutable locals, exact putBundle/getBundle, closed sequence. Actual isolated FIR 1.9.0 group probe 13/13 on synthetic API; full Java/Kotlin adapter, mixed linker and pinned K2 2.2.20 acceptance OPEN. Added request/reply regressions, seven refusals and nine frontend pairs at linker level. CLI/MCP/Studio fields unchanged; corrected actual flags --binder-parcel-status and --binder-reply-status. AGENTS.md records handoff and mandatory synchronized roadmap/testing/skills for local agents. Next Parcelable: exact signatures and CREATOR/type evidence, no execution; then P03.
+
+### E04 — Parcelable: typed object (stage 1, javac)
+Exact `Parcel.writeTypedObject(T,int)` and `readTypedObject(Parcelable.Creator<T>)` (API 23+) on attributed Parcel; write simple local identifier/parameter of a final nongeneric class, flags 0/1; read direct `Type.CREATOR` public static final and exact `Creator<Type>`. Format `typed_object[Ldemo/Item;]` is a nominal descriptor, not a field schema. Equal types yield partial_evidence; distinct types sequence_mismatch (candidate, not wire incompatibility proof). Existing 32 operations and budget retained. Core 7/7, reduced actual javac probe 16/16. Full Java adapter, linker and Qt OPEN. Next writeToParcel/createFromParcel bodies and Kotlin FIR/K2. Ordinary writeParcelable/readParcelable, Parcelable arrays/lists, Bundle Parcelable, Parcelize/generated CREATOR, ClassLoader and runtime OPEN.

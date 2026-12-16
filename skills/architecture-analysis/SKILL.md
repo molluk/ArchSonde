@@ -42,3 +42,5 @@ For an explicitly approved trusted ArchSonde checkout, run `python scripts/qa_ga
 
 ## Maintainer handoff
 When asked to develop ArchSonde itself rather than analyze a target, read root `AGENTS.md`, current RU/EN roadmap active queue and testing ledgers before work. Respect the current `dev` HEAD and other agents' changes. Update specialist skills, references and the actual CLI/MCP contract with code changes; use the QA gate and record only observed results. Never infer current task state from old conversation summaries or historical roadmap checkpoints. E04 nested Bundle uses the android-contract-audit specialist and existing Binder filters; Java/FIR/K2 extraction is implemented in preview, pinned K2 acceptance still open.
+
+E04 Parcelable stage 1: use android-contract-audit for typed-object nominal evidence in Java. Existing graph/MCP tools and catalog mapping unchanged; equal typed_object descriptors are partial evidence, not verified serializer agreement. Check active roadmap for body analysis and Kotlin status before extending. Do not assume generated Parcelable code is available.

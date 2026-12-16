@@ -114,3 +114,17 @@ class ParcelTests(unittest.TestCase):
         ]:
             with self.subTest(writer=writer,reader=reader):
                 self.assertEqual(inspect(shaped(writer,reader,'',''))[1][0]['android_binder_parcel_status'],status)
+
+
+    def test_typed_object_request_is_partial_or_mismatch(self):
+        op='typed_object[Ldemo/Item;]'
+        self.assertEqual(parcel_fields(op,'')['android_binder_parcel_sequence'],op)
+        for other,status,summary in [(op,'partial_evidence','partial_evidence'),
+                ('typed_object[Ldemo/Other;]','sequence_mismatch','mismatch_candidates'),
+                ('bundle','sequence_mismatch','mismatch_candidates')]:
+            n,edges=inspect(shaped(op,other,'',''))
+            self.assertEqual(edges[0]['android_binder_parcel_status'],status)
+            self.assertEqual(n['android_binder_parcel_status'],summary)
+        for invalid in ('typed_object','typed_object[Ldemo//Item;]','bundle[user:typed_object[Ldemo/Item;]]'):
+            with self.subTest(invalid=invalid),self.assertRaises(ValueError):
+                parcel_fields(invalid,'')
