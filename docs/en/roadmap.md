@@ -20,7 +20,7 @@ No dates or compatibility claims until validated. Keep Russian counterpart in sy
 | Stage | State | Next work / criterion |
 |---|---|---|
 | QA-01 | In progress | Strict Python gate implemented (8/8 isolated); run full suite, actual Qt/KDE smoke, K2 25+ with no skips; real Android project and coverage report |
-| UX-R5 / S02/S05 | In progress | Screen selection, branch isolation and source navigation implemented; visual acceptance, runtime extension and IDE integration; S03/S04 runtime tree, screenshots and layers |
+| UX-R5 / S02/S05 | In progress | Screen selection, branch isolation and source navigation implemented; visual acceptance, runtime extension and IDE integration; S03.1 runtime observation contract implemented; local import/Qt, debug producer and S04 screenshots/layers pending |
 | E04 | In progress | Nested Bundle: shared format and javac (preview); next FIR/K2 extraction, Parcelable, Messenger/AIDL |
 | P03 | Planned | Changed file/module/dependency invalidation, selective rebuild with full fallback |
 | UX-R6 / E09 / LOG-01 | Partial | Embedded ADB/scrcpy, log import/filtering, opt-in runtime evidence; static map is not a trace |
@@ -38,6 +38,8 @@ No dates or compatibility claims until validated. Keep Russian counterpart in sy
 Rules: no automatic graph persistence; separate analysis and export. Each new workflow requires CLI/GUI parity and relevant skill updates. Keep static, candidate and runtime evidence distinct. Legacy Tk stays until migration. No Gradle/device/network execution without explicit permission. Git history is not rewritten.
 
 ## Development history (historical checkpoints)
+
+S03.1 — imported runtime observation contract: `archsonde.runtime.screen_snapshot` validates one capture (schema_version=1, capture_id, package, pid, captured_at_ms, instances). Each instance has id, kind (activity/fragment), class_name, parent_id; Activity roots have null parent, fragments require a known parent. IDs are capture-local, never class identities. Iterative breadth-first normalization and paged branch queries support up to 4096 instances and depth 128; reject duplicate IDs, dangling parents, cycles and extra fields. Stable ID ordering is not z-order. Evidence is imported_runtime_observation, complete=false; producer claims are not authenticated and absence is not proof. No device access, screenshot, lifecycle, back stack, source correlation, CLI, Qt or MCP yet. 7/7 isolated regression tests on Linux/Python 3.13.5 (25-level synthetic chain); full checkout unavailable (DNS), real Android acceptance OPEN. Next: bounded local import with CLI/Qt parity, then explicit debug-only producer and read-only agent queries.
 
 QA-01: `python scripts/qa_gate.py --report /tmp/archsonde-qa.json` runs Python unittest discovery. PASS requires a nonempty, complete suite without failures, errors, skips, expected failures or unexpected successes. INCOMPLETE and FAIL exit 1; report write errors exit 2. Optional report path must be new (prefer outside the checkout); JSON contains test counts, duration, timestamp, platform, Python, Git HEAD and dirty flag (null when unavailable), not raw test output. PASS describes only the discovered Python suite, not K2, mobile JVM, Qt/KDE or real-project acceptance. 2026-12-16: 8/8 isolated gate regressions passed on Linux x86_64/Python 3.13.5; blobs `267ba29` / `6428ead` verified at `e622687`. Full checkout unavailable (DNS); QA-01 remains OPEN. Existing `scripts/check.py` unchanged.
 
