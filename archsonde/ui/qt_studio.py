@@ -15,6 +15,7 @@ from archsonde.ui.memory_studio import MemoryReport, SCHEME, analyze_graph, rend
 def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=None):
     try:
         from PySide6.QtCore import QByteArray, QBuffer, QIODevice, QThread, QUrl, Signal, Qt, QTimer
+        from PySide6.QtGui import QImage, QPixmap
         from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
                                        QLabel, QLineEdit, QComboBox, QPushButton, QFileDialog,
                                        QMessageBox, QStackedWidget, QProgressBar, QTabWidget, QGroupBox,
@@ -94,6 +95,18 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
                     self.stage.emit('runtime_screens')
                     raw = load_observation(self.request[0])
                     self.ready.emit(('runtime-screens', normalize_snapshot(raw), raw))
+                    return
+                if self.request[1] == 'runtime-screenshot':
+                    from archsonde.runtime.screen_image import bind_image
+                    path, _, raw, instance = self.request
+                    self.stage.emit('runtime_screenshot')
+                    image = bind_image(raw, instance, path)
+                    preview = QImage.fromData(image.png)
+                    if preview.isNull() or (preview.width(), preview.height()) != (image.width, image.height):
+                        raise ValueError('PNG preview decode failed')
+                    preview = preview.scaled(360, 240, Qt.AspectRatioMode.KeepAspectRatio,
+                                             Qt.TransformationMode.SmoothTransformation)
+                    self.ready.emit(('runtime-screenshot', (image, preview), self.request))
                     return
                 if self.request[1] == 'runtime-source':
                     from archsonde.runtime.screen_source import query_runtime_source
@@ -419,6 +432,8 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
         def build_runtime_tab(self):
             self.runtime_snapshot = None
             self.runtime_raw = None
+            self.runtime_images = None
+            self.runtime_image_previews = {}
             layout = QVBoxLayout(self.runtime_tab)
             hint = QLabel(tr('qt_runtime_hint'))
             hint.setWordWrap(True)
@@ -456,11 +471,35 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
             layout.addWidget(self.runtime_status)
             self.runtime_tree = QTreeWidget()
             self.runtime_tree.setHeaderLabels([tr('qt_runtime_class'), tr('qt_runtime_kind'),
-                                               tr('qt_runtime_id'), tr('qt_runtime_depth')])
+                                               tr('qt_runtime_id'), tr('qt_runtime_depth'), tr('qt_runtime_image_column')])
             self.runtime_tree.setUniformRowHeights(True)
             self.runtime_tree.setColumnWidth(0, 480)
+            split = QHBoxLayout()
+            split.addWidget(self.runtime_tree, 1)
+            panel = QGroupBox(tr('qt_runtime_image_column'))
+            panel_layout = QVBoxLayout(panel)
+            self.runtime_image_attach = QPushButton(tr('qt_runtime_image_attach'))
+            self.runtime_image_attach.clicked.connect(self.attach_runtime_image)
+            self.runtime_image_remove = QPushButton(tr('qt_runtime_image_remove'))
+            self.runtime_image_remove.clicked.connect(self.remove_runtime_image)
+            panel_layout.addWidget(self.runtime_image_attach)
+            panel_layout.addWidget(self.runtime_image_remove)
+            self.runtime_image_preview = QLabel()
+            self.runtime_image_preview.setFixedSize(360, 240)
+            self.runtime_image_preview.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            panel_layout.addWidget(self.runtime_image_preview)
+            self.runtime_image_status = QLabel()
+            self.runtime_image_status.setWordWrap(True)
+            self.runtime_image_status.setTextFormat(Qt.TextFormat.PlainText)
+            panel_layout.addWidget(self.runtime_image_status)
+            caution = QLabel(tr('qt_runtime_image_caution'))
+            caution.setWordWrap(True)
+            panel_layout.addWidget(caution)
+            panel_layout.addStretch(1)
+            panel.setMaximumWidth(400)
+            split.addWidget(panel)
+            layout.addLayout(split, 1)
             self.runtime_tree.itemSelectionChanged.connect(self.runtime_selection)
-            layout.addWidget(self.runtime_tree, 1)
             self.runtime_selection()
 
         def runtime_selection(self):
@@ -469,6 +508,43 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
             self.runtime_all.setEnabled(present)
             self.runtime_clear.setEnabled(present)
             self.runtime_source.setEnabled(present and self.graph is not None and bool(self.runtime_tree.selectedItems()))
+            self.refresh_runtime_image()
+
+        def runtime_instance(self):
+            items = self.runtime_tree.selectedItems()
+            return items[0].data(0, Qt.ItemDataRole.UserRole) if items else None
+
+        def refresh_runtime_image(self):
+            key = self.runtime_instance()
+            image = self.runtime_images.get(key) if self.runtime_images is not None else None
+            active = self.runtime_images is not None and key is not None
+            self.runtime_image_attach.setEnabled(active)
+            self.runtime_image_remove.setEnabled(image is not None)
+            self.runtime_image_preview.clear()
+            if image is None:
+                self.runtime_image_status.setText(tr('qt_runtime_image_empty'))
+            else:
+                self.runtime_image_preview.setPixmap(QPixmap.fromImage(self.runtime_image_previews[key]))
+                self.runtime_image_status.setText(tr('qt_runtime_image_info').format(
+                    width=image.width, height=image.height, digest=image.image_sha256[:12], instance=key))
+            for item in self.runtime_tree.selectedItems():
+                item.setText(4, tr('qt_runtime_image_present') if image is not None else '')
+
+        def attach_runtime_image(self):
+            key = self.runtime_instance()
+            if self.worker is not None or self.runtime_images is None or key is None:
+                return
+            path, _ = QFileDialog.getOpenFileName(self, tr('qt_runtime_image_attach'), '', 'PNG (*.png)')
+            if path:
+                self.start_request((path, 'runtime-screenshot', self.runtime_raw, key))
+
+        def remove_runtime_image(self):
+            key = self.runtime_instance()
+            if self.worker is not None or self.runtime_images is None or key is None:
+                return
+            self.runtime_images.remove(key)
+            self.runtime_image_previews.pop(key, None)
+            self.refresh_runtime_image()
 
         def open_runtime(self):
             if self.worker is not None:
@@ -564,6 +640,8 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
             self.invalidate_runtime_candidates()
             self.runtime_snapshot = None
             self.runtime_raw = None
+            self.runtime_images = None
+            self.runtime_image_previews.clear()
             self.runtime_tree.clear()
             self.runtime_status.setText(tr('qt_runtime_empty'))
             self.runtime_selection()
@@ -586,7 +664,8 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
                     if root is not None and key != root and parent not in items:
                         continue
                     owner = items.get(parent, self.runtime_tree)
-                    item = QTreeWidgetItem(owner, [row['class_name'], row['kind'], key, str(row['depth'])])
+                    marker = tr('qt_runtime_image_present') if self.runtime_images and self.runtime_images.get(key) else ''
+                    item = QTreeWidgetItem(owner, [row['class_name'], row['kind'], key, str(row['depth']), marker])
                     item.setData(0, Qt.ItemDataRole.UserRole, key)
                     item.setToolTip(0, row['class_name'])
                     items[key] = item
@@ -1148,8 +1227,24 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
 
         def accept_graph(self, payload):
             graph, report, request = payload
+            if graph == 'runtime-screenshot':
+                if request[2] is not self.runtime_raw or self.runtime_images is None:
+                    return
+                image, preview = report
+                try:
+                    self.runtime_images.put(image)
+                except ValueError as exc:
+                    self.failure(str(exc))
+                    return
+                self.runtime_image_previews[image.instance_id] = preview
+                self.refresh_runtime_image()
+                self.state.setText(tr('qt_runtime_image_ready'))
+                return
             if graph == 'runtime-screens':
+                from archsonde.runtime.screen_image import ScreenImageSet
                 self.invalidate_runtime_candidates()
+                self.runtime_images = ScreenImageSet(request)
+                self.runtime_image_previews.clear()
                 self.runtime_snapshot = report
                 self.runtime_raw = request
                 self.show_runtime()

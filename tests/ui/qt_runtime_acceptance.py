@@ -9,6 +9,7 @@ from unittest.mock import patch
 
 from archsonde.core.i18n import Catalog
 from archsonde.ui.qt_studio import launch
+from tests.runtime.test_screen_image import png
 
 
 def require(condition, message):
@@ -38,6 +39,12 @@ def main():
         valid.write_text(json.dumps(fixture), encoding='utf-8')
         invalid.write_text('{"schema_version":', encoding='utf-8')
         original_bytes = valid.read_bytes()
+        image1 = Path(directory) / 'first.png'
+        image2 = Path(directory) / 'second.png'
+        bad_image = Path(directory) / 'bad.png'
+        image1.write_bytes(png(width=2, height=1, color=2))
+        image2.write_bytes(png(width=3, height=2, color=2))
+        bad_image.write_bytes(b'not PNG')
         source = Path(directory) / 'source.json'
         path = 'app/src/main/java/com/example/ContentFragment.java'
         graph_fixture = dict(schema_version=1, analysis='java_source', complete=False,
@@ -68,6 +75,11 @@ def main():
                                       return_value=(str(path), 'JSON (*.json)')):
                         window.runtime_open.click()
                     require(window.worker is not None, 'import worker did not start')
+
+                def attach(path):
+                    with patch.object(QFileDialog, 'getOpenFileName', return_value=(str(path), 'PNG (*.png)')):
+                        window.runtime_image_attach.click()
+                    require(window.worker is not None, 'image worker did not start')
 
                 def rows():
                     tree = window.runtime_tree
@@ -116,10 +128,34 @@ def main():
                             require(branch['f2'][:2] == (None, 2), 'absolute depth not retained')
                             window.runtime_all.click()
                             require(set(rows()) == set(expected), 'all did not restore tree')
+                            window.runtime_tree.setCurrentItem(rows()['f2'][2])
+                            require(window.runtime_image_attach.isEnabled(), 'attach disabled')
+                            attach(image1)
+                            phase = 'image-first'
+                        elif phase == 'image-first':
+                            require(window.runtime_images.get('f2').width == 2, 'image not attached')
+                            require(not window.runtime_image_preview.pixmap().isNull(), 'preview missing')
+                            require(rows()['f2'][2].text(4) == tr('qt_runtime_image_present'), 'marker missing')
+                            window.runtime_tree.setCurrentItem(rows()['f3'][2])
+                            require(window.runtime_images.get('f3') is None and not window.runtime_image_remove.isEnabled(), 'same-class instance inherited image')
+                            attach(image2)
+                            phase = 'image-second'
+                        elif phase == 'image-second':
+                            require(window.runtime_images.get('f3').width == 3, 'second image not attached')
+                            window.runtime_image_remove.click()
+                            require(window.runtime_images.get('f3') is None and not rows()['f3'][2].text(4), 'remove failed')
+                            window.runtime_tree.setCurrentItem(rows()['f2'][2])
+                            baseline['image'] = window.runtime_images.get('f2')
+                            attach(bad_image)
+                            phase = 'image-error'
+                        elif phase == 'image-error':
+                            require(warning.call_count == 1, 'invalid image did not warn')
+                            require(window.runtime_images.get('f2') is baseline['image'], 'failed replacement lost previous image')
                             open_file(invalid)
                             phase = 'invalid'
                         elif phase == 'invalid':
-                            require(warning.call_count == 1, 'invalid import did not show exactly one warning')
+                            require(warning.call_count == 2, 'invalid import did not warn')
+                            require(window.runtime_images.get('f2') is baseline['image'], 'invalid observation lost attachment')
                             require(window.runtime_snapshot is baseline['runtime'], 'invalid import replaced snapshot')
                             require(set(rows()) == set(expected), 'invalid import changed tree')
                             window.runtime_serial.setText('emulator-5554')
@@ -137,12 +173,13 @@ def main():
                             require(window.runtime_snapshot is not baseline['runtime'] and set(rows()) == set(expected),
                                     'ADB import did not replace observation')
                             baseline['runtime'] = window.runtime_snapshot
+                            require(window.runtime_images.get('f2') is None, 'new observation retained old attachment')
                             pull.side_effect = ValueError('synthetic ADB failure')
                             with patch.object(QMessageBox, 'question', return_value=QMessageBox.StandardButton.Yes):
                                 window.runtime_pull.click()
                             phase = 'pull-failure'
                         elif phase == 'pull-failure':
-                            require(warning.call_count == 2, 'ADB failure did not warn')
+                            require(warning.call_count == 3, 'ADB failure did not warn')
                             require(window.runtime_snapshot is baseline['runtime'] and set(rows()) == set(expected),
                                     'ADB failure replaced observation')
                             window.start_request((str(source), 'snapshot', None, None))
@@ -185,6 +222,7 @@ def main():
                             window.tabs.setCurrentWidget(window.screens_tab)
                             window.runtime_clear.click()
                             require(window.runtime_snapshot is None and not rows(), 'clear did not reset tree')
+                            require(window.runtime_images is None and not window.runtime_image_attach.isEnabled(), 'clear retained image context')
                             require(window.runtime_candidate_page is None and window.runtime_candidate_panel.isHidden(), 'stale source candidate survived clear')
                             require(not window.runtime_branch.isEnabled() and not window.runtime_all.isEnabled()
                                     and not window.runtime_clear.isEnabled() and not window.runtime_source.isEnabled(), 'actions enabled after clear')
@@ -193,7 +231,7 @@ def main():
                             require(valid.read_bytes() == original_bytes, 'import modified input')
                             timer.stop()
                             print('Qt runtime acceptance: PASS; import, depth 25, instance IDs, branch/all, '
-                                  'invalid input preservation, mocked ADB confirmation/success/failure, source candidates, pagination, explicit metadata navigation, clear, architecture unchanged')
+                                  'PNG binding, preview, repeated instance isolation, remove, failed replacement, reset, invalid input preservation, mocked ADB confirmation/success/failure, source candidates, pagination, explicit metadata navigation, clear, architecture unchanged')
                             app.exit(0)
                     except Exception as exc:
                         timer.stop()
