@@ -550,3 +550,14 @@ archsonde graph runtime-screens OBSERVATION.json --root f2 --limit 30 --offset 0
 ```
 
 Discover `list_runtime_screens` via tools/list. It accepts only `root` (exact capture-local instance ID, optional), `limit` (1–100, default 100), `offset` (0–4096, default 0). Omit root to page the imported forest; Activity rows are roots. Follow next_offset; absolute depth and parent_id are preserved even for a focused branch. CLI and MCP share validation/query/hash; MCP omits the potentially large roots array and returns root_count instead. observation_sha256 is the canonical normalized observation hash, not a signature or proof of provenance. Keep it separate from graph_sha256. graph_summary reports runtime_observation_loaded; absent selection is an explicit tool error. Legacy Tk MCP configuration form has optional runtime snapshot picker; use an absolute path. Only startup reads the selected file; it is frozen in memory and never changed by queries. No arbitrary path, device, network, screenshots, source correlation, capture, live updates or unsaved Qt access. Imported evidence is incomplete and unverified; equal class names are not instance identities. Select the observation only with operator approval before handing its class/package/PID/time metadata to an agent.
+
+### S03.3b — explicit transfer from an authorized Android debug app
+
+After the approved debug action returns a capture, explicitly write its UTF-8 JSON to a fresh private file `files/archsonde-screen-NAME.json` on a worker thread (NAME: 1–64 ASCII letters, digits, underscores or hyphens). Use an already connected and authorized ADB device. Example for a synthetic debug app:
+
+```sh
+archsonde device pull-screen --serial emulator-5554 --package com.example --name archsonde-screen-test.json --output observation.json
+archsonde graph runtime-screens observation.json
+````
+
+Without --output, pull-screen emits the original schema-v1 object to stdout; explicit output never overwrites. Qt Studio → Screens → Runtime (imported) → Import from ADB: specify serial, debug package and filename, confirm. The worker loads directly into RAM; no required file save, no static graph change, failed import retains previous observation. Legacy Tk exposes the CLI operation too. The command uses ADB exec-out run-as for one restricted private filename, validates package equality and JSON schema, limits read to 4 MiB with a 20 s deadline plus cleanup. No root fallback, automatic connection/discovery, app execution, remote deletion, capture or agent-initiated device access. Existing MCP consumes only explicitly selected local files. Package match and validation do not authenticate capture provenance. Live device acceptance remains OPEN.

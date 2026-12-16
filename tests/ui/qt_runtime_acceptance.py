@@ -39,8 +39,9 @@ def main():
         invalid.write_text('{"schema_version":', encoding='utf-8')
         original_bytes = valid.read_bytes()
 
-        # Подменяются только диалоги; worker, импорт, дерево и кнопки настоящие.
-        with patch.object(QMessageBox, 'warning', return_value=QMessageBox.StandardButton.Ok) as warning:
+        # Диалоги и ADB-адаптер подменены; worker, дерево и кнопки настоящие.
+        with patch.object(QMessageBox, 'warning', return_value=QMessageBox.StandardButton.Ok) as warning, \
+                patch('archsonde.integrations.screen_transfer.pull_observation', return_value=fixture) as pull:
             def on_ready(window):
                 app = QApplication.instance()
                 phase = 'demo'
@@ -106,6 +107,29 @@ def main():
                             require(warning.call_count == 1, 'invalid import did not show exactly one warning')
                             require(window.runtime_snapshot is baseline['runtime'], 'invalid import replaced snapshot')
                             require(set(rows()) == set(expected), 'invalid import changed tree')
+                            window.runtime_serial.setText('emulator-5554')
+                            window.runtime_package.setText('com.example')
+                            window.runtime_filename.setText('archsonde-screen-test.json')
+                            with patch.object(QMessageBox, 'question', return_value=QMessageBox.StandardButton.No):
+                                window.runtime_pull.click()
+                            require(window.worker is None and not pull.called, 'declined transfer started')
+                            with patch.object(QMessageBox, 'question', return_value=QMessageBox.StandardButton.Yes):
+                                window.runtime_pull.click()
+                            require(window.worker is not None, 'ADB worker did not start')
+                            phase = 'pull'
+                        elif phase == 'pull':
+                            pull.assert_called_once_with('emulator-5554', 'com.example', 'archsonde-screen-test.json')
+                            require(window.runtime_snapshot is not baseline['runtime'] and set(rows()) == set(expected),
+                                    'ADB import did not replace observation')
+                            baseline['runtime'] = window.runtime_snapshot
+                            pull.side_effect = ValueError('synthetic ADB failure')
+                            with patch.object(QMessageBox, 'question', return_value=QMessageBox.StandardButton.Yes):
+                                window.runtime_pull.click()
+                            phase = 'pull-failure'
+                        elif phase == 'pull-failure':
+                            require(warning.call_count == 2, 'ADB failure did not warn')
+                            require(window.runtime_snapshot is baseline['runtime'] and set(rows()) == set(expected),
+                                    'ADB failure replaced observation')
                             window.runtime_clear.click()
                             require(window.runtime_snapshot is None and not rows(), 'clear did not reset tree')
                             require(not window.runtime_branch.isEnabled() and not window.runtime_all.isEnabled()
@@ -115,7 +139,7 @@ def main():
                             require(valid.read_bytes() == original_bytes, 'import modified input')
                             timer.stop()
                             print('Qt runtime acceptance: PASS; import, depth 25, instance IDs, branch/all, '
-                                  'invalid input preservation, clear, architecture unchanged')
+                                  'invalid input preservation, mocked ADB confirmation/success/failure, clear, architecture unchanged')
                             app.exit(0)
                     except Exception as exc:
                         timer.stop()

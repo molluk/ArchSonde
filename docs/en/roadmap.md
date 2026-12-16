@@ -20,7 +20,7 @@ No dates or compatibility claims until validated. Keep Russian counterpart in sy
 | Stage | State | Next work / criterion |
 |---|---|---|
 | QA-01 | In progress | Strict Python gate implemented (8/8 isolated); run full suite, actual Qt/KDE smoke, K2 25+ with no skips; real Android project and coverage report; [pending acceptance IDs](testing.md#pending-environment-dependent-acceptance-16-december-2026) |
-| UX-R5 / S02/S05 | In progress | Screen selection, branch isolation and source navigation implemented; visual acceptance, runtime extension and IDE integration; S03.1–S03.2 runtime import and Qt/CLI implemented; S03.3a AndroidX debug source-drop preview; S03.4 read-only imported observation MCP implemented; device acceptance, transfer, source correlation and S04 pending |
+| UX-R5 / S02/S05 | In progress | Screen selection, branch isolation and source navigation implemented; visual acceptance, runtime extension and IDE integration; S03.1–S03.2 runtime import and Qt/CLI implemented; S03.3a AndroidX debug source-drop preview; S03.4 read-only imported observation MCP implemented; S03.3b explicit ADB transfer in Qt/CLI preview; device acceptance, source correlation and S04 pending |
 | E04 | In progress | Bundle: javac/FIR/K2 preview. Parcelable: nominal type/CREATOR in javac, core 7/7, javac probe 16/16; next serializer bodies, FIR/K2, ClassLoader, Messenger/AIDL |
 | P03 | Planned | Changed file/module/dependency invalidation, selective rebuild with full fallback |
 | UX-R6 / E09 / LOG-01 | Partial | Embedded ADB/scrcpy, log import/filtering, opt-in runtime evidence; static map is not a trace |
@@ -40,6 +40,8 @@ Rules: no automatic graph persistence; separate analysis and export. Each new wo
 QA-01 / S03.2: added opt-in Qt runtime smoke (depth 25, branch/all, invalid import, clear and architecture isolation) and bilingual actionable acceptance queue. Smoke not executed here; QA-01-A, UX-R1-M01, UX-R5-M01, S03.2-M01, S03.3-M01/M02, JVM-01-M01, AGENT-01-M01 and PLATFORM-01-M01 remain OPEN. No change to runtime capabilities or MCP catalog.
 
 S03.4: explicit startup observation via `--runtime-snapshot`, read-only `list_runtime_screens`, canonical observation hash and CLI/Tk parity. No live collection or static/runtime correlation. Core isolated regression 8/8 PASS on exact blobs at `b840f60`; full MCP/CLI/Tk and agent acceptance OPEN (DNS); AGENT-01-M01 extended. Next: explicit authorized transfer workflow, source correlation and screenshots (S04).
+
+S03.3b: explicit read of one debug observation through ADB, restricted name and package validation, bounded bytes/time, CLI and Qt RAM import. Isolated 6/6 regression PASS; real ADB, Qt and full integration OPEN (S03.3-M03). Next: correlate imported instances with source candidates without claiming build identity; S04 screenshots.
 
 ## Development history (historical checkpoints)
 

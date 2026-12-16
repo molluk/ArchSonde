@@ -79,6 +79,14 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
 
         def run(self):
             try:
+                if self.request[1] == 'runtime-pull':
+                    from archsonde.integrations.screen_transfer import pull_observation
+                    from archsonde.runtime.screen_snapshot import normalize_snapshot
+                    serial, _, package, filename = self.request
+                    self.stage.emit('runtime_pull')
+                    raw = pull_observation(serial, package, filename)
+                    self.ready.emit(('runtime-screens', normalize_snapshot(raw), None))
+                    return
                 if self.request[1] == 'runtime-screens':
                     from archsonde.runtime.screen_import import load_observation
                     from archsonde.runtime.screen_snapshot import normalize_snapshot
@@ -395,6 +403,19 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
             self.runtime_clear.clicked.connect(self.clear_runtime)
             for button in (self.runtime_open, self.runtime_branch, self.runtime_all, self.runtime_clear):
                 bar.addWidget(button)
+            transfer = QGroupBox(tr('qt_runtime_pull'))
+            form = QFormLayout(transfer)
+            self.runtime_serial = QLineEdit()
+            self.runtime_package = QLineEdit()
+            self.runtime_filename = QLineEdit()
+            self.runtime_filename.setPlaceholderText('archsonde-screen-NAME.json')
+            form.addRow(tr('cli_screen_serial'), self.runtime_serial)
+            form.addRow(tr('cli_screen_package'), self.runtime_package)
+            form.addRow(tr('cli_screen_filename'), self.runtime_filename)
+            self.runtime_pull = QPushButton(tr('qt_runtime_pull'))
+            self.runtime_pull.clicked.connect(self.pull_runtime)
+            form.addRow(self.runtime_pull)
+            layout.addWidget(transfer)
             self.runtime_status = QLabel(tr('qt_runtime_empty'))
             self.runtime_status.setTextFormat(Qt.TextFormat.PlainText)
             self.runtime_status.setWordWrap(True)
@@ -420,6 +441,21 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
             path, _ = QFileDialog.getOpenFileName(self, tr('qt_runtime_open'), '', 'JSON (*.json)')
             if path:
                 self.start_request((path, 'runtime-screens', None, None))
+
+        def pull_runtime(self):
+            if self.worker is not None:
+                return
+            serial = self.runtime_serial.text().strip()
+            package = self.runtime_package.text().strip()
+            filename = self.runtime_filename.text().strip()
+            if not all((serial, package, filename)):
+                self.state.setText(tr('qt_runtime_pull_required'))
+                return
+            yes = QMessageBox.StandardButton.Yes
+            no = QMessageBox.StandardButton.No
+            if QMessageBox.question(self, 'ArchSonde', tr('qt_runtime_pull_confirm'), yes | no, no) != yes:
+                return
+            self.start_request((serial, 'runtime-pull', package, filename))
 
         def clear_runtime(self):
             self.runtime_snapshot = None

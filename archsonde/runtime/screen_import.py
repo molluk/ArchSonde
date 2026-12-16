@@ -27,6 +27,11 @@ def load_observation(path):
         if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
             raise ValueError('Expected a regular observation file')
         data = stream.read(MAX_BYTES + 1)
+    return decode_observation(data)
+
+
+def decode_observation(data):
+    """Одинаковая проверка байтов локального файла и явного переноса ADB."""
     if len(data) > MAX_BYTES:
         raise ValueError('Observation file exceeds byte budget')
     try:

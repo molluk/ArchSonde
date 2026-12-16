@@ -72,3 +72,12 @@ class CliCommandTests(unittest.TestCase):
         self.assertEqual(args.command, 'toolchains')
         self.assertEqual(str(args.kotlin_home), '/selected/kotlin')
         self.assertFalse(args.probe)
+
+
+    def test_pull_screen_requires_explicit_selection(self):
+        self.capture(['device', 'pull-screen'], 2)
+        args = parse_args(self.parser(), ['device', 'pull-screen', '--serial', 'emulator-5554',
+                                           '--package', 'com.example', '--name', 'archsonde-screen-test.json'])
+        self.assertEqual((args.command, args.serial, args.package, args.name),
+                         ('pull-screen', 'emulator-5554', 'com.example', 'archsonde-screen-test.json'))
+        self.assertIsNone(args.output)

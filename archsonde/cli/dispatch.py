@@ -392,6 +392,9 @@ def main(argv=None) -> int:
             result = {"status": "cloned"}
         elif args.command == "devices":
             result = devices()
+        elif args.command == "pull-screen":
+            from archsonde.integrations.screen_transfer import pull_observation
+            result = pull_observation(args.serial, args.package, args.name)
         elif args.command == "mirror":
             mirror(args.serial, args.control)
             result = {"status": "mirror_closed"}
