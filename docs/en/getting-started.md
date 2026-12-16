@@ -527,3 +527,6 @@ archsonde graph source-location architecture.json EXACT_NODE_ID
 archsonde graph source-location architecture.json EXACT_NODE_ID --project-root /path/to/trusted/project
 ```
 The second form includes local source text in JSON; do not share with agents without approval. MCP `get_source_location` returns coordinates, status and graph_sha256, never reads files. Preview requires POSIX dir_fd/O_NOFOLLOW; 512 KiB file and 64 KiB excerpt limits; indexed regular UTF-8 files only, no symlinks. External IDE integration and multi-project text preview remain open.
+
+### Nested Binder Bundle
+Fresh Java graph supports `bundle[user:bundle[id:long;name:string];version:int]`: one child level, eight total keys, exact putBundle/getBundle and contiguous final locals. Rebuild both sides and use existing `graph android-dispatches --parcel-status mismatch_candidates` and `--reply-status mismatch_candidates` filters (MCP `list_android_dispatches`), sequence edge fields and existing statuses. Extra writer keys allowed; absent/differently typed consumed keys are incompatibility candidates. Opaque vs structured stays partial. FIR/K2 still extract flat only; Parcelable, ClassLoader overload and runtime not covered. Java acceptance open.

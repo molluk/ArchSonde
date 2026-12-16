@@ -21,7 +21,7 @@ No dates or compatibility claims until validated. Keep Russian counterpart in sy
 |---|---|---|
 | QA-01 | In progress | Strict Python gate implemented (8/8 isolated); run full suite, actual Qt/KDE smoke, K2 25+ with no skips; real Android project and coverage report |
 | UX-R5 / S02/S05 | In progress | Screen selection, branch isolation and source navigation implemented; visual acceptance, runtime extension and IDE integration; S03/S04 runtime tree, screenshots and layers |
-| E04 | In progress | Nested Bundle, Parcelable, Messenger/AIDL; static request/reply types and direction partially implemented |
+| E04 | In progress | Nested Bundle: shared format and javac (preview); next FIR/K2 extraction, Parcelable, Messenger/AIDL |
 | P03 | Planned | Changed file/module/dependency invalidation, selective rebuild with full fallback |
 | UX-R6 / E09 / LOG-01 | Partial | Embedded ADB/scrcpy, log import/filtering, opt-in runtime evidence; static map is not a trace |
 | UX-R7 / E07–E08 | Partial | CLI, 19 read-only MCP tools and 8 specialist skills plus entry point; integrated skills manager and client acceptance |
@@ -455,3 +455,6 @@ Search and select exact root on Screens, directed projection without siblings vi
 
 ### UX-R5 — source navigation
 From the selected Architecture/Screens node to the Source tab and back to the map. Coordinates use exact ID, relative path, project and file-node hash. Completed local analysis permits read-only UTF-8 excerpt up to 41 lines (file ≤512 KiB, excerpt ≤64 KiB), no symlinks/nonregular files or changed hash. No hash means unverified current text. Saved and multi-project snapshots in Qt expose coordinates only, not disk reads. CLI `graph source-location GRAPH NODE` and explicit `--project-root`; MCP `get_source_location` has no filesystem access or text. Core 6/6, full CLI/MCP/Qt acceptance OPEN. Next E04 nested Bundle, then Parcelable; P03 invalidation.
+
+### E04 — nested Bundle (javac preview)
+Shared canonical format `bundle[user:bundle[id:long;name:string];version:int]`, one nested level (depth 2), eight total keys. Recursive writer→reader subset comparison for requests and reversed direction for replies; old flat/opaque syntax compatible. Javac: final outer=new Bundle(), contiguous final child=new Bundle(), direct puts, exact outer.putBundle(key,child), then writeBundle; read final child=outer.getBundle(key) and direct getters. No alias, arbitrary calls, child mutation after attach, duplicate keys or depth >2; not runtime proof. CLI/Studio/MCP retain existing fields/statuses. Core 5/5; new compiler/integration tests OPEN. FIR/K2 extraction, Parcelable and ClassLoader overload remain OPEN.

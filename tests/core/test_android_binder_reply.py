@@ -85,3 +85,11 @@ class ReplyTests(unittest.TestCase):
         self.assertEqual(reply_summary('transaction_candidates',['matching_sequence','no_reply_requested'])['android_binder_reply_status'],'match_candidates')
         self.assertEqual(reply_summary('partial_candidates',['no_reply_requested'])['android_binder_reply_status'],'partial_evidence')
         self.assertEqual(reply_summary('transaction_candidates',['matching_sequence','sequence_mismatch'])['android_binder_reply_status'],'mismatch_candidates')
+
+
+    def test_nested_bundle_reply_direction(self):
+        client='exception,bundle[result:bundle[count:int]]'
+        server='exception,bundle[result:bundle[count:int;extra:string]]'
+        self.assertEqual(inspect(exchange(client,server))[1][0]['android_binder_reply_status'],'matching_sequence')
+        self.assertEqual(inspect(exchange(server,client))[1][0]['android_binder_reply_status'],'sequence_mismatch')
+        self.assertEqual(inspect(exchange(client,'exception,bundle[result:bundle[count:long]]'))[1][0]['android_binder_reply_status'],'sequence_mismatch')

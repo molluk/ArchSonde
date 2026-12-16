@@ -1,38 +1,55 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""Bounded flat Bundle key/type evidence attached to one Parcel operation."""
+"""Bounded Bundle key/type evidence, including one nested level."""
 import re
 
 BUNDLE_TYPES=frozenset({'string','int','long','float','double','boolean','byte','short','char','string_array','int_array','long_array','float_array','double_array','boolean_array','byte_array','short_array','char_array'})
-MAX_KEYS=8
+MAX_KEYS=8  # total keys, including keys that contain another Bundle
 MAX_KEY_CHARS=64
-MAX_BUNDLE_OP_CHARS=8+MAX_KEYS*(MAX_KEY_CHARS+max(map(len,BUNDLE_TYPES))+2)
+MAX_BUNDLE_DEPTH=2  # outer envelope plus one nested envelope
+MAX_BUNDLE_OP_CHARS=8+MAX_KEYS*(MAX_KEY_CHARS+max(max(map(len,BUNDLE_TYPES)),8)+2)
 KEY=re.compile(r'[A-Za-z0-9_.$-]{1,64}')
+FIELD=re.compile(r'([A-Za-z0-9_.$-]{1,64}):')
 
 
 def bundle_fields(op):
-    """None = opaque envelope; dict = canonical, bounded flat evidence."""
+    """None = opaque envelope; dict = canonical bounded evidence (nested dicts)."""
     if op=='bundle':
         return None
-    if not op.startswith('bundle[') or not op.endswith(']') or len(op)>MAX_BUNDLE_OP_CHARS:
+    if not isinstance(op,str) or len(op)>MAX_BUNDLE_OP_CHARS:
         raise ValueError('Invalid Bundle operation')
-    body=op[7:-1]
-    fields={}
-    if body:
-        for field in body.split(';'):
-            key,sep,kind=field.partition(':')
-            if not sep or not KEY.fullmatch(key) or kind not in BUNDLE_TYPES or key in fields:
-                raise ValueError('Invalid Bundle key/type')
+    count=0
+    def parse(pos,depth):
+        nonlocal count
+        if depth>MAX_BUNDLE_DEPTH or not op.startswith('bundle[',pos):
+            raise ValueError('Invalid Bundle depth or operation')
+        pos+=7;fields={};previous=None
+        if op[pos:pos+1]==']':return fields,pos+1
+        while True:
+            match=FIELD.match(op,pos)
+            if not match:raise ValueError('Invalid Bundle key')
+            key=match[1];pos=match.end();count+=1
+            if count>MAX_KEYS or (previous is not None and key<=previous):
+                raise ValueError('Invalid Bundle key order or budget')
+            previous=key
+            if op.startswith('bundle[',pos):
+                kind,pos=parse(pos,depth+1)
+            else:
+                end=pos
+                while end<len(op) and op[end] not in ';]':end+=1
+                kind=op[pos:end];pos=end
+                if kind not in BUNDLE_TYPES:raise ValueError('Invalid Bundle type')
             fields[key]=kind
-    if len(fields)>MAX_KEYS or list(fields)!=sorted(fields):
-        raise ValueError('Invalid Bundle key order or budget')
+            sep=op[pos:pos+1];pos+=1
+            if sep==']':return fields,pos
+            if sep!=';':raise ValueError('Invalid Bundle separator')
+    fields,end=parse(0,1)
+    if end!=len(op):raise ValueError('Trailing Bundle content')
     return fields
 
 
 def valid_shape_op(op,allowed):
-    if op in allowed:
-        return True
-    if 'bundle' not in allowed or not op.startswith('bundle['):
-        return False
+    if op in allowed:return True
+    if 'bundle' not in allowed or not op.startswith('bundle['):return False
     try:
         bundle_fields(op)
         return True
@@ -40,21 +57,28 @@ def valid_shape_op(op,allowed):
         return False
 
 
+def subset(writer,reader):
+    """Every consumed key must exist at the same level with the same type."""
+    for key,kind in reader.items():
+        if key not in writer:return False
+        value=writer[key]
+        if isinstance(kind,dict):
+            if not isinstance(value,dict) or not subset(value,kind):return False
+        elif value!=kind:return False
+    return True
+
+
 def compare_shapes(writer,reader):
     """Compare positional Parcel operations; Bundle readers may consume a subset."""
     w=writer.split(',');r=reader.split(',')
-    if len(w)!=len(r):
-        return 'sequence_mismatch'
+    if len(w)!=len(r):return 'sequence_mismatch'
     partial=False
     for left,right in zip(w,r):
-        if left==right:
-            continue
+        if left==right:continue
         if not ((left=='bundle' or left.startswith('bundle[')) and
                 (right=='bundle' or right.startswith('bundle['))):
             return 'sequence_mismatch'
         a=bundle_fields(left);b=bundle_fields(right)
-        if a is None or b is None:
-            partial=True
-        elif any(a.get(key)!=kind for key,kind in b.items()):
-            return 'sequence_mismatch'
+        if a is None or b is None:partial=True
+        elif not subset(a,b):return 'sequence_mismatch'
     return 'partial_evidence' if partial else 'matching_sequence'

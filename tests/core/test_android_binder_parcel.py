@@ -103,3 +103,14 @@ class ParcelTests(unittest.TestCase):
     def test_summary(self):
         self.assertEqual(parcel_summary('transaction_candidates',['matching_sequence','token_mismatch','no_parcel_evidence']),dict(android_binder_parcel_status='mismatch_candidates',android_binder_parcel_match_count=1,android_binder_parcel_mismatch_count=1))
         self.assertEqual(parcel_summary('transaction_candidates',['matching_sequence','no_parcel_evidence'])['android_binder_parcel_status'],'partial_evidence')
+
+
+    def test_nested_bundle_request_direction(self):
+        for writer,reader,status in [
+            ('bundle[user:bundle[id:long;name:string];version:int]','bundle[user:bundle[id:long]]','matching_sequence'),
+            ('bundle[user:bundle[id:long]]','bundle[user:bundle[id:int]]','sequence_mismatch'),
+            ('bundle[user:bundle[]]','bundle[user:bundle[id:int]]','sequence_mismatch'),
+            ('bundle[user:bundle[id:long]]','bundle','partial_evidence'),
+        ]:
+            with self.subTest(writer=writer,reader=reader):
+                self.assertEqual(inspect(shaped(writer,reader,'',''))[1][0]['android_binder_parcel_status'],status)

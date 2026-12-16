@@ -239,7 +239,7 @@ public class JavaGraph {
             return null;
         }
         // Bundle evidence is only attached to one contiguous, closed Parcel operation.
-        // Exact API owner, signature and receiver; no aliases, nested bundles or default getters.
+        // Exact API owner, signature and receiver; one nested level, no aliases or default getters.
         record BundleGroup(int end,String operation) {}
         String bundleOperation(Map<String,String> fields) {
             var parts=new ArrayList<String>();
@@ -316,8 +316,7 @@ public class JavaGraph {
                     || (write && !parcelValue(new TreePath(path,call.getArguments().get(1)))))return false;
             fields.put(key,kind);return true;
         }
-        BundleGroup bundleWriteGroup(TreePath parent,List<? extends StatementTree> statements,int start,int limit,VariableElement parcel) {
-            var declaration=new TreePath(parent,statements.get(start));
+        VariableElement freshBundle(TreePath declaration) {
             var slot=bundleLocal(declaration);if(slot==null)return null;
             var init=parcelStatement(declaration);
             if(init==null || !(init.getLeaf() instanceof NewClassTree fresh) || fresh.getClassBody()!=null
@@ -325,10 +324,49 @@ public class JavaGraph {
                     || !(ctor.getEnclosingElement() instanceof TypeElement owner)
                     || !descriptor(owner.asType(),types,elements).equals("Landroid/os/Bundle;")
                     || !signature(ctor,types,elements).equals("()V"))return null;
-            var fields=new TreeMap<String,String>();
-            for(int i=start+1;i<limit && i<=start+9;i++){
+            return slot;
+        }
+        String nestedBundleKey(TreePath path,VariableElement parent,VariableElement child,boolean write) {
+            if(path==null || !(path.getLeaf() instanceof MethodInvocationTree call) || !real(call)
+                    || !parcelReceiver(path,parent) || !(trees.getElement(path) instanceof ExecutableElement method)
+                    || method.getModifiers().contains(Modifier.STATIC)
+                    || !(method.getEnclosingElement() instanceof TypeElement owner)
+                    || !descriptor(owner.asType(),types,elements).equals("Landroid/os/Bundle;")
+                    || call.getArguments().size()!=(write?2:1))return "";
+            String sig=method.getSimpleName()+signature(method,types,elements);
+            if(write) {
+                if(!sig.equals("putBundle(Ljava/lang/String;Landroid/os/Bundle;)V"))return "";
+                var arg=unparen(new TreePath(path,call.getArguments().get(1)));
+                if(!(arg.getLeaf() instanceof IdentifierTree) || !child.equals(trees.getElement(arg)))return "";
+            } else if(!sig.equals("getBundle(Ljava/lang/String;)Landroid/os/Bundle;"))return "";
+            return bundleKey(new TreePath(path,call.getArguments().get(0)));
+        }
+        BundleGroup bundleWriteGroup(TreePath parent,List<? extends StatementTree> statements,int start,int limit,VariableElement parcel) {
+            var slot=freshBundle(new TreePath(parent,statements.get(start)));if(slot==null)return null;
+            var fields=new TreeMap<String,String>();int keys=0;
+            // At most eight keys total; each child requires a declaration and attach call.
+            for(int i=start+1;i<limit && i<=start+17;i++){
+                var statement=new TreePath(parent,statements.get(i));
+                var child=freshBundle(statement);
+                if(child!=null) {
+                    var inner=new TreeMap<String,String>();
+                    boolean attached=false;
+                    for(int j=i+1;j<limit && j<=start+17;j++){
+                        if(!(statements.get(j) instanceof ExpressionStatementTree))return null;
+                        var expr=parcelStatement(new TreePath(parent,statements.get(j)));
+                        String key=nestedBundleKey(expr,slot,child,true);
+                        if(!key.isEmpty()) {
+                            if(fields.containsKey(key) || keys+inner.size()+1>8)return null;
+                            fields.put(key,bundleOperation(inner));keys+=inner.size()+1;
+                            i=j;attached=true;break;
+                        }
+                        if(!bundleField(expr,child,true,inner) || keys+inner.size()+1>8)return null;
+                    }
+                    if(!attached)return null;
+                    continue;
+                }
                 if(!(statements.get(i) instanceof ExpressionStatementTree))return null;
-                var path=parcelStatement(new TreePath(parent,statements.get(i)));
+                var path=parcelStatement(statement);
                 var call=path==null?null:parcelCall(path);
                 if(call!=null && parcelReceiver(path,parcel) && parcelSignature(path).equals("writeBundle(Landroid/os/Bundle;)V")
                         && call.getArguments().size()==1) {
@@ -336,18 +374,32 @@ public class JavaGraph {
                     return arg.getLeaf() instanceof IdentifierTree && slot.equals(trees.getElement(arg))
                             ?new BundleGroup(i,bundleOperation(fields)):null;
                 }
-                if(!bundleField(path,slot,true,fields))return null;
+                if(!bundleField(path,slot,true,fields) || ++keys>8)return null;
             }
             return null;
         }
         BundleGroup bundleReadGroup(TreePath parent,List<? extends StatementTree> statements,int start,int limit) {
             var slot=bundleLocal(new TreePath(parent,statements.get(start)));
             if(slot==null)return new BundleGroup(start,"bundle");
-            var fields=new TreeMap<String,String>();int end=start;
+            var fields=new TreeMap<String,String>();int end=start,keys=0;
             for(int i=start+1;i<limit && i<=start+8;i++){
-                var path=parcelStatement(new TreePath(parent,statements.get(i)));
-                if(!bundleField(path,slot,false,fields))break;
-                end=i;
+                var statement=new TreePath(parent,statements.get(i));
+                var path=parcelStatement(statement);
+                var child=bundleLocal(statement);
+                String key=child==null?"":nestedBundleKey(path,slot,child,false);
+                if(!key.isEmpty()){
+                    if(fields.containsKey(key) || keys>=8)break;
+                    var inner=new TreeMap<String,String>();
+                    int j=i+1;
+                    for(;j<limit && j<=start+8 && keys+inner.size()+1<8;j++){
+                        var expr=parcelStatement(new TreePath(parent,statements.get(j)));
+                        if(!bundleField(expr,child,false,inner))break;
+                    }
+                    fields.put(key,bundleOperation(inner));keys+=inner.size()+1;
+                    end=j-1;i=end;continue;
+                }
+                if(keys>=8 || !bundleField(path,slot,false,fields))break;
+                keys++;end=i;
             }
             return new BundleGroup(end,fields.isEmpty()?"bundle":bundleOperation(fields));
         }
