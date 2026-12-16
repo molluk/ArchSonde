@@ -2,7 +2,7 @@
 
 No dates or compatibility claims until validated. Keep Russian counterpart in sync.
 
-## Current status — 2026-12-15
+## Current status — 2026-12-16
 
 **Working branch: `dev`.** Developer Preview; implementation is not acceptance. This summary and the queue below are authoritative. Entries after Development history record earlier checkpoints and may contain superseded OPEN/next statements. Keep Russian version in sync.
 
@@ -19,7 +19,7 @@ No dates or compatibility claims until validated. Keep Russian counterpart in sy
 
 | Stage | State | Next work / criterion |
 |---|---|---|
-| QA-01 | Open | Full Python suite, actual Qt/KDE smoke, K2 25+ with no skips; real Android project and coverage report |
+| QA-01 | In progress | Strict Python gate implemented (8/8 isolated); run full suite, actual Qt/KDE smoke, K2 25+ with no skips; real Android project and coverage report |
 | UX-R5 / S02/S05 | In progress | Screen selection, branch isolation and source navigation implemented; visual acceptance, runtime extension and IDE integration; S03/S04 runtime tree, screenshots and layers |
 | E04 | In progress | Nested Bundle, Parcelable, Messenger/AIDL; static request/reply types and direction partially implemented |
 | P03 | Planned | Changed file/module/dependency invalidation, selective rebuild with full fallback |
@@ -38,6 +38,8 @@ No dates or compatibility claims until validated. Keep Russian counterpart in sy
 Rules: no automatic graph persistence; separate analysis and export. Each new workflow requires CLI/GUI parity and relevant skill updates. Keep static, candidate and runtime evidence distinct. Legacy Tk stays until migration. No Gradle/device/network execution without explicit permission. Git history is not rewritten.
 
 ## Development history (historical checkpoints)
+
+QA-01: `python scripts/qa_gate.py --report /tmp/archsonde-qa.json` runs Python unittest discovery. PASS requires a nonempty, complete suite without failures, errors, skips, expected failures or unexpected successes. INCOMPLETE and FAIL exit 1; report write errors exit 2. Optional report path must be new (prefer outside the checkout); JSON contains test counts, duration, timestamp, platform, Python, Git HEAD and dirty flag (null when unavailable), not raw test output. PASS describes only the discovered Python suite, not K2, mobile JVM, Qt/KDE or real-project acceptance. 2026-12-16: 8/8 isolated gate regressions passed on Linux x86_64/Python 3.13.5; blobs `267ba29` / `6428ead` verified at `e622687`. Full checkout unavailable (DNS); QA-01 remains OPEN. Existing `scripts/check.py` unchanged.
 
 ### Earlier JVM-01 checkpoints (2026-12-13)
 
