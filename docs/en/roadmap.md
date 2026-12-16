@@ -39,7 +39,7 @@ Rules: no automatic graph persistence; separate analysis and export. Each new wo
 
 QA-01 / S03.2: added opt-in Qt runtime smoke (depth 25, branch/all, invalid import, clear and architecture isolation) and bilingual actionable acceptance queue. Smoke not executed here; QA-01-A, UX-R1-M01, UX-R5-M01, S03.2-M01, S03.3-M01/M02, JVM-01-M01, AGENT-01-M01 and PLATFORM-01-M01 remain OPEN. No change to runtime capabilities or MCP catalog.
 
-S03.4: explicit startup observation via `--runtime-snapshot`, read-only `list_runtime_screens`, canonical observation hash and CLI/Tk parity. No live collection or static/runtime correlation. Regression tests added, full execution OPEN (DNS); real agent acceptance AGENT-01-M01 extended. Next: explicit authorized transfer workflow, source correlation and screenshots (S04).
+S03.4: explicit startup observation via `--runtime-snapshot`, read-only `list_runtime_screens`, canonical observation hash and CLI/Tk parity. No live collection or static/runtime correlation. Core isolated regression 8/8 PASS on exact blobs at `b840f60`; full MCP/CLI/Tk and agent acceptance OPEN (DNS); AGENT-01-M01 extended. Next: explicit authorized transfer workflow, source correlation and screenshots (S04).
 
 ## Development history (historical checkpoints)
 
