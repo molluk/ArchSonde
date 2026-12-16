@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 import unittest
 from archsonde.core.android_binder_reply import reply_fields,reply_summary
+from archsonde.core.android_binder_parcel import parcel_fields
 from tests.core.test_android_binder_parcel import inspect,shaped
 from tests.core.test_android_binder_transaction import fixture
 from tests.core.test_android_binder_transaction_fir import mixed,FIR
@@ -93,3 +94,24 @@ class ReplyTests(unittest.TestCase):
         self.assertEqual(inspect(exchange(client,server))[1][0]['android_binder_reply_status'],'matching_sequence')
         self.assertEqual(inspect(exchange(server,client))[1][0]['android_binder_reply_status'],'sequence_mismatch')
         self.assertEqual(inspect(exchange(client,'exception,bundle[result:bundle[count:long]]'))[1][0]['android_binder_reply_status'],'sequence_mismatch')
+
+
+    def test_nested_bundle_all_frontend_pairs(self):
+        for client in ('javac', *FIR):
+            for server in ('javac', *FIR):
+                for mismatch in (False, True):
+                    with self.subTest(client=client,server=server,mismatch=mismatch):
+                        g=mixed(client,server)
+                        request_writer='bundle[user:bundle[id:long;name:string];version:int]'
+                        request_reader='bundle[user:bundle[id:int]]' if mismatch else 'bundle[user:bundle[id:long]]'
+                        for e in g['edges'][1:3]:
+                            e.update(parcel_fields(request_writer,''))
+                        g['nodes'][5].update(parcel_fields(request_reader,''))
+                        g['edges'][5].update(parcel_fields(request_reader,''))
+                        reply_writer='exception,bundle[result:bundle[count:int;extra:string]]'
+                        reply_reader='exception,bundle[result:bundle[count:long]]' if mismatch else 'exception,bundle[result:bundle[count:int]]'
+                        _,edges=inspect(exchange(reply_reader,reply_writer,g))
+                        self.assertEqual(len(edges),1)
+                        expected='sequence_mismatch' if mismatch else 'matching_sequence'
+                        self.assertEqual(edges[0]['android_binder_parcel_status'],expected)
+                        self.assertEqual(edges[0]['android_binder_reply_status'],expected)

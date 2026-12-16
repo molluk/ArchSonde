@@ -1,6 +1,6 @@
 # Agent / contributor instructions
 
-- Work on dev or feature branches targeting dev. Main is reserved for stable releases. Do not run or add automatically triggered GitHub Actions without maintainer approval.
+- Work on `dev` by default. Use a feature branch targeting `dev` only with maintainer approval. Main is reserved for stable releases. Do not run or add automatically triggered GitHub Actions without maintainer approval.
 - Update English and Russian documentation together, including implementation status. Never invent links or trace evidence.
 - Prefer portable, testable code; add regression tests for fixes. Keep analysis deterministic and LLM-optional.
 - Read-only by default; explicit authorization for builds, repository downloads, device control, code changes to analyzed projects and external network access.
@@ -40,3 +40,10 @@
 - Mirror subsystem packages in `tests/`; cross-suite fixture imports use the full `tests.<subsystem>` namespace. Discover recursively with `python -m unittest discover -s tests -t . -v` or `python scripts/check.py`. Keep historical acceptance evidence unchanged when paths move.
 
 - Agent parity is a required completion criterion: whenever a CLI, Studio or MCP analysis capability changes, update the owning specialist SKILL.md and its references, the skills/catalog.json tool mapping and the architecture-analysis entry point when selection changes, in the same change with exact commands/tools, inputs, evidence limitations and pagination. Add MCP/CLI parity tests for agent-accessible operations. Do not claim that the repository skill is installed on an agent host or that the MCP client has been live-tested unless verified.
+
+## Continuation and handoff for local development agents
+
+- Before changing code, inspect the current branch, HEAD, status, latest commits, the authoritative Active queue / Активная очередь in both roadmap files and the relevant subsystem tests and specialist skill/reference. Historical roadmap entries are not current task assignments. Do not reset, clean, force-push or overwrite another agent's work; reconcile parallel changes against the latest `dev` before publishing. Do not claim a commit is published until the branch ref is verified.
+- Select a bounded task by stable roadmap ID. Preserve CLI/GUI/MCP parity where relevant; reuse existing public fields and tools when extending evidence. Update the skill reference and instructions that actually describe the capability; verify `skills/catalog.json` against the implemented registry (change the mapping only when necessary). A tool count is not proof of client integration.
+- At handoff, update the current roadmap and bilingual testing ledger: exact scope, completed changes, tests actually executed with toolchain and scope, unrun checks/limitations, and next actionable task. A reduced compiler probe, a mock test, an added-but-unrun test and a full acceptance run are separate statuses. Preserve historical evidence. The next agent should be able to continue using repository files without conversation history.
+- For the trusted ArchSonde checkout, use `python3 scripts/qa_gate.py --report /tmp/archsonde-qa-UNIQUE.json`; K2 and Qt have separate acceptance commands in the testing docs. Never run builds, device operations or network actions on analyzed user projects automatically. Do not declare the roadmap complete while a required gate remains OPEN.

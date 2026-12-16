@@ -39,3 +39,6 @@ Discover `get_source_location` and call with `node: EXACT_NODE_ID` on the same s
 
 ## Maintainer QA
 For an explicitly approved trusted ArchSonde checkout, run `python scripts/qa_gate.py --report /tmp/archsonde-qa.json` from its root (new report path). Treat INCOMPLETE, FAIL or a dirty/unknown revision as insufficient for clean-revision acceptance. PASS covers discovered Python tests only; it does not certify K2, Qt/KDE, devices or target project behavior. This is a maintainer script, not a CLI/MCP tool. Do not execute it automatically on a target project or publish private test logs.
+
+## Maintainer handoff
+When asked to develop ArchSonde itself rather than analyze a target, read root `AGENTS.md`, current RU/EN roadmap active queue and testing ledgers before work. Respect the current `dev` HEAD and other agents' changes. Update specialist skills, references and the actual CLI/MCP contract with code changes; use the QA gate and record only observed results. Never infer current task state from old conversation summaries or historical roadmap checkpoints. E04 nested Bundle uses the android-contract-audit specialist and existing Binder filters; Java/FIR/K2 extraction is implemented in preview, pinned K2 acceptance still open.
