@@ -645,3 +645,14 @@ archsonde graph runtime-screenshot observation.json f2 screenshot.png --output m
 ```
 
 This command validates the explicitly selected observation, instance and PNG and returns only metadata: observation_sha256, capture_id, instance_id, image_sha256 (original bytes), display_sha256 (sanitized PNG), width, height, evidence=operator_attached_image and verified=false. No image bytes or path in JSON; optional output never overwrites. The legacy Tk form also exposes this metadata operation. It does not persist an attachment session or create a manifest. Do not send private images to agents by default. Agent use of CLI requires operator approval for the exact file; no image attachment or arbitrary file access in MCP, registry unchanged. S04-M01 graphical/CLI acceptance OPEN; portable manifest and metadata-only MCP queries are later steps.
+
+### S04.2 — explicit export and import of screenshot sets
+
+In Qt Studio → Screens → Runtime, import the original observation, attach PNGs, then choose Export screenshot set. Select a new JSON filename. Later import the same observation and choose Import screenshot set; confirm replacement if attachments already exist. An unsuccessful import preserves the entire previous set; successful import replaces the set, displays all instances and keeps the static graph and observation unchanged. A new observation import still clears attachments. No autosave. The JSON file contains actual sanitized PNG bytes encoded in base64; it is private, not a metadata-only report. Keep the original observation separately. The set requires matching capture_id and canonical observation_sha256 (not merely equal instance IDs).
+
+```sh
+archsonde graph runtime-images-pack observation.json --attachment f2=screen2.png --attachment f3=screen3.png --output screenshots.json
+archsonde graph runtime-images-inspect observation.json screenshots.json
+```
+
+Each --attachment is an explicit INSTANCE=PNG argument (quote it for paths with spaces). Pack writes a new file and reports metadata on stdout; inspect validates the entire set and returns metadata only, optionally --output NEW.json. No original image paths stored or read from the bundle. Version 1 contains the observation digest, capture ID, per-instance metadata and sanitized PNG bytes. Enforce 64 images, 64 MiB sanitized bytes and a bounded encoded JSON file (~86.4 MiB), strict keys, unique IDs, dimensions and display hashes; the original image_sha256 is carried as unverified metadata because original bytes are not stored. No signature or proof of provenance. Image content may still contain secrets despite stripped metadata. Do not publish bundles. MCP still has no image tool or unsaved Qt access; agent CLI operations require explicit approval for selected files. S04-M02 OPEN.

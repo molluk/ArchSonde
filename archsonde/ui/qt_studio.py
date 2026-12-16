@@ -70,6 +70,13 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
         def createWindow(self, kind):
             return None
 
+    def image_thumbnail(image):
+        preview = QImage.fromData(image.png)
+        if preview.isNull() or (preview.width(), preview.height()) != (image.width, image.height):
+            raise ValueError('PNG preview decode failed')
+        return preview.scaled(360, 240, Qt.AspectRatioMode.KeepAspectRatio,
+                              Qt.TransformationMode.SmoothTransformation)
+
     class Worker(QThread):
         ready = Signal(object)
         failed = Signal(str)
@@ -96,16 +103,26 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
                     raw = load_observation(self.request[0])
                     self.ready.emit(('runtime-screens', normalize_snapshot(raw), raw))
                     return
+                if self.request[1] == 'runtime-images-load':
+                    from archsonde.runtime.screen_image_bundle import load_bundle
+                    path, _, raw = self.request
+                    self.stage.emit('runtime_images_load')
+                    store = load_bundle(raw, path)
+                    previews = {image.instance_id: image_thumbnail(image) for image in store.images()}
+                    self.ready.emit(('runtime-images-load', (store, previews), self.request))
+                    return
+                if self.request[1] == 'runtime-images-save':
+                    from archsonde.runtime.screen_image_bundle import save_bundle
+                    path, _, store = self.request
+                    self.stage.emit('runtime_images_save')
+                    self.ready.emit(('runtime-images-save', save_bundle(store, path), self.request))
+                    return
                 if self.request[1] == 'runtime-screenshot':
                     from archsonde.runtime.screen_image import bind_image
                     path, _, raw, instance = self.request
                     self.stage.emit('runtime_screenshot')
                     image = bind_image(raw, instance, path)
-                    preview = QImage.fromData(image.png)
-                    if preview.isNull() or (preview.width(), preview.height()) != (image.width, image.height):
-                        raise ValueError('PNG preview decode failed')
-                    preview = preview.scaled(360, 240, Qt.AspectRatioMode.KeepAspectRatio,
-                                             Qt.TransformationMode.SmoothTransformation)
+                    preview = image_thumbnail(image)
                     self.ready.emit(('runtime-screenshot', (image, preview), self.request))
                     return
                 if self.request[1] == 'runtime-source':
@@ -484,6 +501,12 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
             self.runtime_image_remove.clicked.connect(self.remove_runtime_image)
             panel_layout.addWidget(self.runtime_image_attach)
             panel_layout.addWidget(self.runtime_image_remove)
+            self.runtime_images_save = QPushButton(tr('qt_runtime_images_save'))
+            self.runtime_images_save.clicked.connect(self.save_runtime_images)
+            self.runtime_images_load = QPushButton(tr('qt_runtime_images_load'))
+            self.runtime_images_load.clicked.connect(self.load_runtime_images)
+            panel_layout.addWidget(self.runtime_images_save)
+            panel_layout.addWidget(self.runtime_images_load)
             self.runtime_image_preview = QLabel()
             self.runtime_image_preview.setFixedSize(360, 240)
             self.runtime_image_preview.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -520,6 +543,8 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
             active = self.runtime_images is not None and key is not None
             self.runtime_image_attach.setEnabled(active)
             self.runtime_image_remove.setEnabled(image is not None)
+            self.runtime_images_save.setEnabled(self.runtime_images is not None and bool(self.runtime_images.images()))
+            self.runtime_images_load.setEnabled(self.runtime_images is not None)
             self.runtime_image_preview.clear()
             if image is None:
                 self.runtime_image_status.setText(tr('qt_runtime_image_empty'))
@@ -529,6 +554,25 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
                     width=image.width, height=image.height, digest=image.image_sha256[:12], instance=key))
             for item in self.runtime_tree.selectedItems():
                 item.setText(4, tr('qt_runtime_image_present') if image is not None else '')
+
+        def save_runtime_images(self):
+            if self.worker is not None or self.runtime_images is None or not self.runtime_images.images():
+                return
+            path, _ = QFileDialog.getSaveFileName(self, tr('qt_runtime_images_save'), 'screens.json', 'JSON (*.json)')
+            if path:
+                self.start_request((path, 'runtime-images-save', self.runtime_images))
+
+        def load_runtime_images(self):
+            if self.worker is not None or self.runtime_images is None:
+                return
+            path, _ = QFileDialog.getOpenFileName(self, tr('qt_runtime_images_load'), '', 'JSON (*.json)')
+            if not path:
+                return
+            if self.runtime_images.images():
+                yes, no = QMessageBox.StandardButton.Yes, QMessageBox.StandardButton.No
+                if QMessageBox.question(self, 'ArchSonde', tr('qt_runtime_images_replace'), yes | no, no) != yes:
+                    return
+            self.start_request((path, 'runtime-images-load', self.runtime_raw))
 
         def attach_runtime_image(self):
             key = self.runtime_instance()
@@ -1227,6 +1271,15 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
 
         def accept_graph(self, payload):
             graph, report, request = payload
+            if graph == 'runtime-images-save':
+                self.state.setText(tr('qt_runtime_images_saved'))
+                return
+            if graph == 'runtime-images-load':
+                if request[2] is self.runtime_raw:
+                    self.runtime_images, self.runtime_image_previews = report
+                    self.show_runtime()
+                    self.state.setText(tr('qt_runtime_images_loaded'))
+                return
             if graph == 'runtime-screenshot':
                 if request[2] is not self.runtime_raw or self.runtime_images is None:
                     return

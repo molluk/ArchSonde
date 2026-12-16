@@ -197,6 +197,7 @@ class DesktopTests(unittest.TestCase):
                                 if name.startswith('--') and not field.get('required'):
                                     continue
                                 value = (field.get('choices') or ['fixture with spaces'])[0]
+                                if name == '--attachment': value = 'f2=fixture.png'
                                 if field.get('nargs') == '+': value = json.dumps([value])
                                 widget = widgets['arg_' + name.lstrip('-').replace('-', '_')]
                                 root.setvar(widget.cget('textvariable'), value)

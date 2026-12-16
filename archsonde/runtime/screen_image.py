@@ -144,3 +144,7 @@ class ScreenImageSet:
 
     def remove(self, instance):
         self._items.pop(instance, None)
+
+    def images(self):
+        """Неизменяемый упорядоченный список вложений для явного экспорта."""
+        return tuple(self._items[key] for key in sorted(self._items))

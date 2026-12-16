@@ -50,6 +50,8 @@ COMMANDS = (
     ('runtime-screens', 'graph', 'runtime-screens', 'cli_runtime_screens'),
     ('runtime-source', 'graph', 'runtime-source', 'cli_runtime_source'),
     ('runtime-screenshot', 'graph', 'runtime-screenshot', 'cli_runtime_screenshot'),
+    ('runtime-images-pack', 'graph', 'runtime-images-pack', 'cli_runtime_images_pack'),
+    ('runtime-images-inspect', 'graph', 'runtime-images-inspect', 'cli_runtime_images_inspect'),
     ('source-location', 'graph', 'source-location', 'cli_source_location'),
     ('demo', 'graph', 'demo', 'cli_demo'),
     ('explore', 'graph', 'explore', 'cli_explore'),
@@ -260,6 +262,14 @@ def arguments(parser, command, tr):
         add('graph', type=Path, help=tr('cli_graph_file'))
         add('node', help=tr('cli_node'))
         add('--project-root', type=Path, help=tr('cli_source_preview_root'))
+    if command in {'runtime-images-pack', 'runtime-images-inspect'}:
+        add('snapshot', type=Path, help=tr('cli_runtime_snapshot'))
+    if command == 'runtime-images-pack':
+        add('--attachment', action='append', required=True, help=tr('cli_runtime_image_entry'))
+        add('--output', type=Path, required=True, help=tr('cli_output_file'))
+    if command == 'runtime-images-inspect':
+        add('bundle', type=Path, help=tr('cli_runtime_image_bundle'))
+        add('--output', type=Path, help=tr('cli_output_file'))
     if command == 'runtime-screenshot':
         add('snapshot', type=Path, help=tr('cli_runtime_snapshot'))
         add('instance', help=tr('qt_runtime_id'))

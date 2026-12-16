@@ -20,7 +20,7 @@ No dates or compatibility claims until validated. Keep Russian counterpart in sy
 | Stage | State | Next work / criterion |
 |---|---|---|
 | QA-01 | In progress | Strict Python gate implemented (8/8 isolated); run full suite, actual Qt/KDE smoke, K2 25+ with no skips; real Android project and coverage report; [pending acceptance IDs](testing.md#pending-environment-dependent-acceptance-16-december-2026) |
-| UX-R5 / S02/S05 | In progress | Screen selection, branch isolation and source navigation implemented; visual acceptance, runtime extension and IDE integration; S03.1–S03.2 runtime import and Qt/CLI implemented; S03.3a AndroidX debug source-drop preview; S03.4 read-only imported observation MCP implemented; S03.3b explicit ADB transfer in Qt/CLI preview; S03.5 source-name candidate correlation (CLI/Qt/MCP) implemented; S03.5b explicit candidate navigation and pagination in Qt implemented; S04.1 local PNG attachment per runtime instance in RAM/Qt + metadata CLI implemented; device/GUI acceptance, build identity, screenshot persistence/capture and S04.2 pending |
+| UX-R5 / S02/S05 | In progress | Screen selection, branch isolation and source navigation implemented; visual acceptance, runtime extension and IDE integration; S03.1–S03.2 runtime import and Qt/CLI implemented; S03.3a AndroidX debug source-drop preview; S03.4 read-only imported observation MCP implemented; S03.3b explicit ADB transfer in Qt/CLI preview; S03.5 source-name candidate correlation (CLI/Qt/MCP) implemented; S03.5b explicit candidate navigation and pagination in Qt implemented; S04.1 local PNG attachment per runtime instance in RAM/Qt + metadata CLI implemented; device/GUI acceptance, build identity, S04.2 explicit screenshot set export/import and CLI metadata implemented; screenshot capture, S04.3 and graphical acceptance pending |
 | E04 | In progress | Bundle: javac/FIR/K2 preview. Parcelable: nominal type/CREATOR in javac, core 7/7, javac probe 16/16; next serializer bodies, FIR/K2, ClassLoader, Messenger/AIDL |
 | P03 | Planned | Changed file/module/dependency invalidation, selective rebuild with full fallback |
 | UX-R6 / E09 / LOG-01 | Partial | Embedded ADB/scrcpy, log import/filtering, opt-in runtime evidence; static map is not a trace |
@@ -48,6 +48,8 @@ S03.5: query one imported instance against source class identities, return bound
 S03.5b: explicit source candidate selection, next/first page and guarded navigation in the existing Source tab. Isolated page-context tests 4/4 PASS; Qt smoke expanded but not run (S03.5-M02 OPEN). Next: S04 screenshot evidence with explicit binding to imported instances; build identity remains separate.
 
 S04.1: explicit local PNG per capture-local instance, bounded validation and stripped ancillary metadata, separate original/display hashes, Qt preview and replace/remove in RAM, CLI metadata. Isolated tests 5/5 PASS; Qt/CLI integration OPEN (S04-M01). Next: explicit portable screenshot manifest and metadata-only agent queries; later authorized capture and screen visualization; no automatic saving.
+
+S04.2: versioned portable JSON set of sanitized PNGs tied to one observation hash; explicit Qt export/import, no overwrite, transactional RAM replacement, CLI pack/inspect. Isolated 10/10 combined PNG/set tests PASS; full CLI/Qt OPEN (S04-M02). Desktop installation/update instructions RU/EN with README links added. Next: S04.3 metadata-only MCP access, then authorized capture and visual screen tree.
 
 ## Development history (historical checkpoints)
 

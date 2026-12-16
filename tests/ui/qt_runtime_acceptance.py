@@ -42,6 +42,9 @@ def main():
         image1 = Path(directory) / 'first.png'
         image2 = Path(directory) / 'second.png'
         bad_image = Path(directory) / 'bad.png'
+        bundle = Path(directory) / 'screens.json'
+        bad_bundle = Path(directory) / 'bad-screens.json'
+        bad_bundle.write_text('{}', encoding='utf-8')
         image1.write_bytes(png(width=2, height=1, color=2))
         image2.write_bytes(png(width=3, height=2, color=2))
         bad_image.write_bytes(b'not PNG')
@@ -146,15 +149,38 @@ def main():
                             require(window.runtime_images.get('f3') is None and not rows()['f3'][2].text(4), 'remove failed')
                             window.runtime_tree.setCurrentItem(rows()['f2'][2])
                             baseline['image'] = window.runtime_images.get('f2')
+                            with patch.object(QFileDialog, 'getSaveFileName', return_value=(str(bundle), 'JSON (*.json)')):
+                                window.runtime_images_save.click()
+                            phase = 'bundle-save'
+                        elif phase == 'bundle-save':
+                            require(bundle.is_file(), 'bundle not saved')
+                            window.runtime_image_remove.click()
+                            require(window.runtime_images.get('f2') is None, 'remove before restore failed')
+                            with patch.object(QFileDialog, 'getOpenFileName', return_value=(str(bundle), 'JSON (*.json)')):
+                                window.runtime_images_load.click()
+                            phase = 'bundle-load'
+                        elif phase == 'bundle-load':
+                            require(window.runtime_images.get('f2') == baseline['image'], 'bundle restoration failed')
+                            baseline['image'] = window.runtime_images.get('f2')
+                            with patch.object(QFileDialog, 'getOpenFileName', return_value=(str(bad_bundle), 'JSON (*.json)')), patch.object(QMessageBox, 'question', return_value=QMessageBox.StandardButton.No):
+                                window.runtime_images_load.click()
+                            require(window.worker is None, 'cancel started bundle import')
+                            with patch.object(QFileDialog, 'getOpenFileName', return_value=(str(bad_bundle), 'JSON (*.json)')), patch.object(QMessageBox, 'question', return_value=QMessageBox.StandardButton.Yes):
+                                window.runtime_images_load.click()
+                            phase = 'bundle-error'
+                        elif phase == 'bundle-error':
+                            require(warning.call_count == 1, 'bad bundle did not warn')
+                            require(window.runtime_images.get('f2') is baseline['image'], 'bad bundle lost previous attachment')
+                            window.runtime_tree.setCurrentItem(rows()['f2'][2])
                             attach(bad_image)
                             phase = 'image-error'
                         elif phase == 'image-error':
-                            require(warning.call_count == 1, 'invalid image did not warn')
+                            require(warning.call_count == 2, 'invalid image did not warn')
                             require(window.runtime_images.get('f2') is baseline['image'], 'failed replacement lost previous image')
                             open_file(invalid)
                             phase = 'invalid'
                         elif phase == 'invalid':
-                            require(warning.call_count == 2, 'invalid import did not warn')
+                            require(warning.call_count == 3, 'invalid import did not warn')
                             require(window.runtime_images.get('f2') is baseline['image'], 'invalid observation lost attachment')
                             require(window.runtime_snapshot is baseline['runtime'], 'invalid import replaced snapshot')
                             require(set(rows()) == set(expected), 'invalid import changed tree')
@@ -179,7 +205,7 @@ def main():
                                 window.runtime_pull.click()
                             phase = 'pull-failure'
                         elif phase == 'pull-failure':
-                            require(warning.call_count == 3, 'ADB failure did not warn')
+                            require(warning.call_count == 4, 'ADB failure did not warn')
                             require(window.runtime_snapshot is baseline['runtime'] and set(rows()) == set(expected),
                                     'ADB failure replaced observation')
                             window.start_request((str(source), 'snapshot', None, None))
@@ -231,7 +257,7 @@ def main():
                             require(valid.read_bytes() == original_bytes, 'import modified input')
                             timer.stop()
                             print('Qt runtime acceptance: PASS; import, depth 25, instance IDs, branch/all, '
-                                  'PNG binding, preview, repeated instance isolation, remove, failed replacement, reset, invalid input preservation, mocked ADB confirmation/success/failure, source candidates, pagination, explicit metadata navigation, clear, architecture unchanged')
+                                  'PNG binding, bundle roundtrip/cancel/error, preview, repeated instance isolation, remove, failed replacement, reset, invalid input preservation, mocked ADB confirmation/success/failure, source candidates, pagination, explicit metadata navigation, clear, architecture unchanged')
                             app.exit(0)
                     except Exception as exc:
                         timer.stop()

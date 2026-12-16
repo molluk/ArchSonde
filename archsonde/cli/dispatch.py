@@ -230,6 +230,16 @@ def main(argv=None) -> int:
             graph = load_graph(args.graph)
             result = (read_source(graph, args.node, args.project_root) if args.project_root
                       else source_location(graph, args.node))
+        elif args.command == "runtime-images-pack":
+            from archsonde.runtime.screen_import import load_observation
+            from archsonde.runtime.screen_image_bundle import pack_bundle
+            result = pack_bundle(load_observation(args.snapshot), args.attachment, args.output)
+            emit_result(result)
+            return 0
+        elif args.command == "runtime-images-inspect":
+            from archsonde.runtime.screen_import import load_observation
+            from archsonde.runtime.screen_image_bundle import load_bundle, metadata
+            result = metadata(load_bundle(load_observation(args.snapshot), args.bundle))
         elif args.command == "runtime-screenshot":
             from archsonde.runtime.screen_import import load_observation
             from archsonde.runtime.screen_image import bind_image

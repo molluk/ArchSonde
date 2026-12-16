@@ -52,3 +52,5 @@ For runtime-to-source investigation use `android-screen-mapping` and discover `g
 S03.5b: Qt Source candidates now supports first/next page and explicit static node navigation. For agents, use `get_runtime_source_candidates` then `get_source_location` only for an explicitly selected candidate. Never treat a source hash match as runtime build identity; no source text via MCP. S03.5-M02 OPEN.
 
 S04.1: for explicitly approved local PNG inspection use android-screen-mapping and `graph runtime-screenshot SNAPSHOT INSTANCE PNG`. This is metadata-only CLI, not a new MCP tool. Qt attachments remain in RAM, unverified, and must not be treated as runtime visibility or build evidence. No automatic file or device access. S04-M01 OPEN.
+
+S04.2: approved local screenshot sets via `graph runtime-images-pack` and `graph runtime-images-inspect`; see android-screen-mapping. Bundle contains sensitive PNG pixels, output metadata only; no MCP exposure yet. Do not publish or auto-export. S04-M02 OPEN.
