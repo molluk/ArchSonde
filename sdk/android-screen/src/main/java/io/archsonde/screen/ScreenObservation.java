@@ -52,6 +52,26 @@ public final class ScreenObservation {
     /** Идентичность по ссылке, не equals/hashCode. Ошибка отменяет весь снимок. */
     public static String capture(String captureId, String packageName, int pid, long timeMs,
                                  List<?> activities, Access access) {
+        return captureInternal(captureId, packageName, pid, timeMs, activities, access, null).observation;
+    }
+
+    /** Результат одного обхода: ID по ссылке объекта, без удержания Activity/Fragment. */
+    public static final class Selection {
+        public final String observation, instanceId;
+        private Selection(String observation, String instanceId) {
+            this.observation = observation;
+            this.instanceId = instanceId;
+        }
+    }
+
+    public static Selection captureSelected(String captureId, String packageName, int pid, long timeMs,
+                                            List<?> activities, Access access, Object selectedFragment) {
+        if (selectedFragment == null) throw new IllegalArgumentException("Select an exact Fragment instance");
+        return captureInternal(captureId, packageName, pid, timeMs, activities, access, selectedFragment);
+    }
+
+    private static Selection captureInternal(String captureId, String packageName, int pid, long timeMs,
+                                             List<?> activities, Access access, Object selectedFragment) {
         if (captureId == null || !TOKEN.matcher(captureId).matches() || !validClass(packageName, 255)
                 || pid <= 0 || timeMs < 0 || activities == null || access == null) {
             throw new IllegalArgumentException("Invalid observation metadata");
@@ -65,8 +85,13 @@ public final class ScreenObservation {
                 .append("\",\"package\":\"").append(packageName).append("\",\"pid\":").append(pid)
                 .append(",\"captured_at_ms\":").append(timeMs).append(",\"instances\":[");
         boolean first = true;
+        String selectedId = null;
         while (!queue.isEmpty()) {
             Entry entry = queue.removeFirst();
+            if (entry.node == selectedFragment) {
+                if (entry.parent == null) throw new IllegalArgumentException("Selected instance is not a Fragment");
+                selectedId = entry.id;
+            }
             String cls = access.className(entry.node);
             if (!validClass(cls, 512)) throw new IllegalArgumentException("Invalid runtime class name");
             if (!first) json.append(',');
@@ -81,6 +106,9 @@ public final class ScreenObservation {
             if (children == null) throw new IllegalArgumentException("Missing child list");
             for (Object child : children) enqueue(queue, seen, child, entry.id, entry.depth + 1);
         }
-        return json.append("]}").toString();
+        if (selectedFragment != null && selectedId == null) {
+            throw new IllegalArgumentException("Selected Fragment is not in this observation");
+        }
+        return new Selection(json.append("]}").toString(), selectedId);
     }
 }

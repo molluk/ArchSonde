@@ -34,3 +34,23 @@ class ScreenSdkTests(unittest.TestCase):
             self.assertEqual(branch['total'], 25)
             self.assertEqual(branch['items'][-1]['depth'], 25)
             self.assertFalse(branch['complete'])
+
+    @unittest.skipUnless(shutil.which('javac') and shutil.which('java'), 'JDK required')
+    def test_selected_fragment_identity_to_python(self):
+        with tempfile.TemporaryDirectory() as directory:
+            subprocess.run([shutil.which('javac'), '-encoding', 'UTF-8', '--release', '8', '-d', directory,
+                            str(SDK / 'src/main/java/io/archsonde/screen/ScreenObservation.java'),
+                            str(SDK / 'checks/ScreenSelectionTest.java')],
+                           check=True, capture_output=True, timeout=60)
+            result = subprocess.run([shutil.which('java'), '-cp', directory,
+                                     'io.archsonde.screen.ScreenSelectionTest'],
+                                    check=True, capture_output=True, timeout=30)
+            self.assertIn(b'8/8 ScreenSelection checks PASS', result.stderr)
+            instance, data = result.stdout.splitlines()
+            snapshot = Path(directory) / 'observation.json'
+            snapshot.write_bytes(data)
+            selected = query_snapshot(load_observation(snapshot), root=instance.decode('ascii'))
+            self.assertEqual(selected['total'], 1)
+            self.assertEqual(selected['items'][0]['parent_id'], 'n2')
+            self.assertEqual(selected['items'][0]['depth'], 2)
+            self.assertEqual(selected['items'][0]['kind'], 'fragment')

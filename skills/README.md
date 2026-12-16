@@ -24,3 +24,5 @@ Screenshot metadata: `list_runtime_screenshots` requires the operator-selected `
 S04.4a: one-shot authorized whole-display capture via CLI/Qt, only Activity association, no new MCP tool; see android-screen-mapping. FLOW-01 named scenario views and independent review are planned, not available as tools yet.
 
 [Agent setup and usage guide (EN)](../docs/en/agents.md) · [Подключение и использование скиллов (RU)](../docs/ru/агенты.md).
+
+S04.4b: debug SDK preview for one explicitly selected Fragment View, same-observation ID, manual approved transfer/attachment; Android compile/device acceptance OPEN, no new MCP tool. See [SDK](../sdk/android-screen/README.md) and screen skill.

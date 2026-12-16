@@ -64,3 +64,5 @@ Use new output filenames; no overwriting. Replace EXACT_NODE_ID with an actual g
 - For device features use only an authorized test device and explicit consent; never bypass secure content. Do not send corporate sources, logs, screenshots or graph data to an external model without approval.
 
 For maintainer verification, see [testing](testing.md). Real Qt/device/cross-platform and agent acceptance remains open.
+
+SDK preview: an explicitly selected Fragment object can produce a software View PNG and its exact ID from the same observation. See [SDK instructions](../../sdk/android-screen/README.md#s044b--explicit-fragment-view-capture-sdk-preview). Manual approved transfer/attachment only; no device/AndroidX acceptance yet.

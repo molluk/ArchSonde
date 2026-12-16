@@ -62,3 +62,5 @@ S04.4a: display capture is operator-only (`device capture-screen`), not an MCP t
 FLOW-01 / UX-R8 (planned): use Service Visualizer and its skills as design references only, not an external dependency. Future scenario draft/update/review must distinguish stable named views from actual graph evidence and traces; check every reference, terminal branch and revision; absence of logs is not unused-code proof. Do not promise unsupported CLI/MCP tools. See docs/en/design-system.md.
 
 [Agent setup and usage guide (EN)](../../docs/en/agents.md) · [Подключение и использование скиллов (RU)](../../docs/ru/агенты.md).
+
+S04.4b SDK preview: a debug-only explicit selected Fragment object yields software View PNG and exact ID in the same v1 observation; no new MCP/CLI capture function. Use existing explicit manual attachment, verified=false. No automatic build/deploy/capture, no protected-content bypass, Android acceptance S04-M05 OPEN. See android-screen-mapping and SDK docs.
