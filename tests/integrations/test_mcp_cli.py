@@ -25,7 +25,7 @@ class McpCliTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             responses = [json.loads(x) for x in result.stdout.splitlines()]
             self.assertEqual([x['id'] for x in responses], [1,2,3])
-            self.assertEqual(len(responses[1]['result']['tools']), 20)
+            self.assertEqual(len(responses[1]['result']['tools']), 21)
             self.assertNotIn('SECRET', result.stdout)
             self.assertFalse(responses[2]['result']['isError'])
 
@@ -205,3 +205,24 @@ class McpCliTests(unittest.TestCase):
                                      input=payload,capture_output=True,text=True,timeout=30,env=env)
             self.assertNotEqual(missing.returncode,0)
             self.assertEqual(missing.stdout,'')
+
+
+    def test_runtime_source_cli_matches_mcp(self):
+        from tests.runtime.test_screen_source import fixture
+        from archsonde.integrations.mcp_server import SnapshotTools
+        graph, raw = fixture()
+        for n in graph['nodes']:
+            n['name'] = n['id']
+        for e in graph['edges']:
+            e['evidence'] = 'declared'
+        graph['complete'] = False
+        with tempfile.TemporaryDirectory() as tmp:
+            g, r = Path(tmp)/'graph.json', Path(tmp)/'runtime.json'
+            g.write_text(json.dumps(graph), encoding='utf-8')
+            r.write_text(json.dumps(raw), encoding='utf-8')
+            cmd = [sys.executable, '-m', 'archsonde', 'graph', 'runtime-source', str(g), str(r), 'f1']
+            result = subprocess.run(cmd, text=True, capture_output=True, timeout=30,
+                                    env={**os.environ,'ARCHSONDE_CONFIG_DIR':tmp})
+            self.assertEqual(result.returncode,0,result.stderr)
+            self.assertEqual(json.loads(result.stdout), SnapshotTools(graph, runtime_observation=raw).invoke(
+                'get_runtime_source_candidates', {'instance':'f1'}))

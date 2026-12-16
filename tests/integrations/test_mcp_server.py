@@ -104,7 +104,8 @@ class McpTests(unittest.TestCase):
         self.assertEqual([x['id'] for x in r],list(range(6)))
         self.assertEqual(r[0]['error']['code'],-32002)
         self.assertEqual(r[1]['result']['protocolVersion'],PROTOCOL)
-        self.assertEqual(len(r[2]['result']['tools']),20)
+        self.assertEqual(len(r[2]['result']['tools']),21)
+        self.assertIn('get_runtime_source_candidates', {t['name'] for t in r[2]['result']['tools']})
         self.assertIn('list_runtime_screens', {t['name'] for t in r[2]['result']['tools']})
         self.assertIn('get_source_location', {t['name'] for t in r[2]['result']['tools']})
         self.assertIn('list_screen_nodes', {t['name'] for t in r[2]['result']['tools']})
@@ -465,3 +466,22 @@ class RuntimeMcpTests(unittest.TestCase):
         self.assertEqual(page['next_offset'], 100)
         self.assertEqual(page['total'], 4096)
         self.assertEqual(len(page['items']), 100)
+
+
+class RuntimeSourceMcpTests(unittest.TestCase):
+    def test_source_candidates_match_cli_contract(self):
+        from tests.runtime.test_screen_source import fixture
+        from archsonde.runtime.screen_source import query_runtime_source
+        graph, raw = fixture()
+        # MCP indices expect declared edge evidence; raw graph hash must remain unchanged.
+        for e in graph['edges']:
+            e['evidence'] = 'declared'
+        snap = SnapshotTools(graph, runtime_observation=raw)
+        for instance in ('a','f1','f2','missing'):
+            self.assertEqual(snap.invoke('get_runtime_source_candidates', {'instance':instance}),
+                             query_runtime_source(graph, raw, instance))
+        for args in ({'instance':'a','path':'/private'}, {'instance':'a','limit':11}, {'instance':'absent'}, {}):
+            with self.subTest(args=args), self.assertRaises(ValueError):
+                snap.invoke('get_runtime_source_candidates', args)
+        with self.assertRaises(ValueError):
+            SnapshotTools(graph).invoke('get_runtime_source_candidates', {'instance':'a'})

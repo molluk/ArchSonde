@@ -48,6 +48,7 @@ COMMANDS = (
     ('studio', 'graph', 'studio', 'cli_studio'),
     ('screens', 'graph', 'screens', 'cli_screens'),
     ('runtime-screens', 'graph', 'runtime-screens', 'cli_runtime_screens'),
+    ('runtime-source', 'graph', 'runtime-source', 'cli_runtime_source'),
     ('source-location', 'graph', 'source-location', 'cli_source_location'),
     ('demo', 'graph', 'demo', 'cli_demo'),
     ('explore', 'graph', 'explore', 'cli_explore'),
@@ -109,7 +110,7 @@ class HintParser(argparse.ArgumentParser):
 def arguments(parser, command, tr):
     """Аргументы регистрируются один раз логически и доступны во всех алиасах."""
     add = parser.add_argument
-    if command in {'revision-diff', 'revision-changes', 'commit-files', 'commit-file-list', 'file-blame', 'file-blame-ranges', 'file-diff', 'file-diff-hunks', 'file-history', 'file-commits', 'scan', 'gradle', 'java', 'binary', 'jvm', 'build', 'remote-tree', 'compare', 'neighbors', 'hierarchy', 'audit', 'android-requests', 'android-intent-fields', 'android-dispatches', 'android-contract-review', 'android-provider-requests', 'studio', 'screens', 'runtime-screens', 'source-location', 'workspace-view', 'workspace-studio', 'logs-analyze', 'logs-studio', 'logs-report', 'mapping', 'kotlin', 'merge', 'classpath', 'jni', 'android-jni', 'capture-build-evidence', 'prepare-build-evidence', 'demo', 'explore'}:
+    if command in {'revision-diff', 'revision-changes', 'commit-files', 'commit-file-list', 'file-blame', 'file-blame-ranges', 'file-diff', 'file-diff-hunks', 'file-history', 'file-commits', 'scan', 'gradle', 'java', 'binary', 'jvm', 'build', 'remote-tree', 'compare', 'neighbors', 'hierarchy', 'audit', 'android-requests', 'android-intent-fields', 'android-dispatches', 'android-contract-review', 'android-provider-requests', 'studio', 'screens', 'runtime-screens', 'runtime-source', 'source-location', 'workspace-view', 'workspace-studio', 'logs-analyze', 'logs-studio', 'logs-report', 'mapping', 'kotlin', 'merge', 'classpath', 'jni', 'android-jni', 'capture-build-evidence', 'prepare-build-evidence', 'demo', 'explore'}:
         add('--output', type=Path, help=tr('cli_output_file'))
     if command == 'file-commits':
         add('graph',type=Path,help=tr('cli_graph_file'))
@@ -258,6 +259,12 @@ def arguments(parser, command, tr):
         add('graph', type=Path, help=tr('cli_graph_file'))
         add('node', help=tr('cli_node'))
         add('--project-root', type=Path, help=tr('cli_source_preview_root'))
+    if command == 'runtime-source':
+        add('graph', type=Path, help=tr('cli_graph_file'))
+        add('snapshot', type=Path, help=tr('cli_runtime_snapshot'))
+        add('instance', help=tr('qt_runtime_id'))
+        add('--limit', type=int, default=10, help=tr('cli_limit'))
+        add('--offset', type=int, default=0, help=tr('cli_audit_offset'))
     if command == 'runtime-screens':
         add('snapshot', type=Path, help=tr('cli_runtime_snapshot'))
         add('--root', help=tr('qt_runtime_id'))

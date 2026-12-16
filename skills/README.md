@@ -10,9 +10,11 @@ The Qt Studio preview keeps quick analysis results only in session memory by def
 
 Qt Studio по умолчанию хранит быстрый анализ в памяти сессии. CLI/MCP агентов по-прежнему работает с явно сохранёнными снимками; не предполагайте доступ к несохранённой GUI-сессии.
 
-Screen specialist: `list_screen_nodes` (root discovery, directed branch nodes/edges, paging and snapshot hash). CLI equivalent `graph screens`; see [android-screen-mapping](android-screen-mapping/SKILL.md). The current registry declares 20 read-only tools; clients must discover actual availability. Unsaved Qt sessions are not accessible through MCP.
+Screen specialist: `list_screen_nodes` (root discovery, directed branch nodes/edges, paging and snapshot hash). CLI equivalent `graph screens`; see [android-screen-mapping](android-screen-mapping/SKILL.md). The current registry declares 21 read-only tools; clients must discover actual availability. Unsaved Qt sessions are not accessible through MCP.
 
 ## Source navigation (UX-R5)
 Discover `get_source_location` and call with `node: EXACT_NODE_ID` on the same snapshot hash. It returns relative path, recorded line, project_id, file_id, evidence, revision and optional recorded SHA-256. `hash_available` means a digest is stored, not that the current file was checked; `unverified`, `not_indexed`, `ambiguous` are limitations. Never invent a source line or treat candidate links as runtime proof. CLI `archsonde graph source-location GRAPH EXACT_NODE_ID` is metadata-only. Explicit local `--project-root` adds a bounded text excerpt for a trusted single-source snapshot, requires operator approval before source access/sharing, refuses stale hashes and symlinks. MCP never accepts a root/path or returns source text. Qt current live analysis opens a read-only Source tab; saved/workspace graphs show metadata only. No automatic save or external IDE launch.
 
 S03.4: `list_runtime_screens` is available for an observation explicitly loaded at MCP startup with `archsonde mcp serve GRAPH --runtime-snapshot OBSERVATION.json`. Use root/limit/offset and observation_sha256, never graph IDs or arbitrary paths. No automatic device access or unsaved Qt session. See [screen skill](android-screen-mapping/SKILL.md).
+
+S03.5: `get_runtime_source_candidates` maps one capture-local instance ID to bounded static class-name candidates. Keep observation and graph hashes separate; use CLI `graph runtime-source GRAPH OBSERVATION INSTANCE` and never claim build identity. See [screen skill](android-screen-mapping/SKILL.md).

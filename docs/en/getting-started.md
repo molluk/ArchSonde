@@ -561,3 +561,14 @@ archsonde graph runtime-screens observation.json
 ````
 
 Without --output, pull-screen emits the original schema-v1 object to stdout; explicit output never overwrites. Qt Studio → Screens → Runtime (imported) → Import from ADB: specify serial, debug package and filename, confirm. The worker loads directly into RAM; no required file save, no static graph change, failed import retains previous observation. Legacy Tk exposes the CLI operation too. The command uses ADB exec-out run-as for one restricted private filename, validates package equality and JSON schema, limits read to 4 MiB with a 20 s deadline plus cleanup. No root fallback, automatic connection/discovery, app execution, remote deletion, capture or agent-initiated device access. Existing MCP consumes only explicitly selected local files. Package match and validation do not authenticate capture provenance. Live device acceptance remains OPEN.
+
+### S03.5 — imported runtime instance → source class candidates
+
+```sh
+archsonde graph runtime-source GRAPH.json OBSERVATION.json f2
+archsonde mcp serve GRAPH.json --runtime-snapshot OBSERVATION.json
+```
+
+Discover `get_runtime_source_candidates` through tools/list; pass instance (capture-local ID), limit (1–10), offset (0–100000). CLI uses the same query. Exact JVM binary names including nested dollar names match recorded javac/K1 descriptors or FIR reference ClassId; simple names, filenames and binary-only declarations are not guessed. Semantic Java/Kotlin, unified source and visible workspace graphs supported. Result includes separate observation_sha256 and graph_sha256, instance, status (unique_candidate, ambiguous_candidates, unmatched, unsupported_graph), total, items and next_offset. Each candidate has static node ID, relative source path, recorded line, project ID, identity evidence and module ID only for a unique recorded file/module containment relation. A module candidate is not a resolved Gradle variant. A single name match does not prove APK/build identity, class-loader identity, runtime subtype or current file content. No automatic reading of source files, edits, capture or device operation. Use existing get_source_location / graph source-location separately for metadata and explicitly approved local preview.
+
+Qt: select an imported runtime instance → Source candidates. Existing Source tab shows metadata for the first bounded page, with a warning and back navigation. Multiple candidates are not silently resolved; use CLI/MCP for additional pages. Runtime and source graphs remain separate and in RAM unless explicitly exported. No verified runtime-to-source correspondence or screenshots yet.

@@ -38,6 +38,15 @@ def main():
         valid.write_text(json.dumps(fixture), encoding='utf-8')
         invalid.write_text('{"schema_version":', encoding='utf-8')
         original_bytes = valid.read_bytes()
+        source = Path(directory) / 'source.json'
+        path = 'app/src/main/java/com/example/ContentFragment.java'
+        source.write_text(json.dumps(dict(schema_version=1, analysis='java_source', complete=False,
+            nodes=[dict(id='m',kind='module_candidate',name='app',path='app',evidence='declared'),
+                   dict(id='file',kind='file',name='ContentFragment.java',path=path,evidence='declared'),
+                   dict(id='class',kind='class',name='ContentFragment',path=path,line=7,evidence='declared',
+                        jvm_descriptor='Lcom/example/ContentFragment;',jvm_identity_evidence='javac_exact')],
+            edges=[dict(source='m',target='file',kind='contains',evidence='declared'),
+                   dict(source='file',target='class',kind='contains',evidence='declared')])), encoding='utf-8')
 
         # Диалоги и ADB-адаптер подменены; worker, дерево и кнопки настоящие.
         with patch.object(QMessageBox, 'warning', return_value=QMessageBox.StandardButton.Ok) as warning, \
@@ -130,16 +139,34 @@ def main():
                             require(warning.call_count == 2, 'ADB failure did not warn')
                             require(window.runtime_snapshot is baseline['runtime'] and set(rows()) == set(expected),
                                     'ADB failure replaced observation')
+                            window.start_request((str(source), 'snapshot', None, None))
+                            phase = 'source-graph'
+                        elif phase == 'source-graph':
+                            require(window.graph.get('analysis') == 'java_source', 'source graph not loaded')
+                            require(window.runtime_snapshot is baseline['runtime'], 'graph load replaced observation')
+                            baseline.update(graph=window.graph, url=window.report.url, request=window.last_request)
+                            window.tabs.setCurrentWidget(window.screens_tab)
+                            window.screen_modes.setCurrentWidget(window.runtime_tab)
+                            window.runtime_tree.setCurrentItem(rows()['f2'][2])
+                            require(window.runtime_source.isEnabled(), 'source candidates disabled')
+                            window.runtime_source.click()
+                            phase = 'source-candidate'
+                        elif phase == 'source-candidate':
+                            require(window.tabs.currentWidget() is window.source_tab, 'source tab not selected')
+                            require('ContentFragment.java:7' in window.source_text.toPlainText(), 'source candidate missing')
+                            require(tr('qt_runtime_source_caution') in window.source_header.text(), 'candidate warning missing')
+                            require(window.runtime_snapshot is baseline['runtime'], 'candidate query changed observation')
+                            window.tabs.setCurrentWidget(window.screens_tab)
                             window.runtime_clear.click()
                             require(window.runtime_snapshot is None and not rows(), 'clear did not reset tree')
                             require(not window.runtime_branch.isEnabled() and not window.runtime_all.isEnabled()
-                                    and not window.runtime_clear.isEnabled(), 'actions enabled after clear')
+                                    and not window.runtime_clear.isEnabled() and not window.runtime_source.isEnabled(), 'actions enabled after clear')
                             require(window.graph is baseline['graph'] and window.report.url == baseline['url']
                                     and window.last_request == baseline['request'], 'runtime changed architecture')
                             require(valid.read_bytes() == original_bytes, 'import modified input')
                             timer.stop()
                             print('Qt runtime acceptance: PASS; import, depth 25, instance IDs, branch/all, '
-                                  'invalid input preservation, mocked ADB confirmation/success/failure, clear, architecture unchanged')
+                                  'invalid input preservation, mocked ADB confirmation/success/failure, source candidates, clear, architecture unchanged')
                             app.exit(0)
                     except Exception as exc:
                         timer.stop()

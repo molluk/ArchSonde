@@ -85,13 +85,20 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
                     serial, _, package, filename = self.request
                     self.stage.emit('runtime_pull')
                     raw = pull_observation(serial, package, filename)
-                    self.ready.emit(('runtime-screens', normalize_snapshot(raw), None))
+                    self.ready.emit(('runtime-screens', normalize_snapshot(raw), raw))
                     return
                 if self.request[1] == 'runtime-screens':
                     from archsonde.runtime.screen_import import load_observation
                     from archsonde.runtime.screen_snapshot import normalize_snapshot
                     self.stage.emit('runtime_screens')
-                    self.ready.emit(('runtime-screens', normalize_snapshot(load_observation(self.request[0])), None))
+                    raw = load_observation(self.request[0])
+                    self.ready.emit(('runtime-screens', normalize_snapshot(raw), raw))
+                    return
+                if self.request[1] == 'runtime-source':
+                    from archsonde.runtime.screen_source import query_runtime_source
+                    instance, _, graph, raw = self.request
+                    self.stage.emit('runtime_source')
+                    self.ready.emit(('runtime-source', query_runtime_source(graph, raw, instance), None))
                     return
                 if self.request[1] == 'source':
                     from archsonde.core.source_location import source_location, read_source
@@ -387,6 +394,7 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
 
         def build_runtime_tab(self):
             self.runtime_snapshot = None
+            self.runtime_raw = None
             layout = QVBoxLayout(self.runtime_tab)
             hint = QLabel(tr('qt_runtime_hint'))
             hint.setWordWrap(True)
@@ -401,7 +409,9 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
             self.runtime_all.clicked.connect(lambda: self.show_runtime())
             self.runtime_clear = QPushButton(tr('qt_runtime_clear'))
             self.runtime_clear.clicked.connect(self.clear_runtime)
-            for button in (self.runtime_open, self.runtime_branch, self.runtime_all, self.runtime_clear):
+            self.runtime_source = QPushButton(tr('qt_runtime_source'))
+            self.runtime_source.clicked.connect(self.open_runtime_source)
+            for button in (self.runtime_open, self.runtime_branch, self.runtime_all, self.runtime_clear, self.runtime_source):
                 bar.addWidget(button)
             transfer = QGroupBox(tr('qt_runtime_pull'))
             form = QFormLayout(transfer)
@@ -434,6 +444,7 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
             self.runtime_branch.setEnabled(present and bool(self.runtime_tree.selectedItems()))
             self.runtime_all.setEnabled(present)
             self.runtime_clear.setEnabled(present)
+            self.runtime_source.setEnabled(present and self.graph is not None and bool(self.runtime_tree.selectedItems()))
 
         def open_runtime(self):
             if self.worker is not None:
@@ -457,8 +468,33 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
                 return
             self.start_request((serial, 'runtime-pull', package, filename))
 
+        def open_runtime_source(self):
+            items = self.runtime_tree.selectedItems()
+            if self.worker is None and self.graph is not None and self.runtime_raw is not None and items:
+                self.start_request((items[0].data(0, Qt.ItemDataRole.UserRole), 'runtime-source',
+                                    self.graph, self.runtime_raw))
+
+        def accept_runtime_source(self, result):
+            self.source_origin = self.screens_tab
+            self.source_header.setText(result['instance']['class_name'] + '\n' +
+                                       tr('qt_runtime_source_' + result['status']) + ' · ' + str(result['total']) + '\n' +
+                                       tr('qt_runtime_source_caution'))
+            lines = []
+            for item in result['items']:
+                lines.extend([item['path'] + ':' + str(item['line'] or '—'),
+                              tr('qt_runtime_source_node') + ': ' + item['node'],
+                              tr('qt_runtime_source_module') + ': ' + (item['module_id'] or '—'),
+                              tr('qt_runtime_source_project') + ': ' + (item['project_id'] or '—'),
+                              'Evidence: ' + item['identity_evidence'], ''])
+            if result['next_offset'] is not None:
+                lines.append(tr('qt_runtime_source_more'))
+            self.source_text.setPlainText('\n'.join(lines))
+            self.tabs.setCurrentWidget(self.source_tab)
+            self.state.setText(tr('qt_runtime_source_' + result['status']))
+
         def clear_runtime(self):
             self.runtime_snapshot = None
+            self.runtime_raw = None
             self.runtime_tree.clear()
             self.runtime_status.setText(tr('qt_runtime_empty'))
             self.runtime_selection()
@@ -1042,10 +1078,14 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
             graph, report, request = payload
             if graph == 'runtime-screens':
                 self.runtime_snapshot = report
+                self.runtime_raw = request
                 self.show_runtime()
                 self.tabs.setCurrentWidget(self.screens_tab)
                 self.screen_modes.setCurrentWidget(self.runtime_tab)
                 self.state.setText(tr('qt_runtime_ready'))
+                return
+            if graph == 'runtime-source':
+                self.accept_runtime_source(report)
                 return
             if graph == 'source':
                 self.accept_source(report, request)
@@ -1072,6 +1112,7 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
                 return
             self.show_report(report)
             self.graph = graph
+            self.runtime_selection()
             self.source_text.clear()
             self.source_header.setText(tr('qt_source_empty'))
             self.source_origin = None

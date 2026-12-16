@@ -230,6 +230,11 @@ def main(argv=None) -> int:
             graph = load_graph(args.graph)
             result = (read_source(graph, args.node, args.project_root) if args.project_root
                       else source_location(graph, args.node))
+        elif args.command == "runtime-source":
+            from archsonde.runtime.screen_import import load_observation
+            from archsonde.runtime.screen_source import query_runtime_source
+            result = query_runtime_source(load_graph(args.graph), load_observation(args.snapshot),
+                                          args.instance, limit=args.limit, offset=args.offset)
         elif args.command == "runtime-screens":
             from archsonde.runtime.screen_import import inspect_observation
             result = inspect_observation(args.snapshot, root=args.root, limit=args.limit, offset=args.offset)
