@@ -60,3 +60,5 @@ S04.3: when operator explicitly selects observation and screenshot set, discover
 S04.4a: display capture is operator-only (`device capture-screen`), not an MCP tool. Whole-display images can be manually linked to Activity only and remain unverified. Do not execute without explicit authorization. Use android-screen-mapping. S04-M04 OPEN.
 
 FLOW-01 / UX-R8 (planned): use Service Visualizer and its skills as design references only, not an external dependency. Future scenario draft/update/review must distinguish stable named views from actual graph evidence and traces; check every reference, terminal branch and revision; absence of logs is not unused-code proof. Do not promise unsupported CLI/MCP tools. See docs/en/design-system.md.
+
+[Agent setup and usage guide (EN)](../../docs/en/agents.md) · [Подключение и использование скиллов (RU)](../../docs/ru/агенты.md).

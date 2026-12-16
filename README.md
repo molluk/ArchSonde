@@ -4,7 +4,7 @@
 
 Open-source, local-first architecture visualization, live debugging, UI inspection and code intelligence for developers and AI agents.
 
-[Русский](О-проекте.md) · [Architecture](docs/en/architecture.md) · [Roadmap](docs/en/roadmap.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+[Русский](О-проекте.md) · [User guide](docs/en/user-guide.md) · [Agent setup and usage](docs/en/agents.md) · [Architecture](docs/en/architecture.md) · [Roadmap](docs/en/roadmap.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
 
 ## Developer Preview — try it now

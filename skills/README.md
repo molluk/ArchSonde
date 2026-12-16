@@ -22,3 +22,5 @@ S03.5: `get_runtime_source_candidates` maps one capture-local instance ID to bou
 Screenshot metadata: `list_runtime_screenshots` requires the operator-selected `--runtime-snapshot` and `--runtime-images`; exact optional instance filter, at most 64 entries, no PNG bytes. See android-screen-mapping. S04-M03 OPEN.
 
 S04.4a: one-shot authorized whole-display capture via CLI/Qt, only Activity association, no new MCP tool; see android-screen-mapping. FLOW-01 named scenario views and independent review are planned, not available as tools yet.
+
+[Agent setup and usage guide (EN)](../docs/en/agents.md) · [Подключение и использование скиллов (RU)](../docs/ru/агенты.md).

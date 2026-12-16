@@ -1,5 +1,7 @@
 # Getting started (foundation)
 
+[User guide](user-guide.md) · [Connect and use agent skills](agents.md)
+
 ## Installing ArchSonde (desktop Developer Preview)
 
 Prerequisites: Python 3.11+ and Git. Qt Studio uses PySide6 >=6.8,<7 (including Qt WebEngine); the CLI has no third-party Python runtime dependency. No JDK, Android SDK, ADB or LLM is required to open the demo or run inventory/Gradle-literal analysis. Source analyzers and device features require their separately documented toolchains. There is no published installer/package release assumed by these instructions.
