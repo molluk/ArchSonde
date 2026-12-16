@@ -10,6 +10,7 @@ from unittest.mock import patch
 from archsonde.core.i18n import Catalog
 from archsonde.ui.qt_studio import launch
 from tests.runtime.test_screen_image import png
+from archsonde.runtime.screen_image import DISPLAY_IMAGE
 
 
 def require(condition, message):
@@ -66,7 +67,9 @@ def main():
 
         # Диалоги и ADB-адаптер подменены; worker, дерево и кнопки настоящие.
         with patch.object(QMessageBox, 'warning', return_value=QMessageBox.StandardButton.Ok) as warning, \
-                patch('archsonde.integrations.screen_transfer.pull_observation', return_value=fixture) as pull:
+                patch('archsonde.integrations.screen_transfer.pull_observation', return_value=fixture) as pull, \
+                patch('archsonde.integrations.screen_capture.tool', return_value='adb'), \
+                patch('archsonde.integrations.screen_capture._read_bounded', return_value=png()) as capture:
             def on_ready(window):
                 app = QApplication.instance()
                 phase = 'demo'
@@ -133,6 +136,31 @@ def main():
                             require(set(rows()) == set(expected), 'all did not restore tree')
                             window.runtime_tree.setCurrentItem(rows()['f2'][2])
                             require(window.runtime_image_attach.isEnabled(), 'attach disabled')
+                            require(not window.runtime_image_capture.isEnabled(), 'Fragment display capture enabled')
+                            window.runtime_tree.setCurrentItem(rows()['a1'][2])
+                            require(window.runtime_image_capture.isEnabled(), 'Activity display capture disabled')
+                            window.runtime_serial.setText('emulator-5554')
+                            with patch.object(QMessageBox, 'question', return_value=QMessageBox.StandardButton.No):
+                                window.runtime_image_capture.click()
+                            require(window.worker is None and not capture.called, 'declined capture started')
+                            with patch.object(QMessageBox, 'question', return_value=QMessageBox.StandardButton.Yes):
+                                window.runtime_image_capture.click()
+                            phase = 'display-capture'
+                        elif phase == 'display-capture':
+                            require(capture.call_count == 1, 'expected one ADB display read')
+                            image = window.runtime_images.get('a1')
+                            require(image is not None and image.evidence == DISPLAY_IMAGE, 'display evidence missing')
+                            require(tr('qt_runtime_image_evidence_' + DISPLAY_IMAGE) in window.runtime_image_status.text(), 'display warning missing')
+                            baseline['display'] = image
+                            capture.side_effect = ValueError('synthetic display failure')
+                            with patch.object(QMessageBox, 'question', return_value=QMessageBox.StandardButton.Yes):
+                                window.runtime_image_capture.click()
+                            phase = 'display-error'
+                        elif phase == 'display-error':
+                            require(warning.call_count == 1, 'capture failure did not warn')
+                            require(window.runtime_images.get('a1') is baseline['display'], 'failed capture lost image')
+                            window.runtime_image_remove.click()
+                            window.runtime_tree.setCurrentItem(rows()['f2'][2])
                             attach(image1)
                             phase = 'image-first'
                         elif phase == 'image-first':
@@ -169,18 +197,18 @@ def main():
                                 window.runtime_images_load.click()
                             phase = 'bundle-error'
                         elif phase == 'bundle-error':
-                            require(warning.call_count == 1, 'bad bundle did not warn')
+                            require(warning.call_count == 2, 'bad bundle did not warn')
                             require(window.runtime_images.get('f2') is baseline['image'], 'bad bundle lost previous attachment')
                             window.runtime_tree.setCurrentItem(rows()['f2'][2])
                             attach(bad_image)
                             phase = 'image-error'
                         elif phase == 'image-error':
-                            require(warning.call_count == 2, 'invalid image did not warn')
+                            require(warning.call_count == 3, 'invalid image did not warn')
                             require(window.runtime_images.get('f2') is baseline['image'], 'failed replacement lost previous image')
                             open_file(invalid)
                             phase = 'invalid'
                         elif phase == 'invalid':
-                            require(warning.call_count == 3, 'invalid import did not warn')
+                            require(warning.call_count == 4, 'invalid import did not warn')
                             require(window.runtime_images.get('f2') is baseline['image'], 'invalid observation lost attachment')
                             require(window.runtime_snapshot is baseline['runtime'], 'invalid import replaced snapshot')
                             require(set(rows()) == set(expected), 'invalid import changed tree')
@@ -205,7 +233,7 @@ def main():
                                 window.runtime_pull.click()
                             phase = 'pull-failure'
                         elif phase == 'pull-failure':
-                            require(warning.call_count == 4, 'ADB failure did not warn')
+                            require(warning.call_count == 5, 'ADB failure did not warn')
                             require(window.runtime_snapshot is baseline['runtime'] and set(rows()) == set(expected),
                                     'ADB failure replaced observation')
                             window.start_request((str(source), 'snapshot', None, None))
@@ -257,7 +285,7 @@ def main():
                             require(valid.read_bytes() == original_bytes, 'import modified input')
                             timer.stop()
                             print('Qt runtime acceptance: PASS; import, depth 25, instance IDs, branch/all, '
-                                  'PNG binding, bundle roundtrip/cancel/error, preview, repeated instance isolation, remove, failed replacement, reset, invalid input preservation, mocked ADB confirmation/success/failure, source candidates, pagination, explicit metadata navigation, clear, architecture unchanged')
+                                  'mocked display capture/decline/failure, PNG binding, bundle roundtrip/cancel/error, preview, repeated instance isolation, remove, failed replacement, reset, invalid input preservation, mocked ADB confirmation/success/failure, source candidates, pagination, explicit metadata navigation, clear, architecture unchanged')
                             app.exit(0)
                     except Exception as exc:
                         timer.stop()

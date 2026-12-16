@@ -70,6 +70,7 @@ COMMANDS = (
     ('devices', 'device', 'list', 'cli_devices'),
     ('mirror', 'device', 'mirror', 'cli_mirror'),
     ('pull-screen', 'device', 'pull-screen', 'cli_pull_screen'),
+    ('capture-screen', 'device', 'capture-screen', 'cli_capture_screen'),
     ('doctor', 'tools', 'doctor', 'cli_doctor'),
     ('toolchains', 'tools', 'list', 'cli_toolchains'),
     ('locales', 'settings', 'locales', 'cli_locales'),
@@ -403,6 +404,11 @@ def arguments(parser, command, tr):
         add('path', type=Path, help=tr('cli_refresh_path'))
         add('--input-kind', choices=['source', 'graph'], default='source', help=tr('cli_refresh_input_kind'))
         add('--output', type=Path, required=True, help=tr('cli_refresh_output'))
+    if command == 'capture-screen':
+        add('snapshot', type=Path, help=tr('cli_runtime_snapshot'))
+        add('instance', help=tr('qt_runtime_id'))
+        add('--serial', required=True, help=tr('cli_screen_serial'))
+        add('--output', type=Path, required=True, help=tr('cli_output_file'))
     if command == 'pull-screen':
         add('--serial', required=True, help=tr('cli_screen_serial'))
         add('--package', required=True, help=tr('cli_screen_package'))

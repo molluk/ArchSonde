@@ -20,3 +20,5 @@ S03.4: `list_runtime_screens` is available for an observation explicitly loaded 
 S03.5: `get_runtime_source_candidates` maps one capture-local instance ID to bounded static class-name candidates. Keep observation and graph hashes separate; use CLI `graph runtime-source GRAPH OBSERVATION INSTANCE` and never claim build identity. See [screen skill](android-screen-mapping/SKILL.md).
 
 Screenshot metadata: `list_runtime_screenshots` requires the operator-selected `--runtime-snapshot` and `--runtime-images`; exact optional instance filter, at most 64 entries, no PNG bytes. See android-screen-mapping. S04-M03 OPEN.
+
+S04.4a: one-shot authorized whole-display capture via CLI/Qt, only Activity association, no new MCP tool; see android-screen-mapping. FLOW-01 named scenario views and independent review are planned, not available as tools yet.

@@ -81,3 +81,12 @@ class CliCommandTests(unittest.TestCase):
         self.assertEqual((args.command, args.serial, args.package, args.name),
                          ('pull-screen', 'emulator-5554', 'com.example', 'archsonde-screen-test.json'))
         self.assertIsNone(args.output)
+
+
+    def test_capture_screen_requires_observation_instance_serial_and_new_output(self):
+        args = ['device','capture-screen','obs.json','a','--serial','emulator-5554','--output','new.json']
+        parsed = parse_args(self.parser(), args)
+        self.assertEqual((parsed.command, str(parsed.snapshot), parsed.instance, parsed.serial, str(parsed.output)),
+                         ('capture-screen','obs.json','a','emulator-5554','new.json'))
+        for missing in (args[:-2], args[:4]+args[6:], args[:2]+args[3:]):
+            self.capture(missing, 2)

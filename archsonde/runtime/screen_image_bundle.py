@@ -110,7 +110,7 @@ def load_bundle(raw, path):
         width, height, clean = validate_png(png)
         if clean != png:
             raise ValueError('Expected sanitized display PNG')
-        image = ScreenImage(store.digest, store.capture_id, key, entry['image_sha256'], width, height, clean)
+        image = ScreenImage(store.digest, store.capture_id, key, entry['image_sha256'], width, height, clean, entry['evidence'])
         if image.metadata() != {k: v for k, v in entry.items() if k != 'png_base64'}:
             raise ValueError('Attachment metadata mismatch')
         store.put(image)

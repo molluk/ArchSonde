@@ -14,6 +14,8 @@ MAX_PIXELS = 8 * 1024 * 1024
 MAX_SIDE = 4096
 MAX_ATTACHMENTS = 64
 MAX_TOTAL = 64 * 1024 * 1024
+LOCAL_IMAGE = 'operator_attached_image'
+DISPLAY_IMAGE = 'operator_attached_adb_display'
 SIGNATURE = b'\x89PNG\r\n\x1a\n'
 
 
@@ -103,12 +105,13 @@ class ScreenImage:
     width: int
     height: int
     png: bytes
+    evidence: str = LOCAL_IMAGE
 
     def metadata(self):
         return dict(schema_version=1, observation_sha256=self.observation_sha256, capture_id=self.capture_id,
                     instance_id=self.instance_id, image_sha256=self.image_sha256,
                     display_sha256=hashlib.sha256(self.png).hexdigest(), width=self.width, height=self.height,
-                    evidence='operator_attached_image', verified=False)
+                    evidence=self.evidence, verified=False)
 
 
 def bind_image(raw, instance, path):
@@ -116,10 +119,18 @@ def bind_image(raw, instance, path):
     selected = query_snapshot(raw, root=instance, limit=1) if instance is not None else None
     if selected is None:
         raise ValueError('Select a runtime instance')
-    data = read_png(path)
+    return bind_image_bytes(selected, instance, read_png(path))
+
+
+def bind_image_bytes(selected, instance, data, *, evidence=LOCAL_IMAGE):
+    """Валидированный срез наблюдения + PNG; без вывода о фактической видимости."""
+    if not selected['items'] or selected['items'][0]['id'] != instance:
+        raise ValueError('Image instance does not match observation')
+    if evidence not in (LOCAL_IMAGE, DISPLAY_IMAGE) or (evidence == DISPLAY_IMAGE and selected['items'][0]['kind'] != 'activity'):
+        raise ValueError('Invalid image evidence or instance kind')
     width, height, clean = validate_png(data)
     return ScreenImage(selected['observation_sha256'], selected['capture_id'], instance,
-                       hashlib.sha256(data).hexdigest(), width, height, clean)
+                       hashlib.sha256(data).hexdigest(), width, height, clean, evidence)
 
 
 class ScreenImageSet:
@@ -127,7 +138,9 @@ class ScreenImageSet:
     def __init__(self, raw):
         self.digest = query_snapshot(raw, limit=1)['observation_sha256']
         self.capture_id = raw['capture_id']
-        self.ids = frozenset(row['id'] for row in normalize_snapshot(raw)['instances'])
+        rows = normalize_snapshot(raw)['instances']
+        self.ids = frozenset(row['id'] for row in rows)
+        self.activity_ids = frozenset(row['id'] for row in rows if row['kind'] == 'activity')
         self._items = {}
 
     def get(self, instance):
@@ -136,6 +149,8 @@ class ScreenImageSet:
     def put(self, image):
         if image.observation_sha256 != self.digest or image.capture_id != self.capture_id or image.instance_id not in self.ids:
             raise ValueError('Image does not match the selected observation')
+        if image.evidence not in (LOCAL_IMAGE, DISPLAY_IMAGE) or (image.evidence == DISPLAY_IMAGE and image.instance_id not in self.activity_ids):
+            raise ValueError('Invalid image evidence or instance kind')
         old = self.get(image.instance_id)
         size = sum(len(item.png) for item in self._items.values()) - (len(old.png) if old else 0) + len(image.png)
         if len(self._items) + (old is None) > MAX_ATTACHMENTS or size > MAX_TOTAL:

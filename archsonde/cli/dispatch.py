@@ -415,6 +415,12 @@ def main(argv=None) -> int:
             result = {"status": "cloned"}
         elif args.command == "devices":
             result = devices()
+        elif args.command == "capture-screen":
+            from archsonde.runtime.screen_import import load_observation
+            from archsonde.integrations.screen_capture import capture_bundle
+            result = capture_bundle(load_observation(args.snapshot), args.instance, args.serial, args.output)
+            emit_result(result)
+            return 0
         elif args.command == "pull-screen":
             from archsonde.integrations.screen_transfer import pull_observation
             result = pull_observation(args.serial, args.package, args.name)

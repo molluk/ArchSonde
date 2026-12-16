@@ -56,3 +56,7 @@ S04.1: for explicitly approved local PNG inspection use android-screen-mapping a
 S04.2: approved local screenshot sets via `graph runtime-images-pack` and `graph runtime-images-inspect`; see android-screen-mapping. Bundle contains sensitive PNG pixels, output metadata only; metadata-only MCP via S04.3. Do not publish or auto-export. S04-M02 OPEN.
 
 S04.3: when operator explicitly selects observation and screenshot set, discover `list_runtime_screenshots` via tools/list and use optional exact instance ID. Compare observation_sha256 with runtime screens/source candidates; never claim pixels, visibility or build identity. See android-screen-mapping. S04-M03 OPEN.
+
+S04.4a: display capture is operator-only (`device capture-screen`), not an MCP tool. Whole-display images can be manually linked to Activity only and remain unverified. Do not execute without explicit authorization. Use android-screen-mapping. S04-M04 OPEN.
+
+FLOW-01 / UX-R8 (planned): use Service Visualizer and its skills as design references only, not an external dependency. Future scenario draft/update/review must distinguish stable named views from actual graph evidence and traces; check every reference, terminal branch and revision; absence of logs is not unused-code proof. Do not promise unsupported CLI/MCP tools. See docs/en/design-system.md.

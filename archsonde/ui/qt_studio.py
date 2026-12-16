@@ -117,6 +117,13 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
                     self.stage.emit('runtime_images_save')
                     self.ready.emit(('runtime-images-save', save_bundle(store, path), self.request))
                     return
+                if self.request[1] == 'runtime-capture':
+                    from archsonde.integrations.screen_capture import capture_display
+                    serial, _, raw, instance = self.request
+                    self.stage.emit('runtime_capture')
+                    image = capture_display(raw, instance, serial)
+                    self.ready.emit(('runtime-screenshot', (image, image_thumbnail(image)), self.request))
+                    return
                 if self.request[1] == 'runtime-screenshot':
                     from archsonde.runtime.screen_image import bind_image
                     path, _, raw, instance = self.request
@@ -500,6 +507,9 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
             self.runtime_image_remove = QPushButton(tr('qt_runtime_image_remove'))
             self.runtime_image_remove.clicked.connect(self.remove_runtime_image)
             panel_layout.addWidget(self.runtime_image_attach)
+            self.runtime_image_capture = QPushButton(tr('qt_runtime_image_capture'))
+            self.runtime_image_capture.clicked.connect(self.capture_runtime_image)
+            panel_layout.addWidget(self.runtime_image_capture)
             panel_layout.addWidget(self.runtime_image_remove)
             self.runtime_images_save = QPushButton(tr('qt_runtime_images_save'))
             self.runtime_images_save.clicked.connect(self.save_runtime_images)
@@ -542,6 +552,7 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
             image = self.runtime_images.get(key) if self.runtime_images is not None else None
             active = self.runtime_images is not None and key is not None
             self.runtime_image_attach.setEnabled(active)
+            self.runtime_image_capture.setEnabled(active and key in self.runtime_images.activity_ids)
             self.runtime_image_remove.setEnabled(image is not None)
             self.runtime_images_save.setEnabled(self.runtime_images is not None and bool(self.runtime_images.images()))
             self.runtime_images_load.setEnabled(self.runtime_images is not None)
@@ -551,7 +562,8 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
             else:
                 self.runtime_image_preview.setPixmap(QPixmap.fromImage(self.runtime_image_previews[key]))
                 self.runtime_image_status.setText(tr('qt_runtime_image_info').format(
-                    width=image.width, height=image.height, digest=image.image_sha256[:12], instance=key))
+                    width=image.width, height=image.height, digest=image.image_sha256[:12], instance=key)
+                    + '\n' + tr('qt_runtime_image_evidence_' + image.evidence))
             for item in self.runtime_tree.selectedItems():
                 item.setText(4, tr('qt_runtime_image_present') if image is not None else '')
 
@@ -573,6 +585,19 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
                 if QMessageBox.question(self, 'ArchSonde', tr('qt_runtime_images_replace'), yes | no, no) != yes:
                     return
             self.start_request((path, 'runtime-images-load', self.runtime_raw))
+
+        def capture_runtime_image(self):
+            key = self.runtime_instance()
+            if self.worker is not None or self.runtime_images is None or key not in self.runtime_images.activity_ids:
+                return
+            serial = self.runtime_serial.text().strip()
+            if not serial:
+                self.state.setText(tr('qt_runtime_capture_serial_required'))
+                return
+            yes, no = QMessageBox.StandardButton.Yes, QMessageBox.StandardButton.No
+            if QMessageBox.question(self, 'ArchSonde', tr('qt_runtime_capture_confirm'), yes | no, no) != yes:
+                return
+            self.start_request((serial, 'runtime-capture', self.runtime_raw, key))
 
         def attach_runtime_image(self):
             key = self.runtime_instance()
