@@ -1,5 +1,61 @@
 # Getting started (foundation)
 
+## Installing ArchSonde (desktop Developer Preview)
+
+Prerequisites: Python 3.11+ and Git. Qt Studio uses PySide6 >=6.8,<7 (including Qt WebEngine); the CLI has no third-party Python runtime dependency. No JDK, Android SDK, ADB or LLM is required to open the demo or run inventory/Gradle-literal analysis. Source analyzers and device features require their separately documented toolchains. There is no published installer/package release assumed by these instructions.
+
+### Linux: Arch Linux / CachyOS / KDE
+
+Use the distribution Python and Qt packages; do not install packages with sudo pip. Install dependencies explicitly (network and administrator access for pacman), then clone the development branch:
+
+```sh
+sudo pacman -S --needed git python pyside6 qt6-webengine
+git clone --branch dev https://github.com/molluk/ArchSonde.git
+cd ArchSonde
+python3 -m archsonde --help
+python3 -m archsonde --lang en gui launch
+```
+
+Select Demo for a quick check, or select the project directory and Analyze. No mandatory save/export. These commands work in fish as well as POSIX shells. To create the desktop and application-menu shortcut, from the repository root with the same Python:
+
+```sh
+python3 -m archsonde --lang en gui install-shortcut
+```
+
+If the XDG desktop directory is disabled, add --menu-only. Launchers are user-local, no sudo; reinstall after relocating the checkout or changing Python. If needed install xdg-user-dirs. To set Russian with English fallback use `python3 -m archsonde --lang ru --fallback-lang en settings locales --save`.
+
+### Other Linux distributions and macOS: isolated Python environment
+
+Install Git and Python 3.11+ using your platform's supported method (including venv support). Use a Python version for which PySide6 wheels are available. From the trusted cloned dev checkout:
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install -e '.[qt]'
+.venv/bin/python -m archsonde --help
+.venv/bin/python -m archsonde gui launch
+```
+
+On Linux, optionally run `.venv/bin/python -m archsonde gui install-shortcut` from this directory. macOS shortcut packaging is not implemented. Qt may require platform-specific system libraries. For CLI-only installation use `-e .` instead of `-e '.[qt]'`.
+
+### Windows (PowerShell)
+
+Install Git and Python 3.11+ (with Python Launcher, choose a supported PySide6 Python version):
+
+```powershell
+git clone --branch dev https://github.com/molluk/ArchSonde.git
+cd ArchSonde
+py -3 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e '.[qt]'
+.\.venv\Scripts\python.exe -m archsonde --help
+.\.venv\Scripts\python.exe -m archsonde gui launch
+```
+
+No execution-policy change or activation needed. Windows/macOS installation and graphical acceptance are OPEN; not a compatibility claim.
+
+### Update and troubleshoot
+
+From the existing checkout, first check for local changes with `git status`, then `git switch dev` and `git pull --ff-only origin dev`. If using editable installation, rerun the same venv pip install command when dependencies/package metadata change. Do not reset or discard local changes. Close Studio before updating. For dependency diagnosis use `python3 -m archsonde tools doctor`; for the optional legacy Tk form use `python3 -m archsonde gui launch --legacy-tk` (Tk installed, graphical session). On Arch, install tk separately if needed. For venv commands use the same interpreter path as above. If Qt import fails, verify `python3 -c "from PySide6 import QtWidgets, QtWebEngineWidgets"` with the selected interpreter. Run from a graphical session; headless CLI works without Qt. See [testing](testing.md) for acceptance. Installation does not automatically install agent skills, Gradle, JDK or Android tools.
+
 Python 3.11+; no runtime Python dependencies. From the repository root:
 ```sh
 python -m archsonde --help
@@ -39,7 +95,7 @@ python -m archsonde graph demo --output demo.html
 python -m archsonde graph explore /path/to/project --analyzer gradle --output project.html
 ```
 
-Open the HTML files in your browser. The GUI (Tk required) starts on the demo form; click Run, save the HTML and open the report. Demo data is illustrative, not analyzed or observed execution. Explore reads real local file inventory or static Gradle declarations; neither quickstart mode runs Gradle, downloads dependencies or requires JDK/SDK. Full Kotlin/Java analysis is available separately through existing forms. Pre-alpha developer preview, not a production-ready release.
+Open the HTML files in your browser. Qt Studio opens in one window; choose Demo or analyze a project. Tk is only required for the optional --legacy-tk form. CLI HTML export is optional. Demo data is illustrative, not analyzed or observed execution. Explore reads real local file inventory or static Gradle declarations; neither quickstart mode runs Gradle, downloads dependencies or requires JDK/SDK. Full Kotlin/Java analysis is available separately through existing forms. Pre-alpha developer preview, not a production-ready release.
 
 ## Validation
 Linux x86_64, Python 3.13.5: all 7 unit tests passed; CLI version, scan and neighbors smoke checks passed. External processes in clone/mirror tests are mocked. Real remote checkout, ADB/scrcpy, Windows/macOS, mobile and Android runtime remain unverified. No GitHub Actions were run.

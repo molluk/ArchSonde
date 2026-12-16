@@ -9,6 +9,8 @@ Open-source, local-first architecture visualization, live debugging, UI inspecti
 
 ## Developer Preview — try it now
 
+**[Installation and updates](docs/en/getting-started.md#installing-archsonde-desktop-developer-preview)** — Arch/CachyOS, venv, Windows, macOS and Linux shortcuts.
+
 Run from the repository root (Python 3.11+):
 
 ```sh
@@ -17,7 +19,7 @@ python -m archsonde graph demo --output demo.html
 python -m archsonde graph explore /path/to/project --analyzer gradle --output project.html
 ```
 
-Open the HTML files in your browser. The GUI (Tk required) starts on the demo form; click Run, save the HTML and open the report. Demo data is illustrative, not analyzed or observed execution. Explore reads real local file inventory or static Gradle declarations; neither quickstart mode runs Gradle, downloads dependencies or requires JDK/SDK. Full Kotlin/Java analysis is available separately through existing forms. Pre-alpha developer preview, not a production-ready release.
+Open the HTML files in your browser. Qt Studio opens in one window; choose Demo or analyze a project. Tk is only required for the optional --legacy-tk form. CLI HTML export is optional. Demo data is illustrative, not analyzed or observed execution. Explore reads real local file inventory or static Gradle declarations; neither quickstart mode runs Gradle, downloads dependencies or requires JDK/SDK. Full Kotlin/Java analysis is available separately through existing forms. Pre-alpha developer preview, not a production-ready release.
 
 Linux/KDE: `python3 -m archsonde gui install-shortcut` installs user-local desktop and menu shortcuts, no sudo. Use `--menu-only` for the menu alone. Reinstall after moving the checkout.
 
@@ -61,7 +63,7 @@ Multi-project sessions (`workspace-create`, `workspace-view`, `workspace-update`
 
 Grouped CLI: `archsonde --help`, `archsonde project --help`, `archsonde graph --help`, `archsonde tree --help`. Legacy commands preserved; typos suggest corrections without executing them. See [getting started](docs/en/getting-started.md).
 
-Desktop operations panel: `archsonde gui launch` (Tk required). Forms use the shared CLI registry; full Studio remains under development.
+Legacy desktop operations panel: `archsonde gui launch --legacy-tk` (Tk required). Forms use the shared CLI registry; full Studio remains under development.
 
 Core implementation is organized by subsystem under `archsonde/`; see the [architecture](docs/en/architecture.md) for package responsibilities.
 
