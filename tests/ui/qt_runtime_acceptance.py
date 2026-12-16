@@ -40,13 +40,19 @@ def main():
         original_bytes = valid.read_bytes()
         source = Path(directory) / 'source.json'
         path = 'app/src/main/java/com/example/ContentFragment.java'
-        source.write_text(json.dumps(dict(schema_version=1, analysis='java_source', complete=False,
+        graph_fixture = dict(schema_version=1, analysis='java_source', complete=False,
             nodes=[dict(id='m',kind='module_candidate',name='app',path='app',evidence='declared'),
                    dict(id='file',kind='file',name='ContentFragment.java',path=path,evidence='declared'),
                    dict(id='class',kind='class',name='ContentFragment',path=path,line=7,evidence='declared',
                         jvm_descriptor='Lcom/example/ContentFragment;',jvm_identity_evidence='javac_exact')],
             edges=[dict(source='m',target='file',kind='contains',evidence='declared'),
-                   dict(source='file',target='class',kind='contains',evidence='declared')])), encoding='utf-8')
+                   dict(source='file',target='class',kind='contains',evidence='declared')])
+        # Одиннадцать одинаковых бинарных имён: требуется вторая страница и явный выбор.
+        for i in range(10):
+            key = f'duplicate-{i:02d}'
+            graph_fixture['nodes'].append(dict(graph_fixture['nodes'][2], id=key, line=20+i))
+            graph_fixture['edges'].append(dict(source='file',target=key,kind='contains',evidence='declared'))
+        source.write_text(json.dumps(graph_fixture), encoding='utf-8')
 
         # Диалоги и ADB-адаптер подменены; worker, дерево и кнопки настоящие.
         with patch.object(QMessageBox, 'warning', return_value=QMessageBox.StandardButton.Ok) as warning, \
@@ -156,9 +162,30 @@ def main():
                             require('ContentFragment.java:7' in window.source_text.toPlainText(), 'source candidate missing')
                             require(tr('qt_runtime_source_caution') in window.source_header.text(), 'candidate warning missing')
                             require(window.runtime_snapshot is baseline['runtime'], 'candidate query changed observation')
+                            require(not window.runtime_candidate_open.isEnabled(), 'candidate preselected')
+                            require(window.runtime_candidate_next.isEnabled(), 'missing next page')
+                            window.runtime_candidate_next.click()
+                            phase = 'source-page-two'
+                        elif phase == 'source-page-two':
+                            require(window.runtime_candidate_choice.count() == 2, 'incorrect second page')
+                            require(not window.runtime_candidate_open.isEnabled(), 'page auto-selected candidate')
+                            window.runtime_candidate_choice.setCurrentIndex(1)
+                            require(window.runtime_candidate_choice.currentData() == 'duplicate-09', 'wrong candidate ID')
+                            window.runtime_candidate_open.click()
+                            phase = 'source-preview'
+                        elif phase == 'source-preview':
+                            require('ContentFragment.java:29' in window.source_header.text(), 'wrong candidate opened')
+                            require(not window.source_text.toPlainText(), 'saved snapshot unexpectedly read source text')
+                            require(tr('qt_runtime_source_caution') in window.source_header.text(), 'preview lost runtime warning')
+                            window.runtime_candidate_first.click()
+                            phase = 'source-first'
+                        elif phase == 'source-first':
+                            require(window.runtime_candidate_choice.count() == 11, 'first page not restored')
+                            require(not window.runtime_candidate_open.isEnabled(), 'first page auto-selected candidate')
                             window.tabs.setCurrentWidget(window.screens_tab)
                             window.runtime_clear.click()
                             require(window.runtime_snapshot is None and not rows(), 'clear did not reset tree')
+                            require(window.runtime_candidate_page is None and window.runtime_candidate_panel.isHidden(), 'stale source candidate survived clear')
                             require(not window.runtime_branch.isEnabled() and not window.runtime_all.isEnabled()
                                     and not window.runtime_clear.isEnabled() and not window.runtime_source.isEnabled(), 'actions enabled after clear')
                             require(window.graph is baseline['graph'] and window.report.url == baseline['url']
@@ -166,7 +193,7 @@ def main():
                             require(valid.read_bytes() == original_bytes, 'import modified input')
                             timer.stop()
                             print('Qt runtime acceptance: PASS; import, depth 25, instance IDs, branch/all, '
-                                  'invalid input preservation, mocked ADB confirmation/success/failure, source candidates, clear, architecture unchanged')
+                                  'invalid input preservation, mocked ADB confirmation/success/failure, source candidates, pagination, explicit metadata navigation, clear, architecture unchanged')
                             app.exit(0)
                     except Exception as exc:
                         timer.stop()

@@ -7,6 +7,7 @@ import sqlite3
 from archsonde.core.i18n import config_dir
 from archsonde.core import studio_profiles, project_catalog
 from archsonde.ui.git_studio import FIELDS, analyze_git
+from archsonde.ui.runtime_source_page import RuntimeSourcePage
 
 from archsonde.ui.memory_studio import MemoryReport, SCHEME, analyze_graph, render_snapshot, export_graph, save_catalog_graph
 
@@ -96,18 +97,18 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
                     return
                 if self.request[1] == 'runtime-source':
                     from archsonde.runtime.screen_source import query_runtime_source
-                    instance, _, graph, raw = self.request
+                    instance, _, graph, raw, offset = self.request
                     self.stage.emit('runtime_source')
-                    self.ready.emit(('runtime-source', query_runtime_source(graph, raw, instance), None))
+                    self.ready.emit(('runtime-source', query_runtime_source(graph, raw, instance, offset=offset), self.request))
                     return
-                if self.request[1] == 'source':
+                if self.request[1] in {'source', 'runtime-source-preview'}:
                     from archsonde.core.source_location import source_location, read_source
-                    root, _, graph, node, origin = self.request
+                    root, mode, graph, node, origin = self.request[:5]
                     self.stage.emit('source')
                     result = source_location(graph, node)
                     if root and result['status'] not in {'not_indexed', 'ambiguous'}:
                         result = read_source(graph, node, root)
-                    self.ready.emit(('source', result, origin))
+                    self.ready.emit((mode, result, self.request if mode == 'runtime-source-preview' else origin))
                     return
                 if self.request[1] == 'catalog-list':
                     path, _, name, offset = self.request
@@ -145,6 +146,7 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
             self.screen_report = MemoryReport('screens')
             self.screen_graph = None
             self.source_origin = None
+            self.runtime_candidate_page = None
             self.git_graph = None
             self.git_last_request = None
             self.worker = None
@@ -288,6 +290,24 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
             back.clicked.connect(lambda: self.tabs.setCurrentWidget(
                 self.source_origin or self.architecture_tab))
             layout.addWidget(back)
+            self.runtime_candidate_panel = QWidget()
+            candidate_layout = QVBoxLayout(self.runtime_candidate_panel)
+            self.runtime_candidate_choice = QComboBox()
+            self.runtime_candidate_choice.currentIndexChanged.connect(self.runtime_candidate_controls)
+            candidate_layout.addWidget(self.runtime_candidate_choice)
+            actions = QHBoxLayout()
+            self.runtime_candidate_open = QPushButton(tr('qt_runtime_candidate_open'))
+            self.runtime_candidate_open.clicked.connect(self.open_runtime_candidate)
+            self.runtime_candidate_first = QPushButton(tr('qt_runtime_candidate_first'))
+            self.runtime_candidate_first.clicked.connect(lambda: self.request_runtime_candidate_page(0))
+            self.runtime_candidate_next = QPushButton(tr('qt_runtime_candidate_next'))
+            self.runtime_candidate_next.clicked.connect(lambda: self.request_runtime_candidate_page(
+                self.runtime_candidate_page.result['next_offset'] if self.runtime_candidate_page else None))
+            for button in (self.runtime_candidate_open, self.runtime_candidate_first, self.runtime_candidate_next):
+                actions.addWidget(button)
+            candidate_layout.addLayout(actions)
+            layout.addWidget(self.runtime_candidate_panel)
+            self.runtime_candidate_panel.hide()
             self.source_text = QPlainTextEdit()
             self.source_text.setReadOnly(True)
             self.source_text.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
@@ -320,11 +340,15 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
 
             view.page().runJavaScript("typeof current === 'string' ? current : null", selected)
 
-        def accept_source(self, result, origin):
+        def accept_source(self, result, origin, *, runtime=False):
+            if not runtime:
+                self.invalidate_runtime_candidates()
             self.source_origin = origin
             status = result.get('preview_status', result['status'])
             self.source_header.setText(result['path'] + ':' + str(result['line'] or '—')
                                        + '\n' + tr('qt_source_status_' + status))
+            if runtime:
+                self.source_header.setText(self.source_header.text() + '\n' + tr('qt_runtime_source_caution'))
             excerpt = result.get('text')
             if excerpt is None:
                 self.source_text.clear()
@@ -472,9 +496,52 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
             items = self.runtime_tree.selectedItems()
             if self.worker is None and self.graph is not None and self.runtime_raw is not None and items:
                 self.start_request((items[0].data(0, Qt.ItemDataRole.UserRole), 'runtime-source',
-                                    self.graph, self.runtime_raw))
+                                    self.graph, self.runtime_raw, 0))
 
-        def accept_runtime_source(self, result):
+        def invalidate_runtime_candidates(self):
+            had_page = self.runtime_candidate_page is not None
+            self.runtime_candidate_page = None
+            self.runtime_candidate_panel.hide()
+            self.runtime_candidate_choice.clear()
+            if had_page:
+                self.source_header.setText(tr('qt_source_empty'))
+                self.source_text.clear()
+                self.source_origin = None
+
+        def runtime_candidate_controls(self, *_):
+            page = self.runtime_candidate_page
+            active = self.worker is None and page is not None and page.matches(self.graph, self.runtime_raw)
+            self.runtime_candidate_open.setEnabled(active and self.runtime_candidate_choice.currentData() in page.nodes)
+            self.runtime_candidate_first.setEnabled(active and page.offset != 0)
+            self.runtime_candidate_next.setEnabled(active and page.result['next_offset'] is not None)
+
+        def request_runtime_candidate_page(self, offset):
+            page = self.runtime_candidate_page
+            if self.worker is None and page is not None:
+                request = page.page_request(self.graph, self.runtime_raw, offset)
+                if request is not None:
+                    self.start_request(request)
+
+        def open_runtime_candidate(self):
+            page = self.runtime_candidate_page
+            if self.worker is None and page is not None:
+                request = page.preview_request(self.graph, self.runtime_raw,
+                    self.runtime_candidate_choice.currentData(), self.last_request, self.screens_tab)
+                if request is not None:
+                    self.start_request(request)
+
+        def accept_runtime_source(self, result, request):
+            page = RuntimeSourcePage(request, result)
+            if not page.matches(self.graph, self.runtime_raw):
+                return
+            self.runtime_candidate_page = page
+            self.runtime_candidate_choice.clear()
+            self.runtime_candidate_choice.addItem(tr('qt_runtime_candidate_select'), None)
+            for item in result['items']:
+                label = item['path'] + ':' + str(item['line'] or '—') + ' · ' + (item['project_id'] or '—') + ' · ' + item['node']
+                self.runtime_candidate_choice.addItem(label, item['node'])
+            self.runtime_candidate_panel.show()
+            self.runtime_candidate_controls()
             self.source_origin = self.screens_tab
             self.source_header.setText(result['instance']['class_name'] + '\n' +
                                        tr('qt_runtime_source_' + result['status']) + ' · ' + str(result['total']) + '\n' +
@@ -486,13 +553,15 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
                               tr('qt_runtime_source_module') + ': ' + (item['module_id'] or '—'),
                               tr('qt_runtime_source_project') + ': ' + (item['project_id'] or '—'),
                               'Evidence: ' + item['identity_evidence'], ''])
-            if result['next_offset'] is not None:
-                lines.append(tr('qt_runtime_source_more'))
+            lines.append(tr('qt_runtime_candidate_range').format(
+                start=page.offset + 1 if result['items'] else 0,
+                end=page.offset + len(result['items']) if result['items'] else 0, total=result['total']))
             self.source_text.setPlainText('\n'.join(lines))
             self.tabs.setCurrentWidget(self.source_tab)
             self.state.setText(tr('qt_runtime_source_' + result['status']))
 
         def clear_runtime(self):
+            self.invalidate_runtime_candidates()
             self.runtime_snapshot = None
             self.runtime_raw = None
             self.runtime_tree.clear()
@@ -1012,6 +1081,9 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
             self.git_json.setEnabled(not value and self.git_graph is not None)
             self.git_html.setEnabled(not value and bool(self.git_report.data))
             self.runtime_tab.setEnabled(not value)
+            self.runtime_candidate_panel.setEnabled(not value)
+            if not value:
+                self.runtime_candidate_controls()
             self.screens_run.setEnabled(not value and self.graph is not None)
             self.screens_filter.setEnabled(not value)
             self.screens_choice.setEnabled(not value)
@@ -1077,6 +1149,7 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
         def accept_graph(self, payload):
             graph, report, request = payload
             if graph == 'runtime-screens':
+                self.invalidate_runtime_candidates()
                 self.runtime_snapshot = report
                 self.runtime_raw = request
                 self.show_runtime()
@@ -1085,7 +1158,12 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
                 self.state.setText(tr('qt_runtime_ready'))
                 return
             if graph == 'runtime-source':
-                self.accept_runtime_source(report)
+                self.accept_runtime_source(report, request)
+                return
+            if graph == 'runtime-source-preview':
+                page = self.runtime_candidate_page
+                if page is not None and page.matches(self.graph, self.runtime_raw) and request[2] is self.graph and request[5] is self.runtime_raw:
+                    self.accept_source(report, request[4], runtime=True)
                 return
             if graph == 'source':
                 self.accept_source(report, request)
@@ -1112,6 +1190,7 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
                 return
             self.show_report(report)
             self.graph = graph
+            self.invalidate_runtime_candidates()
             self.runtime_selection()
             self.source_text.clear()
             self.source_header.setText(tr('qt_source_empty'))
