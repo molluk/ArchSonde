@@ -8,18 +8,19 @@ from archsonde.core.i18n import config_dir
 from archsonde.core import studio_profiles, project_catalog
 from archsonde.ui.git_studio import FIELDS, analyze_git
 from archsonde.ui.runtime_source_page import RuntimeSourcePage
+from archsonde.ui.runtime_tree_view import RuntimeTreeView
 
 from archsonde.ui.memory_studio import MemoryReport, SCHEME, analyze_graph, render_snapshot, export_graph, save_catalog_graph
 
 
 def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=None):
     try:
-        from PySide6.QtCore import QByteArray, QBuffer, QIODevice, QThread, QUrl, Signal, Qt, QTimer
-        from PySide6.QtGui import QImage, QPixmap
+        from PySide6.QtCore import QByteArray, QBuffer, QIODevice, QThread, QUrl, Signal, Qt, QTimer, QSize
+        from PySide6.QtGui import QImage, QPixmap, QIcon
         from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
                                        QLabel, QLineEdit, QComboBox, QPushButton, QFileDialog,
                                        QMessageBox, QStackedWidget, QProgressBar, QTabWidget, QGroupBox,
-                                       QFormLayout, QSpinBox, QPlainTextEdit, QTreeWidget, QTreeWidgetItem)
+                                       QFormLayout, QSpinBox, QPlainTextEdit, QTreeWidget, QTreeWidgetItem, QSplitter)
         from PySide6.QtWebEngineCore import (QWebEngineUrlScheme, QWebEngineUrlSchemeHandler,
                                            QWebEngineUrlRequestJob, QWebEngineUrlRequestInterceptor,
                                            QWebEngineProfile, QWebEnginePage, QWebEngineSettings)
@@ -477,6 +478,8 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
             self.runtime_raw = None
             self.runtime_images = None
             self.runtime_image_previews = {}
+            self.runtime_tree_view = RuntimeTreeView()
+            self.runtime_tree_items = {}
             layout = QVBoxLayout(self.runtime_tab)
             hint = QLabel(tr('qt_runtime_hint'))
             hint.setWordWrap(True)
@@ -523,13 +526,31 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
             self.runtime_status.setTextFormat(Qt.TextFormat.PlainText)
             self.runtime_status.setWordWrap(True)
             layout.addWidget(self.runtime_status)
+            viewbar = QHBoxLayout()
+            self.runtime_search = QLineEdit()
+            self.runtime_search.setPlaceholderText(tr('qt_runtime_search'))
+            self.runtime_search.returnPressed.connect(self.find_runtime_next)
+            self.runtime_search_next = QPushButton(tr('qt_runtime_search_next'))
+            self.runtime_search_next.clicked.connect(self.find_runtime_next)
+            self.runtime_thumbnail_mode = QComboBox()
+            for label, width in (('compact', 0), ('small', 96), ('medium', 160), ('large', 240)):
+                self.runtime_thumbnail_mode.addItem(tr('qt_runtime_thumbnail_' + label), width)
+            self.runtime_thumbnail_mode.setCurrentIndex(2)
+            self.runtime_thumbnail_mode.currentIndexChanged.connect(self.update_runtime_thumbnails)
+            viewbar.addWidget(self.runtime_search, 1)
+            viewbar.addWidget(self.runtime_search_next)
+            viewbar.addWidget(self.runtime_thumbnail_mode)
+            layout.addLayout(viewbar)
             self.runtime_tree = QTreeWidget()
             self.runtime_tree.setHeaderLabels([tr('qt_runtime_class'), tr('qt_runtime_kind'),
                                                tr('qt_runtime_id'), tr('qt_runtime_depth'), tr('qt_runtime_image_column')])
-            self.runtime_tree.setUniformRowHeights(True)
-            self.runtime_tree.setColumnWidth(0, 480)
-            split = QHBoxLayout()
-            split.addWidget(self.runtime_tree, 1)
+            self.runtime_tree.setUniformRowHeights(False)
+            self.runtime_tree.setIndentation(12)
+            self.runtime_tree.setColumnWidth(0, 380)
+            self.runtime_tree.header().setStretchLastSection(False)
+            self.runtime_tree.header().moveSection(4, 1)
+            split = QSplitter(Qt.Orientation.Horizontal)
+            split.addWidget(self.runtime_tree)
             panel = QGroupBox(tr('qt_runtime_image_column'))
             panel_layout = QVBoxLayout(panel)
             self.runtime_image_attach = QPushButton(tr('qt_runtime_image_attach'))
@@ -559,15 +580,21 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
             caution.setWordWrap(True)
             panel_layout.addWidget(caution)
             panel_layout.addStretch(1)
-            panel.setMaximumWidth(400)
             split.addWidget(panel)
-            layout.addLayout(split, 1)
+            split.setStretchFactor(0, 1)
+            split.setStretchFactor(1, 0)
+            split.setSizes([800, 400])
+            layout.addWidget(split, 1)
             self.runtime_tree.itemSelectionChanged.connect(self.runtime_selection)
+            self.update_runtime_thumbnails()
             self.runtime_selection()
 
         def runtime_selection(self):
             present = self.runtime_snapshot is not None
             self.runtime_observation_save.setEnabled(present)
+            self.runtime_search.setEnabled(present)
+            self.runtime_search_next.setEnabled(present)
+            self.runtime_thumbnail_mode.setEnabled(present)
             self.runtime_branch.setEnabled(present and bool(self.runtime_tree.selectedItems()))
             self.runtime_all.setEnabled(present)
             self.runtime_clear.setEnabled(present)
@@ -596,7 +623,49 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
                     width=image.width, height=image.height, digest=image.image_sha256[:12], instance=key)
                     + '\n' + tr('qt_runtime_image_evidence_' + image.evidence))
             for item in self.runtime_tree.selectedItems():
-                item.setText(4, tr('qt_runtime_image_present') if image is not None else '')
+                self.decorate_runtime_item(item)
+
+        def decorate_runtime_item(self, item):
+            key = item.data(0, Qt.ItemDataRole.UserRole)
+            image = self.runtime_images.get(key) if self.runtime_images is not None else None
+            width = self.runtime_thumbnail_mode.currentData()
+            item.setText(4, tr('qt_runtime_image_present') if image is not None else '')
+            item.setToolTip(4, tr('qt_runtime_image_evidence_' + image.evidence) if image else tr('qt_runtime_image_empty'))
+            if image is not None and width and key in self.runtime_image_previews:
+                item.setIcon(4, QIcon(QPixmap.fromImage(self.runtime_image_previews[key])))
+                item.setSizeHint(4, QSize(width + 65, width * 2 // 3 + 8))
+            else:
+                item.setIcon(4, QIcon())
+                item.setData(4, Qt.ItemDataRole.SizeHintRole, None)
+
+        def update_runtime_thumbnails(self, *_):
+            width = self.runtime_thumbnail_mode.currentData()
+            self.runtime_tree.setIconSize(QSize(width or 16, width * 2 // 3 if width else 16))
+            self.runtime_tree.setColumnWidth(4, max(100, width + 65))
+            self.runtime_tree.setUpdatesEnabled(False)
+            try:
+                for item in self.runtime_tree_items.values():
+                    self.decorate_runtime_item(item)
+            finally:
+                self.runtime_tree.setUpdatesEnabled(True)
+
+        def select_runtime_item(self, key):
+            item = self.runtime_tree_items.get(key)
+            if item is None:
+                return
+            parent = item.parent()
+            while parent is not None:
+                parent.setExpanded(True)
+                parent = parent.parent()
+            self.runtime_tree.setCurrentItem(item)
+            self.runtime_tree.scrollToItem(item)
+
+        def find_runtime_next(self):
+            key = self.runtime_tree_view.next_match(self.runtime_search.text(), self.runtime_instance())
+            if key is None:
+                self.state.setText(tr('qt_runtime_search_empty'))
+            else:
+                self.select_runtime_item(key)
 
         def save_runtime_images(self):
             if self.worker is not None or self.runtime_images is None or not self.runtime_images.images():
@@ -769,6 +838,9 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
             self.runtime_raw = None
             self.runtime_images = None
             self.runtime_image_previews.clear()
+            self.runtime_tree_view = RuntimeTreeView()
+            self.runtime_tree_items = {}
+            self.runtime_search.clear()
             self.runtime_tree.clear()
             self.runtime_status.setText(tr('qt_runtime_empty'))
             self.runtime_selection()
@@ -782,27 +854,38 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
             snapshot = self.runtime_snapshot
             if snapshot is None:
                 return
+            fresh = snapshot is not self.runtime_tree_view.snapshot
+            rows, selected, expanded = self.runtime_tree_view.rebuild(
+                snapshot, root, selected=self.runtime_instance(),
+                expanded={key for key, item in self.runtime_tree_items.items() if item.isExpanded()})
+            if fresh:
+                self.runtime_search.clear()
             self.runtime_tree.setUpdatesEnabled(False)
+            blocked = self.runtime_tree.blockSignals(True)
             try:
+                self.runtime_tree_items = {}
                 self.runtime_tree.clear()
-                items = {}
-                for row in snapshot['instances']:
+                items = self.runtime_tree_items
+                for row in rows:
                     key, parent = row['id'], row['parent_id']
-                    if root is not None and key != root and parent not in items:
-                        continue
                     owner = items.get(parent, self.runtime_tree)
-                    marker = tr('qt_runtime_image_present') if self.runtime_images and self.runtime_images.get(key) else ''
-                    item = QTreeWidgetItem(owner, [row['class_name'], row['kind'], key, str(row['depth']), marker])
+                    item = QTreeWidgetItem(owner, [row['class_name'], row['kind'], key, str(row['depth']), ''])
                     item.setData(0, Qt.ItemDataRole.UserRole, key)
                     item.setToolTip(0, row['class_name'])
                     items[key] = item
-                    if item.parent() is None:
-                        item.setExpanded(True)
+                    self.decorate_runtime_item(item)
+                for key in expanded:
+                    items[key].setExpanded(True)
+                if selected is not None:
+                    self.runtime_tree.setCurrentItem(items[selected])
                 self.runtime_status.setText(tr('qt_runtime_summary').format(
                     package=snapshot['package'], pid=snapshot['pid'], capture=snapshot['capture_id'],
                     count=len(items), total=len(snapshot['instances']), timestamp=snapshot['captured_at_ms']))
             finally:
+                self.runtime_tree.blockSignals(blocked)
                 self.runtime_tree.setUpdatesEnabled(True)
+            if selected is not None:
+                self.runtime_tree.scrollToItem(self.runtime_tree_items[selected])
             self.runtime_selection()
 
         def refresh_screen_choices(self, *_):
@@ -1364,19 +1447,7 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
                 key = store.images()[0].instance_id
                 self.runtime_image_previews = {key: preview}
                 self.show_runtime()
-                # Выбираем тот же экземпляр в новом дереве, а не класс с похожим именем.
-                stack = [self.runtime_tree.topLevelItem(i) for i in range(self.runtime_tree.topLevelItemCount())]
-                while stack:
-                    item = stack.pop()
-                    if item.data(0, Qt.ItemDataRole.UserRole) == key:
-                        parent = item.parent()
-                        while parent is not None:
-                            parent.setExpanded(True)
-                            parent = parent.parent()
-                        self.runtime_tree.setCurrentItem(item)
-                        self.runtime_tree.scrollToItem(item)
-                        break
-                    stack.extend(item.child(i) for i in range(item.childCount()))
+                self.select_runtime_item(key)
                 self.tabs.setCurrentWidget(self.screens_tab)
                 self.screen_modes.setCurrentWidget(self.runtime_tab)
                 self.state.setText(tr('qt_runtime_fragment_ready'))
@@ -1387,7 +1458,7 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
             if graph == 'runtime-images-load':
                 if request[2] is self.runtime_raw:
                     self.runtime_images, self.runtime_image_previews = report
-                    self.show_runtime()
+                    self.show_runtime(self.runtime_tree_view.root)
                     self.state.setText(tr('qt_runtime_images_loaded'))
                 return
             if graph == 'runtime-screenshot':

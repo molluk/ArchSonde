@@ -141,8 +141,15 @@ def main():
                             require(set(branch) == {'f2', 'f3', *(f'deep{i}' for i in range(22))},
                                     'branch contains unrelated or missing instances')
                             require(branch['f2'][:2] == (None, 2), 'absolute depth not retained')
+                            require(window.runtime_instance() == 'f2', 'branch selection lost')
+                            window.runtime_search.setText('deep21')
+                            window.runtime_search_next.click()
+                            require(window.runtime_instance() == 'deep21', 'deep search did not select exact ID')
+                            require(rows()['deep20'][2].isExpanded(), 'deep search did not reveal ancestors')
                             window.runtime_all.click()
                             require(set(rows()) == set(expected), 'all did not restore tree')
+                            require(window.runtime_instance() == 'deep21', 'return to full tree lost selected ID')
+                            window.runtime_search.clear()
                             window.runtime_tree.setCurrentItem(rows()['f2'][2])
                             require(window.runtime_image_attach.isEnabled(), 'attach disabled')
                             require(not window.runtime_image_capture.isEnabled(), 'Fragment display capture enabled')
@@ -176,14 +183,24 @@ def main():
                             require(window.runtime_images.get('f2').width == 2, 'image not attached')
                             require(not window.runtime_image_preview.pixmap().isNull(), 'preview missing')
                             require(rows()['f2'][2].text(4) == tr('qt_runtime_image_present'), 'marker missing')
+                            require(not rows()['f2'][2].icon(4).isNull(), 'tree thumbnail missing')
+                            require(rows()['f3'][2].icon(4).isNull(), 'same class inherited thumbnail')
+                            item = rows()['f2'][2]
+                            window.runtime_thumbnail_mode.setCurrentIndex(0)
+                            require(item.icon(4).isNull() and item.text(4) == tr('qt_runtime_image_present'), 'compact mode lost marker or retained icon')
+                            window.runtime_thumbnail_mode.setCurrentIndex(3)
+                            require(not item.icon(4).isNull() and window.runtime_tree.iconSize().width() == 240, 'large thumbnail not restored')
+                            require(rows()['f2'][2] is item and window.runtime_instance() == 'f2', 'thumbnail resize rebuilt tree')
+                            window.runtime_thumbnail_mode.setCurrentIndex(2)
                             window.runtime_tree.setCurrentItem(rows()['f3'][2])
                             require(window.runtime_images.get('f3') is None and not window.runtime_image_remove.isEnabled(), 'same-class instance inherited image')
                             attach(image2)
                             phase = 'image-second'
                         elif phase == 'image-second':
                             require(window.runtime_images.get('f3').width == 3, 'second image not attached')
+                            require(not rows()['f2'][2].icon(4).isNull() and not rows()['f3'][2].icon(4).isNull(), 'independent thumbnails not displayed')
                             window.runtime_image_remove.click()
-                            require(window.runtime_images.get('f3') is None and not rows()['f3'][2].text(4), 'remove failed')
+                            require(window.runtime_images.get('f3') is None and not rows()['f3'][2].text(4) and rows()['f3'][2].icon(4).isNull(), 'remove failed')
                             window.runtime_tree.setCurrentItem(rows()['f2'][2])
                             baseline['image'] = window.runtime_images.get('f2')
                             with patch.object(QFileDialog, 'getSaveFileName', return_value=(str(bundle), 'JSON (*.json)')):
@@ -198,6 +215,7 @@ def main():
                             phase = 'bundle-load'
                         elif phase == 'bundle-load':
                             require(window.runtime_images.get('f2') == baseline['image'], 'bundle restoration failed')
+                            require(window.runtime_instance() == 'f2' and not rows()['f2'][2].icon(4).isNull(), 'bundle reload lost selection or thumbnail')
                             baseline['image'] = window.runtime_images.get('f2')
                             with patch.object(QFileDialog, 'getOpenFileName', return_value=(str(bad_bundle), 'JSON (*.json)')), patch.object(QMessageBox, 'question', return_value=QMessageBox.StandardButton.No):
                                 window.runtime_images_load.click()
