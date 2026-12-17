@@ -536,3 +536,17 @@ class RuntimeScreenshotMcpTests(unittest.TestCase):
         empty = SnapshotTools(graph, runtime_observation=raw, runtime_images=store)
         self.assertTrue(empty.invoke('graph_summary', {})['runtime_images_loaded'])
         self.assertEqual(empty.invoke('list_runtime_screenshots', {})['attachments'], [])
+
+
+    def test_sdk_transfer_metadata_only(self):
+        from tests.runtime.test_fragment_transfer import envelope
+        from archsonde.runtime.fragment_transfer import decode_transfer
+        from archsonde.runtime.screen_image_bundle import metadata
+        graph, _ = fixture()
+        raw, store = decode_transfer(envelope())
+        snapshot = SnapshotTools(graph, runtime_observation=raw, runtime_images=store)
+        result = snapshot.invoke('list_runtime_screenshots', {'instance':'f2'})
+        self.assertEqual(result, metadata(store, 'f2'))
+        self.assertEqual(result['attachments'][0]['evidence'], 'imported_sdk_fragment_view')
+        self.assertFalse(result['attachments'][0]['verified'])
+        self.assertNotIn('png_base64', str(result))

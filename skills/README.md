@@ -26,3 +26,5 @@ S04.4a: one-shot authorized whole-display capture via CLI/Qt, only Activity asso
 [Agent setup and usage guide (EN)](../docs/en/agents.md) · [Подключение и использование скиллов (RU)](../docs/ru/агенты.md).
 
 S04.4b: debug SDK preview for one explicitly selected Fragment View, same-observation ID, manual approved transfer/attachment; Android compile/device acceptance OPEN, no new MCP tool. See [SDK](../sdk/android-screen/README.md) and screen skill.
+
+S04.4c: explicit local/ADB ASF import and optional observation/bundle export; existing metadata-only MCP, new evidence imported_sdk_fragment_view, verified=false. No new tool or automatic capture. S04-M06 OPEN.

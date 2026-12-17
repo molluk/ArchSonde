@@ -315,7 +315,7 @@ def launch(tr, language, fallback, locale_dir=None, languages=()):
             if not help_only and current[0] == 'mcp-serve':
                 show(json.dumps({'command': sys.executable, 'args': ['-m', 'archsonde', *globals_(), *args]}, ensure_ascii=False, indent=2))
                 return
-            if not help_only and not messagebox.askyesno('ArchSonde', tr('gui_observe_build_confirm' if current[0] == 'observe-build' else 'gui_collect_confirm' if current[0] in {'collect-classpath', 'collect-resolution'} else 'qt_runtime_capture_confirm' if current[0] == 'capture-screen' else 'gui_confirm')):
+            if not help_only and not messagebox.askyesno('ArchSonde', tr('gui_observe_build_confirm' if current[0] == 'observe-build' else 'gui_collect_confirm' if current[0] in {'collect-classpath', 'collect-resolution'} else 'qt_runtime_capture_confirm' if current[0] == 'capture-screen' else 'qt_runtime_fragment_confirm' if current[0] == 'pull-fragment' else 'gui_confirm')):
                 return
             report = None
             open_button.configure(state='disabled')

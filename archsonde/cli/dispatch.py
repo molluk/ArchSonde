@@ -240,6 +240,11 @@ def main(argv=None) -> int:
             from archsonde.runtime.screen_import import load_observation
             from archsonde.runtime.screen_image_bundle import load_bundle, metadata
             result = metadata(load_bundle(load_observation(args.snapshot), args.bundle), args.instance)
+        elif args.command == "runtime-fragment":
+            from archsonde.runtime.fragment_transfer import inspect_transfer
+            if args.output is not None and args.bundle_output is not None:
+                raise ValueError("Select only one output destination per command")
+            result = inspect_transfer(args.transfer, args.section, args.bundle_output)
         elif args.command == "runtime-screenshot":
             from archsonde.runtime.screen_import import load_observation
             from archsonde.runtime.screen_image import bind_image
@@ -420,6 +425,10 @@ def main(argv=None) -> int:
             from archsonde.integrations.screen_capture import capture_bundle
             result = capture_bundle(load_observation(args.snapshot), args.instance, args.serial, args.output)
             emit_result(result)
+            return 0
+        elif args.command == "pull-fragment":
+            from archsonde.integrations.screen_transfer import export_fragment
+            emit_result(export_fragment(args.serial, args.package, args.name, args.output))
             return 0
         elif args.command == "pull-screen":
             from archsonde.integrations.screen_transfer import pull_observation

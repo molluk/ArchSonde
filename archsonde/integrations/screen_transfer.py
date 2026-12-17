@@ -11,6 +11,7 @@ from archsonde.runtime.screen_import import MAX_BYTES, decode_observation
 SERIAL = re.compile(r'[A-Za-z0-9][A-Za-z0-9_.:\[\]-]{0,254}\Z')
 PACKAGE = re.compile(r'[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)+\Z')
 FILENAME = re.compile(r'archsonde-screen-[A-Za-z0-9_-]{1,64}\.json\Z')
+FRAGMENT_FILENAME = re.compile(r'archsonde-fragment-[A-Za-z0-9_-]{1,64}\.asf\Z')
 TIMEOUT = 20
 
 
@@ -71,3 +72,32 @@ def pull_observation(serial, package, filename):
     if raw['package'] != package:
         raise ValueError('Observation package does not match selected application')
     return raw
+
+
+def pull_fragment(serial, package, filename):
+    """Читаем один явно выбранный приватный пакет SDK, не запускаем сборщик."""
+    from archsonde.runtime.fragment_transfer import MAX_TRANSFER, decode_transfer
+    if not isinstance(serial, str) or not SERIAL.fullmatch(serial):
+        raise ValueError('Select a valid explicit device serial')
+    if not isinstance(package, str) or len(package) > 255 or not PACKAGE.fullmatch(package):
+        raise ValueError('Invalid Android application package')
+    if not isinstance(filename, str) or not FRAGMENT_FILENAME.fullmatch(filename):
+        raise ValueError('Expected archsonde-fragment-NAME.asf in app private files')
+    data = _read_bounded([tool('adb'), '-s', serial, 'exec-out', 'run-as', package,
+                          'cat', 'files/' + filename], limit=MAX_TRANSFER, timeout=TIMEOUT)
+    raw, store = decode_transfer(data)
+    if raw['package'] != package:
+        raise ValueError('Observation package does not match selected application')
+    return raw, store, data
+
+
+def export_fragment(serial, package, filename, output):
+    from pathlib import Path
+    from archsonde.runtime.fragment_transfer import write_transfer
+    from archsonde.runtime.screen_image_bundle import metadata
+    output = Path(output)
+    if output.exists() or output.is_symlink():
+        raise FileExistsError('Fragment transfer destination already exists')
+    _, store, data = pull_fragment(serial, package, filename)
+    write_transfer(data, output)
+    return metadata(store)

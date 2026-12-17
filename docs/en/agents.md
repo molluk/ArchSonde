@@ -76,3 +76,5 @@ for find_nodes; substitute returned ID below for audit_call_chain:
 ```
 
 For MCP absent/unsupported, use CLI if permitted; never invent tools. The current catalog has 9 skills (entry + 8 specialties) and 22 read-only MCP tools. Verify dynamically. Maintainer task: read AGENTS.md, active roadmap and testing ledger before edits; keep dev, docs and skills synchronized. No automatic GitHub Actions. See [acceptance](testing.md) AGENT-01-M01 and S04-M03.
+
+S04.4c: approved local ASF can be inspected with `graph runtime-fragment FILE`; export observation and screenshot bundle separately, then select both at MCP startup. list_runtime_screenshots returns imported_sdk_fragment_view, verified=false. No MCP access to ASF, device or pixels; no automatic capture. See user guide and screen skill.

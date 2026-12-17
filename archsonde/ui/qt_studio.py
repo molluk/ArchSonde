@@ -88,6 +88,25 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
 
         def run(self):
             try:
+                if self.request[1] == 'runtime-observation-save':
+                    from archsonde.cli.output import emit_result
+                    path, _, raw = self.request
+                    self.stage.emit('runtime_observation_save')
+                    emit_result(raw, Path(path))
+                    self.ready.emit(('runtime-observation-save', None, self.request))
+                    return
+                if self.request[1] in {'runtime-fragment-local', 'runtime-fragment-pull'}:
+                    from archsonde.runtime.fragment_transfer import load_transfer
+                    from archsonde.runtime.screen_snapshot import normalize_snapshot
+                    self.stage.emit('runtime_fragment')
+                    if self.request[1] == 'runtime-fragment-local':
+                        raw, store = load_transfer(self.request[0])
+                    else:
+                        from archsonde.integrations.screen_transfer import pull_fragment
+                        raw, store, _ = pull_fragment(self.request[0], self.request[2], self.request[3])
+                    image = store.images()[0]
+                    self.ready.emit(('runtime-fragment', (normalize_snapshot(raw), store, image_thumbnail(image)), raw))
+                    return
                 if self.request[1] == 'runtime-pull':
                     from archsonde.integrations.screen_transfer import pull_observation
                     from archsonde.runtime.screen_snapshot import normalize_snapshot
@@ -466,6 +485,8 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
             layout.addLayout(bar)
             self.runtime_open = QPushButton(tr('qt_runtime_open'))
             self.runtime_open.clicked.connect(self.open_runtime)
+            self.runtime_observation_save = QPushButton(tr('qt_runtime_observation_save'))
+            self.runtime_observation_save.clicked.connect(self.save_runtime_observation)
             self.runtime_branch = QPushButton(tr('qt_runtime_branch'))
             self.runtime_branch.clicked.connect(self.select_runtime_branch)
             self.runtime_all = QPushButton(tr('qt_screens_all'))
@@ -474,7 +495,7 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
             self.runtime_clear.clicked.connect(self.clear_runtime)
             self.runtime_source = QPushButton(tr('qt_runtime_source'))
             self.runtime_source.clicked.connect(self.open_runtime_source)
-            for button in (self.runtime_open, self.runtime_branch, self.runtime_all, self.runtime_clear, self.runtime_source):
+            for button in (self.runtime_open, self.runtime_observation_save, self.runtime_branch, self.runtime_all, self.runtime_clear, self.runtime_source):
                 bar.addWidget(button)
             transfer = QGroupBox(tr('qt_runtime_pull'))
             form = QFormLayout(transfer)
@@ -488,6 +509,15 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
             self.runtime_pull = QPushButton(tr('qt_runtime_pull'))
             self.runtime_pull.clicked.connect(self.pull_runtime)
             form.addRow(self.runtime_pull)
+            self.runtime_fragment_filename = QLineEdit()
+            self.runtime_fragment_filename.setPlaceholderText('archsonde-fragment-NAME.asf')
+            form.addRow(tr('cli_fragment_file'), self.runtime_fragment_filename)
+            self.runtime_fragment_pull = QPushButton(tr('qt_runtime_fragment_pull'))
+            self.runtime_fragment_pull.clicked.connect(self.pull_runtime_fragment)
+            form.addRow(self.runtime_fragment_pull)
+            self.runtime_fragment_open = QPushButton(tr('qt_runtime_fragment_open'))
+            self.runtime_fragment_open.clicked.connect(self.open_runtime_fragment)
+            form.addRow(self.runtime_fragment_open)
             layout.addWidget(transfer)
             self.runtime_status = QLabel(tr('qt_runtime_empty'))
             self.runtime_status.setTextFormat(Qt.TextFormat.PlainText)
@@ -537,6 +567,7 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
 
         def runtime_selection(self):
             present = self.runtime_snapshot is not None
+            self.runtime_observation_save.setEnabled(present)
             self.runtime_branch.setEnabled(present and bool(self.runtime_tree.selectedItems()))
             self.runtime_all.setEnabled(present)
             self.runtime_clear.setEnabled(present)
@@ -621,6 +652,33 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
             path, _ = QFileDialog.getOpenFileName(self, tr('qt_runtime_open'), '', 'JSON (*.json)')
             if path:
                 self.start_request((path, 'runtime-screens', None, None))
+
+        def save_runtime_observation(self):
+            if self.worker is not None or self.runtime_raw is None:
+                return
+            path, _ = QFileDialog.getSaveFileName(self, tr('qt_runtime_observation_save'), 'observation.json', 'JSON (*.json)')
+            if path:
+                self.start_request((path, 'runtime-observation-save', self.runtime_raw))
+
+        def open_runtime_fragment(self):
+            if self.worker is not None:
+                return
+            path, _ = QFileDialog.getOpenFileName(self, tr('qt_runtime_fragment_open'), '', 'ArchSonde (*.asf)')
+            if path:
+                self.start_request((path, 'runtime-fragment-local', None, None))
+
+        def pull_runtime_fragment(self):
+            if self.worker is not None:
+                return
+            serial, package, filename = (self.runtime_serial.text().strip(), self.runtime_package.text().strip(),
+                                         self.runtime_fragment_filename.text().strip())
+            if not all((serial, package, filename)):
+                self.state.setText(tr('qt_runtime_pull_required'))
+                return
+            yes, no = QMessageBox.StandardButton.Yes, QMessageBox.StandardButton.No
+            if QMessageBox.question(self, 'ArchSonde', tr('qt_runtime_fragment_confirm'), yes | no, no) != yes:
+                return
+            self.start_request((serial, 'runtime-fragment-pull', package, filename))
 
         def pull_runtime(self):
             if self.worker is not None:
@@ -1296,6 +1354,33 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
 
         def accept_graph(self, payload):
             graph, report, request = payload
+            if graph == 'runtime-observation-save':
+                self.state.setText(tr('qt_runtime_observation_saved'))
+                return
+            if graph == 'runtime-fragment':
+                snapshot, store, preview = report
+                self.invalidate_runtime_candidates()
+                self.runtime_raw, self.runtime_snapshot, self.runtime_images = request, snapshot, store
+                key = store.images()[0].instance_id
+                self.runtime_image_previews = {key: preview}
+                self.show_runtime()
+                # Выбираем тот же экземпляр в новом дереве, а не класс с похожим именем.
+                stack = [self.runtime_tree.topLevelItem(i) for i in range(self.runtime_tree.topLevelItemCount())]
+                while stack:
+                    item = stack.pop()
+                    if item.data(0, Qt.ItemDataRole.UserRole) == key:
+                        parent = item.parent()
+                        while parent is not None:
+                            parent.setExpanded(True)
+                            parent = parent.parent()
+                        self.runtime_tree.setCurrentItem(item)
+                        self.runtime_tree.scrollToItem(item)
+                        break
+                    stack.extend(item.child(i) for i in range(item.childCount()))
+                self.tabs.setCurrentWidget(self.screens_tab)
+                self.screen_modes.setCurrentWidget(self.runtime_tab)
+                self.state.setText(tr('qt_runtime_fragment_ready'))
+                return
             if graph == 'runtime-images-save':
                 self.state.setText(tr('qt_runtime_images_saved'))
                 return

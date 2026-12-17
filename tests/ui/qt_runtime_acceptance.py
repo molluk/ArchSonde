@@ -10,6 +10,8 @@ from unittest.mock import patch
 from archsonde.core.i18n import Catalog
 from archsonde.ui.qt_studio import launch
 from tests.runtime.test_screen_image import png
+from tests.runtime.test_fragment_transfer import envelope
+from archsonde.runtime.screen_image import SDK_IMAGE
 from archsonde.runtime.screen_image import DISPLAY_IMAGE
 
 
@@ -40,6 +42,11 @@ def main():
         valid.write_text(json.dumps(fixture), encoding='utf-8')
         invalid.write_text('{"schema_version":', encoding='utf-8')
         original_bytes = valid.read_bytes()
+        fragment_file = Path(directory) / 'fragment.asf'
+        fragment_file.write_bytes(envelope(fixture))
+        exported_observation = Path(directory) / 'exported-observation.json'
+        invalid_fragment = Path(directory) / 'invalid.asf'
+        invalid_fragment.write_bytes(b'invalid')
         image1 = Path(directory) / 'first.png'
         image2 = Path(directory) / 'second.png'
         bad_image = Path(directory) / 'bad.png'
@@ -69,7 +76,9 @@ def main():
         with patch.object(QMessageBox, 'warning', return_value=QMessageBox.StandardButton.Ok) as warning, \
                 patch('archsonde.integrations.screen_transfer.pull_observation', return_value=fixture) as pull, \
                 patch('archsonde.integrations.screen_capture.tool', return_value='adb'), \
-                patch('archsonde.integrations.screen_capture._read_bounded', return_value=png()) as capture:
+                patch('archsonde.integrations.screen_capture._read_bounded', return_value=png()) as capture, \
+                patch('archsonde.integrations.screen_transfer.tool', return_value='adb'), \
+                patch('archsonde.integrations.screen_transfer._read_bounded', return_value=envelope(fixture)) as fragment_read:
             def on_ready(window):
                 app = QApplication.instance()
                 phase = 'demo'
@@ -236,6 +245,38 @@ def main():
                             require(warning.call_count == 5, 'ADB failure did not warn')
                             require(window.runtime_snapshot is baseline['runtime'] and set(rows()) == set(expected),
                                     'ADB failure replaced observation')
+                            with patch.object(QFileDialog, 'getOpenFileName', return_value=(str(fragment_file), 'ArchSonde (*.asf)')):
+                                window.runtime_fragment_open.click()
+                            phase = 'fragment-local'
+                        elif phase == 'fragment-local':
+                            require(window.runtime_images.get('f2').evidence == SDK_IMAGE, 'SDK image missing')
+                            require(window.runtime_instance() == 'f2', 'SDK instance not selected')
+                            require(window.runtime_images.get('f3') is None, 'same class inherited SDK image')
+                            baseline['sdk'] = window.runtime_images
+                            with patch.object(QFileDialog, 'getSaveFileName', return_value=(str(exported_observation), 'JSON (*.json)')):
+                                window.runtime_observation_save.click()
+                            phase = 'fragment-save'
+                        elif phase == 'fragment-save':
+                            require(json.loads(exported_observation.read_text()) == fixture, 'SDK observation export mismatch')
+                            require(window.runtime_images is baseline['sdk'], 'export changed session')
+                            with patch.object(QFileDialog, 'getOpenFileName', return_value=(str(invalid_fragment), 'ArchSonde (*.asf)')):
+                                window.runtime_fragment_open.click()
+                            phase = 'fragment-invalid'
+                        elif phase == 'fragment-invalid':
+                            require(warning.call_count == 6, 'invalid SDK file did not warn')
+                            require(window.runtime_images is baseline['sdk'], 'invalid SDK file changed prior state')
+                            window.runtime_fragment_filename.setText('archsonde-fragment-test.asf')
+                            with patch.object(QMessageBox, 'question', return_value=QMessageBox.StandardButton.No):
+                                window.runtime_fragment_pull.click()
+                            require(window.worker is None and not fragment_read.called, 'declined SDK read started')
+                            with patch.object(QMessageBox, 'question', return_value=QMessageBox.StandardButton.Yes):
+                                window.runtime_fragment_pull.click()
+                            require(window.worker is not None, 'SDK read not started')
+                            phase = 'fragment-pull'
+                        elif phase == 'fragment-pull':
+                            require(window.runtime_images.get('f2').evidence == SDK_IMAGE, 'ADB SDK image missing')
+                            require(fragment_read.call_count == 1, 'ADB SDK read count mismatch')
+                            baseline['runtime'] = window.runtime_snapshot
                             window.start_request((str(source), 'snapshot', None, None))
                             phase = 'source-graph'
                         elif phase == 'source-graph':

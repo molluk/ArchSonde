@@ -50,6 +50,7 @@ COMMANDS = (
     ('runtime-screens', 'graph', 'runtime-screens', 'cli_runtime_screens'),
     ('runtime-source', 'graph', 'runtime-source', 'cli_runtime_source'),
     ('runtime-screenshot', 'graph', 'runtime-screenshot', 'cli_runtime_screenshot'),
+    ('runtime-fragment', 'graph', 'runtime-fragment', 'cli_runtime_fragment'),
     ('runtime-images-pack', 'graph', 'runtime-images-pack', 'cli_runtime_images_pack'),
     ('runtime-images-inspect', 'graph', 'runtime-images-inspect', 'cli_runtime_images_inspect'),
     ('source-location', 'graph', 'source-location', 'cli_source_location'),
@@ -70,6 +71,7 @@ COMMANDS = (
     ('devices', 'device', 'list', 'cli_devices'),
     ('mirror', 'device', 'mirror', 'cli_mirror'),
     ('pull-screen', 'device', 'pull-screen', 'cli_pull_screen'),
+    ('pull-fragment', 'device', 'pull-fragment', 'cli_pull_fragment'),
     ('capture-screen', 'device', 'capture-screen', 'cli_capture_screen'),
     ('doctor', 'tools', 'doctor', 'cli_doctor'),
     ('toolchains', 'tools', 'list', 'cli_toolchains'),
@@ -272,6 +274,11 @@ def arguments(parser, command, tr):
         add('bundle', type=Path, help=tr('cli_runtime_image_bundle'))
         add('--instance', help=tr('qt_runtime_id'))
         add('--output', type=Path, help=tr('cli_output_file'))
+    if command == 'runtime-fragment':
+        add('transfer', type=Path, help=tr('cli_fragment_file'))
+        add('--section', choices=['metadata', 'observation'], default='metadata', help=tr('cli_fragment_section'))
+        add('--bundle-output', type=Path, help=tr('cli_fragment_bundle_output'))
+        add('--output', type=Path, help=tr('cli_output_file'))
     if command == 'runtime-screenshot':
         add('snapshot', type=Path, help=tr('cli_runtime_snapshot'))
         add('instance', help=tr('qt_runtime_id'))
@@ -408,6 +415,11 @@ def arguments(parser, command, tr):
         add('snapshot', type=Path, help=tr('cli_runtime_snapshot'))
         add('instance', help=tr('qt_runtime_id'))
         add('--serial', required=True, help=tr('cli_screen_serial'))
+        add('--output', type=Path, required=True, help=tr('cli_output_file'))
+    if command == 'pull-fragment':
+        add('--serial', required=True, help=tr('cli_screen_serial'))
+        add('--package', required=True, help=tr('cli_screen_package'))
+        add('--name', required=True, help=tr('cli_fragment_file'))
         add('--output', type=Path, required=True, help=tr('cli_output_file'))
     if command == 'pull-screen':
         add('--serial', required=True, help=tr('cli_screen_serial'))

@@ -64,3 +64,5 @@ FLOW-01 / UX-R8 (planned): use Service Visualizer and its skills as design refer
 [Agent setup and usage guide (EN)](../../docs/en/agents.md) · [Подключение и использование скиллов (RU)](../../docs/ru/агенты.md).
 
 S04.4b SDK preview: a debug-only explicit selected Fragment object yields software View PNG and exact ID in the same v1 observation; no new MCP/CLI capture function. Use existing explicit manual attachment, verified=false. No automatic build/deploy/capture, no protected-content bypass, Android acceptance S04-M05 OPEN. See android-screen-mapping and SDK docs.
+
+S04.4c: explicit ASF v1 transfer, CLI `graph runtime-fragment FILE` metadata/observation export, `device pull-fragment` only with exact operator approval. Existing list_runtime_screenshots reads exported observation/bundle metadata with imported_sdk_fragment_view (unverified), no pixels or device access. See android-screen-mapping. S04-M06 OPEN. Next S04.5 visual tree.

@@ -73,6 +73,8 @@ public final class AndroidXScreenCapture {
             this.png = png;
         }
         public byte[] png() { return png.clone(); }
+        /** Явная упаковка в RAM; запись файла остаётся ответственностью вызывающего кода. */
+        public byte[] transferBytes() { return FragmentTransfer.encode(observation, instanceId, png); }
     }
 
     private static View requireView(FragmentActivity activity, Fragment fragment) {

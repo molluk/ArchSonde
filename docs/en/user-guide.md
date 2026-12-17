@@ -65,4 +65,6 @@ Use new output filenames; no overwriting. Replace EXACT_NODE_ID with an actual g
 
 For maintainer verification, see [testing](testing.md). Real Qt/device/cross-platform and agent acceptance remains open.
 
-SDK preview: an explicitly selected Fragment object can produce a software View PNG and its exact ID from the same observation. See [SDK instructions](../../sdk/android-screen/README.md#s044b--explicit-fragment-view-capture-sdk-preview). Manual approved transfer/attachment only; no device/AndroidX acceptance yet.
+SDK preview: an explicitly selected Fragment object can produce a software View PNG and its exact ID from the same observation. See [SDK instructions](../../sdk/android-screen/README.md#s044b--explicit-fragment-view-capture-sdk-preview). Use the new ASF transfer workflow below; no device/AndroidX acceptance yet.
+
+SDK ASF import: in Runtime, open a local .asf or explicitly read a private file from the authorized device. The tree and image load together, exact Fragment selected. Save observation and Export screenshot set only if desired. See [S04.4c](getting-started.md#s044c--transfer-a-fragment-observation-and-its-image-together).

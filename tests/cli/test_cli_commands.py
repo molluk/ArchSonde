@@ -90,3 +90,10 @@ class CliCommandTests(unittest.TestCase):
                          ('capture-screen','obs.json','a','emulator-5554','new.json'))
         for missing in (args[:-2], args[:4]+args[6:], args[:2]+args[3:]):
             self.capture(missing, 2)
+
+    def test_fragment_transfer_commands(self):
+        args = parse_args(self.parser(), ['graph','runtime-fragment','data.asf','--section','observation','--output','obs.json'])
+        self.assertEqual((args.command,str(args.transfer),args.section,str(args.output)), ('runtime-fragment','data.asf','observation','obs.json'))
+        args = parse_args(self.parser(), ['device','pull-fragment','--serial','abc','--package','com.example','--name','archsonde-fragment-test.asf','--output','data.asf'])
+        self.assertEqual((args.command,args.serial,args.package,str(args.output)), ('pull-fragment','abc','com.example','data.asf'))
+        self.capture(['device','pull-fragment','--serial','abc','--package','com.example','--name','archsonde-fragment-test.asf'], 2)

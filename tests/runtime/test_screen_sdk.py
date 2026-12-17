@@ -54,3 +54,22 @@ class ScreenSdkTests(unittest.TestCase):
             self.assertEqual(selected['items'][0]['parent_id'], 'n2')
             self.assertEqual(selected['items'][0]['depth'], 2)
             self.assertEqual(selected['items'][0]['kind'], 'fragment')
+
+    @unittest.skipUnless(shutil.which('javac') and shutil.which('java'), 'JDK required')
+    def test_fragment_transfer_java_to_python(self):
+        from archsonde.runtime.fragment_transfer import decode_transfer
+        from archsonde.runtime.screen_image import SDK_IMAGE
+        with tempfile.TemporaryDirectory() as directory:
+            subprocess.run([shutil.which('javac'), '-encoding', 'UTF-8', '--release', '8', '-d', directory,
+                            str(SDK / 'src/main/java/io/archsonde/screen/FragmentTransfer.java'),
+                            str(SDK / 'checks/FragmentTransferTest.java')],
+                           check=True, capture_output=True, timeout=60)
+            result = subprocess.run([shutil.which('java'), '-Djava.awt.headless=true', '-cp', directory,
+                                     'io.archsonde.screen.FragmentTransferTest'],
+                                    check=True, capture_output=True, timeout=30)
+            self.assertIn(b'2/2 FragmentTransfer input checks PASS', result.stderr)
+            raw, store = decode_transfer(result.stdout)
+            self.assertEqual(raw['capture_id'], 'test')
+            image = store.get('f2')
+            self.assertEqual((image.width, image.height, image.evidence), (2,1,SDK_IMAGE))
+            self.assertIsNone(store.get('f1'))

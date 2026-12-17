@@ -16,6 +16,7 @@ MAX_ATTACHMENTS = 64
 MAX_TOTAL = 64 * 1024 * 1024
 LOCAL_IMAGE = 'operator_attached_image'
 DISPLAY_IMAGE = 'operator_attached_adb_display'
+SDK_IMAGE = 'imported_sdk_fragment_view'
 SIGNATURE = b'\x89PNG\r\n\x1a\n'
 
 
@@ -126,11 +127,16 @@ def bind_image_bytes(selected, instance, data, *, evidence=LOCAL_IMAGE):
     """Валидированный срез наблюдения + PNG; без вывода о фактической видимости."""
     if not selected['items'] or selected['items'][0]['id'] != instance:
         raise ValueError('Image instance does not match observation')
-    if evidence not in (LOCAL_IMAGE, DISPLAY_IMAGE) or (evidence == DISPLAY_IMAGE and selected['items'][0]['kind'] != 'activity'):
+    if not valid_evidence(evidence, selected['items'][0]['kind']):
         raise ValueError('Invalid image evidence or instance kind')
     width, height, clean = validate_png(data)
     return ScreenImage(selected['observation_sha256'], selected['capture_id'], instance,
                        hashlib.sha256(data).hexdigest(), width, height, clean, evidence)
+
+
+def valid_evidence(evidence, kind):
+    return (evidence == LOCAL_IMAGE or (evidence == DISPLAY_IMAGE and kind == 'activity')
+            or (evidence == SDK_IMAGE and kind == 'fragment'))
 
 
 class ScreenImageSet:
@@ -149,7 +155,8 @@ class ScreenImageSet:
     def put(self, image):
         if image.observation_sha256 != self.digest or image.capture_id != self.capture_id or image.instance_id not in self.ids:
             raise ValueError('Image does not match the selected observation')
-        if image.evidence not in (LOCAL_IMAGE, DISPLAY_IMAGE) or (image.evidence == DISPLAY_IMAGE and image.instance_id not in self.activity_ids):
+        kind = 'activity' if image.instance_id in self.activity_ids else 'fragment'
+        if not valid_evidence(image.evidence, kind) or (image.evidence == SDK_IMAGE and image.width * image.height > 2_073_600):
             raise ValueError('Invalid image evidence or instance kind')
         old = self.get(image.instance_id)
         size = sum(len(item.png) for item in self._items.values()) - (len(old.png) if old else 0) + len(image.png)
