@@ -29,4 +29,4 @@ S04.4b: debug SDK preview for one explicitly selected Fragment View, same-observ
 
 S04.4c: explicit local/ADB ASF import and optional observation/bundle export; existing metadata-only MCP, new evidence imported_sdk_fragment_view, verified=false. No new tool or automatic capture. S04-M06 OPEN.
 
-S04.5a native thumbnail tree is a GUI presentation of existing runtime/attachment metadata; no new CLI/MCP tools. See android-screen-mapping and user guide; S04-M07 OPEN. S04.5b canvas planned.
+S04.5a native thumbnail tree is a GUI presentation of existing runtime/attachment metadata; no new CLI/MCP tools. See android-screen-mapping and user guide; S04-M07 OPEN. S04.5b canvas preview implemented, S04-M08 OPEN.

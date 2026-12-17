@@ -25,6 +25,7 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
                                            QWebEngineUrlRequestJob, QWebEngineUrlRequestInterceptor,
                                            QWebEngineProfile, QWebEnginePage, QWebEngineSettings)
         from PySide6.QtWebEngineWidgets import QWebEngineView
+        from archsonde.ui.qt_runtime_canvas import RuntimeCanvas
     except (ImportError, OSError) as exc:
         raise ValueError(tr('qt_missing') + f': {exc}') from exc
 
@@ -540,6 +541,10 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
             viewbar.addWidget(self.runtime_search, 1)
             viewbar.addWidget(self.runtime_search_next)
             viewbar.addWidget(self.runtime_thumbnail_mode)
+            self.runtime_view_mode = QComboBox()
+            self.runtime_view_mode.addItem(tr('qt_runtime_canvas_tree'), 'tree')
+            self.runtime_view_mode.addItem(tr('qt_runtime_canvas'), 'canvas')
+            viewbar.addWidget(self.runtime_view_mode)
             layout.addLayout(viewbar)
             self.runtime_tree = QTreeWidget()
             self.runtime_tree.setHeaderLabels([tr('qt_runtime_class'), tr('qt_runtime_kind'),
@@ -549,8 +554,41 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
             self.runtime_tree.setColumnWidth(0, 380)
             self.runtime_tree.header().setStretchLastSection(False)
             self.runtime_tree.header().moveSection(4, 1)
+            self.runtime_views = QStackedWidget()
+            self.runtime_views.addWidget(self.runtime_tree)
+            canvas_panel = QWidget()
+            canvas_layout = QVBoxLayout(canvas_panel)
+            canvas_layout.setContentsMargins(0, 0, 0, 0)
+            controls = QHBoxLayout()
+            self.runtime_canvas = RuntimeCanvas(tr)
+            self.runtime_canvas.picked.connect(self.select_runtime_item)
+            self.runtime_canvas_fit = QPushButton(tr('qt_runtime_canvas_fit'))
+            self.runtime_canvas_fit.clicked.connect(self.runtime_canvas.fit_cards)
+            self.runtime_canvas_plus = QPushButton('+')
+            self.runtime_canvas_plus.setAccessibleName(tr('qt_runtime_canvas_zoom_in'))
+            self.runtime_canvas_plus.clicked.connect(lambda: self.runtime_canvas.zoom_by(1.2))
+            self.runtime_canvas_minus = QPushButton('−')
+            self.runtime_canvas_minus.setAccessibleName(tr('qt_runtime_canvas_zoom_out'))
+            self.runtime_canvas_minus.clicked.connect(lambda: self.runtime_canvas.zoom_by(1/1.2))
+            self.runtime_canvas_expand = QPushButton(tr('qt_runtime_canvas_expand'))
+            self.runtime_canvas_expand.clicked.connect(self.toggle_runtime_canvas_children)
+            for button in (self.runtime_canvas_fit, self.runtime_canvas_minus, self.runtime_canvas_plus, self.runtime_canvas_expand):
+                controls.addWidget(button)
+            controls.addStretch(1)
+            canvas_layout.addLayout(controls)
+            self.runtime_canvas_count = QLabel()
+            self.runtime_canvas_count.setWordWrap(True)
+            canvas_layout.addWidget(self.runtime_canvas_count)
+            canvas_layout.addWidget(self.runtime_canvas, 1)
+            self.runtime_views.addWidget(canvas_panel)
+            self.runtime_view_mode.currentIndexChanged.connect(self.switch_runtime_view)
+            self.runtime_canvas_timer = QTimer(self.runtime_tab)
+            self.runtime_canvas_timer.setSingleShot(True)
+            self.runtime_canvas_timer.timeout.connect(self.refresh_runtime_canvas)
+            self.runtime_tree.itemExpanded.connect(lambda *_: self.runtime_canvas_timer.start(0))
+            self.runtime_tree.itemCollapsed.connect(lambda *_: self.runtime_canvas_timer.start(0))
             split = QSplitter(Qt.Orientation.Horizontal)
-            split.addWidget(self.runtime_tree)
+            split.addWidget(self.runtime_views)
             panel = QGroupBox(tr('qt_runtime_image_column'))
             panel_layout = QVBoxLayout(panel)
             self.runtime_image_attach = QPushButton(tr('qt_runtime_image_attach'))
@@ -594,7 +632,8 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
             self.runtime_observation_save.setEnabled(present)
             self.runtime_search.setEnabled(present)
             self.runtime_search_next.setEnabled(present)
-            self.runtime_thumbnail_mode.setEnabled(present)
+            self.runtime_thumbnail_mode.setEnabled(present and self.runtime_view_mode.currentData() == 'tree')
+            self.runtime_view_mode.setEnabled(present)
             self.runtime_branch.setEnabled(present and bool(self.runtime_tree.selectedItems()))
             self.runtime_all.setEnabled(present)
             self.runtime_clear.setEnabled(present)
@@ -624,6 +663,33 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
                     + '\n' + tr('qt_runtime_image_evidence_' + image.evidence))
             for item in self.runtime_tree.selectedItems():
                 self.decorate_runtime_item(item)
+            self.refresh_runtime_canvas()
+
+        def switch_runtime_view(self, *_):
+            self.runtime_views.setCurrentIndex(self.runtime_view_mode.currentIndex())
+            self.runtime_selection()
+
+        def refresh_runtime_canvas(self):
+            key = self.runtime_instance()
+            if self.runtime_view_mode.currentData() != 'canvas':
+                if self.runtime_canvas.snapshot is self.runtime_snapshot:
+                    self.runtime_canvas.refresh_images(self.runtime_images, self.runtime_image_previews, key)
+                return
+            item = self.runtime_tree_items.get(key)
+            expanded = {k for k, v in self.runtime_tree_items.items() if v.isExpanded()}
+            count = self.runtime_canvas.sync(self.runtime_snapshot, self.runtime_tree_view.root, expanded,
+                                             key, self.runtime_images, self.runtime_image_previews)
+            self.runtime_canvas_count.setText(tr('qt_runtime_canvas_count').format(count=count, total=len(self.runtime_tree_items)))
+            for button in (self.runtime_canvas_fit, self.runtime_canvas_plus, self.runtime_canvas_minus):
+                button.setEnabled(count > 0)
+            self.runtime_canvas_expand.setEnabled(item is not None and item.childCount() > 0)
+            self.runtime_canvas_expand.setText(tr('qt_runtime_canvas_collapse' if item is not None and item.isExpanded() else 'qt_runtime_canvas_expand'))
+
+        def toggle_runtime_canvas_children(self):
+            item = self.runtime_tree_items.get(self.runtime_instance())
+            if item is not None and item.childCount():
+                item.setExpanded(not item.isExpanded())
+                self.refresh_runtime_canvas()
 
         def decorate_runtime_item(self, item):
             key = item.data(0, Qt.ItemDataRole.UserRole)
@@ -840,6 +906,7 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
             self.runtime_image_previews.clear()
             self.runtime_tree_view = RuntimeTreeView()
             self.runtime_tree_items = {}
+            self.runtime_canvas.clear_runtime()
             self.runtime_search.clear()
             self.runtime_tree.clear()
             self.runtime_status.setText(tr('qt_runtime_empty'))
@@ -860,6 +927,7 @@ def launch(tr, language, fallback, locale_dir=None, languages=(), *, _on_ready=N
                 expanded={key for key, item in self.runtime_tree_items.items() if item.isExpanded()})
             if fresh:
                 self.runtime_search.clear()
+                self.runtime_canvas.clear_runtime()
             self.runtime_tree.setUpdatesEnabled(False)
             blocked = self.runtime_tree.blockSignals(True)
             try:

@@ -67,4 +67,6 @@ S04.4b SDK preview: a debug-only explicit selected Fragment object yields softwa
 
 S04.4c: explicit ASF v1 transfer, CLI `graph runtime-fragment FILE` metadata/observation export, `device pull-fragment` only with exact operator approval. Existing list_runtime_screenshots reads exported observation/bundle metadata with imported_sdk_fragment_view (unverified), no pixels or device access. See android-screen-mapping. S04-M06 OPEN. Next S04.5 visual tree.
 
-S04.5a: native runtime tree thumbnail presentation, exact ID search within branch and selection retention. No new CLI/MCP contract; use existing runtime-screens, runtime-images-inspect and source candidate tools with matching observation/graph hashes. GUI presentation is not additional evidence. S04-M07 OPEN, S04.5b visual card/edge canvas planned. See android-screen-mapping.
+S04.5a: native runtime tree thumbnail presentation, exact ID search within branch and selection retention. No new CLI/MCP contract; use existing runtime-screens, runtime-images-inspect and source candidate tools with matching observation/graph hashes. GUI presentation is not additional evidence. S04-M07 OPEN, S04.5b visual card/edge canvas preview implemented. See android-screen-mapping.
+
+S04.5b: map is a GUI presentation of the same imported containment/attachment evidence, max 160 cards with exact selected ancestor path; omitted nodes remain queryable via CLI/MCP. No new tool or evidence; do not infer execution, navigation or visibility from map. S04-M08 OPEN. Next FLOW-01a; UX-R8 semantic zoom planned.

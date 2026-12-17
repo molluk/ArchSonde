@@ -22,6 +22,7 @@ def require(condition, message):
 
 def main():
     from PySide6.QtCore import QTimer, Qt
+    from PySide6.QtTest import QTest
     from PySide6.QtWidgets import QApplication, QFileDialog, QMessageBox
 
     root = Path(__file__).resolve().parents[2]
@@ -150,6 +151,25 @@ def main():
                             require(set(rows()) == set(expected), 'all did not restore tree')
                             require(window.runtime_instance() == 'deep21', 'return to full tree lost selected ID')
                             window.runtime_search.clear()
+                            window.runtime_view_mode.setCurrentIndex(1)
+                            canvas = window.runtime_canvas
+                            require('deep21' in canvas.cards and canvas.selected == 'deep21', 'map omitted deep selection')
+                            require(len(canvas.cards) <= 160, 'map card budget exceeded')
+                            old_projection = canvas.projection
+                            scale = canvas.transform().m11()
+                            window.runtime_canvas_plus.click()
+                            require(canvas.transform().m11() > scale and canvas.projection is old_projection, 'zoom rebuilt projection or failed')
+                            window.runtime_canvas_minus.click()
+                            canvas.centerOn(canvas.cards['f2'])
+                            click_point = canvas.mapFromScene(canvas.cards['f2'].sceneBoundingRect().center())
+                            require(canvas.viewport().rect().contains(click_point), 'map card outside viewport')
+                            QTest.mouseClick(canvas.viewport(), Qt.MouseButton.LeftButton, pos=click_point)
+                            require(window.runtime_instance() == 'f2' and canvas.selected == 'f2', 'map/tree selection mismatch')
+                            position = canvas.cards['f2'].pos()
+                            window.runtime_canvas_expand.click()
+                            require(canvas.cards['f2'].pos() == position, 'map disclosure moved card')
+                            window.runtime_view_mode.setCurrentIndex(0)
+                            require(window.runtime_instance() == 'f2', 'switch to tree lost selection')
                             window.runtime_tree.setCurrentItem(rows()['f2'][2])
                             require(window.runtime_image_attach.isEnabled(), 'attach disabled')
                             require(not window.runtime_image_capture.isEnabled(), 'Fragment display capture enabled')
@@ -184,6 +204,11 @@ def main():
                             require(not window.runtime_image_preview.pixmap().isNull(), 'preview missing')
                             require(rows()['f2'][2].text(4) == tr('qt_runtime_image_present'), 'marker missing')
                             require(not rows()['f2'][2].icon(4).isNull(), 'tree thumbnail missing')
+                            window.runtime_view_mode.setCurrentIndex(1)
+                            require(not window.runtime_canvas.cards['f2'].preview.isNull(), 'map image missing')
+                            if 'f3' in window.runtime_canvas.cards:
+                                require(window.runtime_canvas.cards['f3'].preview.isNull(), 'same class inherited map image')
+                            window.runtime_view_mode.setCurrentIndex(0)
                             require(rows()['f3'][2].icon(4).isNull(), 'same class inherited thumbnail')
                             item = rows()['f2'][2]
                             window.runtime_thumbnail_mode.setCurrentIndex(0)
@@ -201,6 +226,8 @@ def main():
                             require(not rows()['f2'][2].icon(4).isNull() and not rows()['f3'][2].icon(4).isNull(), 'independent thumbnails not displayed')
                             window.runtime_image_remove.click()
                             require(window.runtime_images.get('f3') is None and not rows()['f3'][2].text(4) and rows()['f3'][2].icon(4).isNull(), 'remove failed')
+                            if 'f3' in window.runtime_canvas.cards:
+                                require(window.runtime_canvas.cards['f3'].preview.isNull(), 'hidden map retained removed image')
                             window.runtime_tree.setCurrentItem(rows()['f2'][2])
                             baseline['image'] = window.runtime_images.get('f2')
                             with patch.object(QFileDialog, 'getSaveFileName', return_value=(str(bundle), 'JSON (*.json)')):
